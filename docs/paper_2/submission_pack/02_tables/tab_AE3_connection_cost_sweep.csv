@@ -1,0 +1,2 @@
+conn_cost_kEUR_per_MW,run,obj_eur,gap_pct,V_TES_m3,n_tanks,E_MWh,chosen_power_MW,E_over_P_h,peak_charge_MW,full_cycles_per_a,storage_only_lo_eur_a,storage_only_hi_eur_a,reference,note
+280,ac1_p1_c0x1.0,23317347,0.1822,0.0,0,0.0,0.0,,0.0,0.0,0,35866,ac3_s0free_notes,"stress test (transmission station, outside scope); old geometry"
