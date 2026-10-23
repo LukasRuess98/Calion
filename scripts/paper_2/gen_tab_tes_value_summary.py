@@ -40,18 +40,24 @@ SECTIONS = [
         ("SB", "marketing -2 EUR/MWh", r"Marketing discount $-2$\,EUR/MWh", ""),
         ("MM", "base", "Memmingen, base case", ""),
     ]),
-    (r"Power priced (range from DEA heating-installation substations, see text)", [
-        ("SB", "AD1 low: power 8,800 EUR/MW, c0x1.0, H/D 1.5, h<=45 m", r"Low 8.8\,kEUR/MW", ""),
-        ("SB", "AD1 mid: power 22,100 EUR/MW, c0x1.0, H/D 1.5, h<=45 m", r"Mid 22.1\,kEUR/MW", ""),
-        ("SB", "AC1 high: power 75,185 EUR/MW, c0x1.0", r"High 75--76\,kEUR/MW", ""),
-        ("SB", "AC1 stress: power 280,274 EUR/MW (scope-mismatched, withdrawn as base)",
+    (r"German tank price (c0$\times$2.0, KWW 530\,EUR/m$^3$), power endogenous, cap 51.8\,MW, H/D 1.5, $h\le45$\,m", [
+        ("SB", "German price c0x2.0, connection 0 kEUR/MW", r"Connection 0\,kEUR/MW", ""),
+        ("SB", "German price c0x2.0, connection 10 kEUR/MW", r"Connection 10\,kEUR/MW", ""),
+        ("SB", "German price c0x2.0, connection 25 kEUR/MW", r"Connection 25\,kEUR/MW", ""),
+        ("SB", "German price c0x2.0, connection 50 kEUR/MW", r"Connection 50\,kEUR/MW", ""),
+        ("SB", "German price c0x2.0, connection 100 kEUR/MW", r"Connection 100\,kEUR/MW", ""),
+        ("SB", "Stress: power 280 kEUR/MW (transmission station, outside scope), c0x1.0, old geometry",
          r"Stress 280\,kEUR/MW", "d"),
-        ("SB", "AD1 mid, c0x1.5", "Mid, tank cost x1.5", ""),
-        ("SB", "AD2 mid, E/P >= 8 h", r"Mid, E/P $\ge$ 8\,h", ""),
-        ("SB", "AD2 mid, E/P >= 12 h", r"Mid, E/P $\ge$ 12\,h", ""),
-        ("SB", "AD5 mid, H/D 2.0 (geometry sensitivity)", "Mid, H/D 2.0 (two vessels)", ""),
-        ("SB", "AD4 mid, price amplitude x1.5", r"Mid, price amplitude $\times$1.5", ""),
-        ("SB", "AD4 mid, price amplitude x2.0", r"Mid, price amplitude $\times$2.0", ""),
+        ("SB", "German price, 25 kEUR/MW, E/P >= 8 h", r"25\,kEUR/MW, E/P $\ge$ 8\,h", ""),
+        ("SB", "German price, 25 kEUR/MW, E/P >= 12 h", r"25\,kEUR/MW, E/P $\ge$ 12\,h", ""),
+        ("SB", "German price, 25 kEUR/MW, H/D 2.0 (geometry sensitivity)", "25\\,kEUR/MW, H/D 2.0 (two vessels)", ""),
+        ("SB", "German price, 25 kEUR/MW, price amplitude x1.5", r"25\,kEUR/MW, price amplitude $\times$1.5$^{e}$", ""),
+        ("SB", "German price, 25 kEUR/MW, price amplitude x2.0", r"25\,kEUR/MW, price amplitude $\times$2.0$^{e}$", ""),
+        ("SB", "German price, 25 kEUR/MW, grid fee -50 %", r"25\,kEUR/MW, grid fee $-$50\%$^{e}$", ""),
+    ]),
+    (r"Tank price brackets at 25\,kEUR/MW connection (exit threshold)", [
+        ("SB", "Intl price c0x1.0, connection 25 kEUR/MW", r"c0$\times$1.0 (250\,EUR/m$^3$)", ""),
+        ("SB", "c0x1.5, connection 25 kEUR/MW", r"c0$\times$1.5", ""),
     ]),
 ]
 
@@ -89,6 +95,8 @@ Intervals use each run's own MIP gap (never negative). The earlier 165--230\,kEU
 \emph{package} values; the storage alone is worth less, and with charge/discharge power priced
 it is worth little or nothing. $^{a}$\,Gurobi log shows a single incumbent and an unchanged built size:
 upper bound, not a re-optimised value. $^{c}$\,Storage-free reference for this tariff case not run.
+$^{e}$\,Storage-free reference computed with the same price/tariff variant: the shared reference
+(23.31\,MEUR) holds only for variants of tank cost and connection cost, never for a price or tariff variant.
 $^{d}$\,Withdrawn as a base value: the DEA position is a transmission-network interface station
 including civil works, not a tank connection; shown only as a stress test.}
 \label{tab:tes_value_summary}

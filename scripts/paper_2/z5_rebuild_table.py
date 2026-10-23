@@ -63,21 +63,56 @@ REFS = {
     "MM": [("proxy MM-S2 (no TES built)", "v7_final/MM-S2-HK0")],
 }
 # AC rows (new model): only listed if the run exists on disk
-AC_ROWS = [   # (net, label, pin0_dir, free_dir[, own TES-free reference dir])
-    ("SB", "AC1 stress: power 280,274 EUR/MW (scope-mismatched, withdrawn as base)", SB_PIN0, "_ac/ac1_p1_c0x1.0/paper2_runs/SB-S1-HK0"),
-    ("SB", "AC1 high: power 75,185 EUR/MW, c0x1.0", SB_PIN0, "_ac/ac1_p3_low75k/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD1 mid: power 22,100 EUR/MW, c0x1.0, H/D 1.5, h<=45 m", SB_PIN0, "_ac/ac4_mid22k/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD1 low: power 8,800 EUR/MW, c0x1.0, H/D 1.5, h<=45 m", SB_PIN0, "_ac/ac4_low9k/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD1 mid, c0x1.5", SB_PIN0, "_ac/ac4_mid22k_c1.5/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD2 mid, E/P >= 8 h", SB_PIN0, "_ac/ac4_mid22k_ep8/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD2 mid, E/P >= 12 h", SB_PIN0, "_ac/ac4_mid22k_ep12/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD5 mid, H/D 2.0 (geometry sensitivity)", SB_PIN0, "_ac/ac4_mid22k_hd2/paper2_runs/SB-S1-HK0"),
-    ("SB", "AD4 mid, price amplitude x1.5", "_z3b/sb_pin0_spreiz15/paper2_runs/SB-S1-HK0-PIN0-SPREIZ15",
-     "_ac/ac4_spreiz15_mid/paper2_runs/SB-S1-HK0-SPREIZ15", "_ac/ac4_ref_spreiz15/paper2_runs/SB-S0-HK0-SPREIZ15"),
-    ("SB", "AD4 mid, price amplitude x2.0", "_z3b/sb_pin0_spreiz20/paper2_runs/SB-S1-HK0-PIN0-SPREIZ20",
-     "_ac/ac4_spreiz20_mid/paper2_runs/SB-S1-HK0-SPREIZ20", "_ac/ac4_ref_spreiz20/paper2_runs/SB-S0-HK0-SPREIZ20"),
+AC_ROWS = [   # (net, label, pin0_dir, free_dir[, own TES-free reference dir]) -- new model (AH, 2026-10-22)
+    ("SB", "Stress: power 280 kEUR/MW (transmission station, outside scope), c0x1.0, old geometry", SB_PIN0, "_ac/ac1_p1_c0x1.0/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price c0x2.0, connection 25 kEUR/MW", SB_PIN0, "_ac/ac6_c20_k025/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price c0x2.0, connection 50 kEUR/MW", SB_PIN0, "_ac/ac6_c20_k050/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price c0x2.0, connection 10 kEUR/MW", SB_PIN0, "_ac/ac7_c20_k010/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price c0x2.0, connection 100 kEUR/MW", SB_PIN0, "_ac/ac7_c20_k100/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price c0x2.0, connection 0 kEUR/MW", SB_PIN0, "_ac/ac7_c20_k000/paper2_runs/SB-S1-HK0"),
+    ("SB", "Intl price c0x1.0, connection 25 kEUR/MW", SB_PIN0, "_ac/ac7_c10_k025/paper2_runs/SB-S1-HK0"),
+    ("SB", "c0x1.5, connection 25 kEUR/MW", SB_PIN0, "_ac/ac7_c15_k025/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price, 25 kEUR/MW, E/P >= 8 h", SB_PIN0, "_ac/ac6_c20_k025_ep8/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price, 25 kEUR/MW, E/P >= 12 h", SB_PIN0, "_ac/ac6_c20_k025_ep12/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price, 25 kEUR/MW, H/D 2.0 (geometry sensitivity)", SB_PIN0, "_ac/ac6_c20_k025_hd2/paper2_runs/SB-S1-HK0"),
+    ("SB", "German price, 25 kEUR/MW, price amplitude x1.5", "_z3b/sb_pin0_spreiz15/paper2_runs/SB-S1-HK0-PIN0-SPREIZ15",
+     "_ac/ac6_spreiz15_c20_k025/paper2_runs/SB-S1-HK0-SPREIZ15", "_ac/ac4_ref_spreiz15/paper2_runs/SB-S0-HK0-SPREIZ15"),
+    ("SB", "German price, 25 kEUR/MW, price amplitude x2.0", "_z3b/sb_pin0_spreiz20/paper2_runs/SB-S1-HK0-PIN0-SPREIZ20",
+     "_ac/ac6_spreiz20_c20_k025/paper2_runs/SB-S1-HK0-SPREIZ20", "_ac/ac4_ref_spreiz20/paper2_runs/SB-S0-HK0-SPREIZ20"),
+    ("SB", "German price, 25 kEUR/MW, grid fee -50 %", "_z3/sb_pin0_netz50/paper2_runs/SB-S1-HK0-PIN0-NETZ50",
+     "_ac/ac7_netz50_c20_k025/paper2_runs/SB-S1-HK0-NETZ50", "_ac/ac4_ref_netz50/paper2_runs/SB-S0-HK0-NETZ50"),
 ]
 BASE_ROWS = {"base c0x1.0", "c0x1.3", "c0x1.5", "c0x2.0", "base"}  # rows with a valid TES-free reference
+
+
+def _scen_cfg():
+    import yaml
+    d = yaml.safe_load(open(R / "configs/paper_2/scenarios.yaml", encoding="utf-8"))
+    return {s["id"]: s for s in d["scenarios"]}
+
+
+_SCEN = None
+
+
+def price_tariff_fingerprint(run_dir):
+    """AH1: every price- and tariff-relevant field of a run, from its scenario definition: network config,
+    heat-curve stage and ALL overrides except the per-asset block (site price transforms, grid fee,
+    demand-charge mode, sell spread, CO2 price, ...). A TES-free reference may only be compared against a run
+    with the SAME fingerprint."""
+    global _SCEN
+    if _SCEN is None:
+        _SCEN = _scen_cfg()
+    sid = json.loads((O / run_dir / "meta.json").read_text(encoding="utf-8"))["scenario_id"]
+    s = _SCEN.get(sid, {})
+    ov = {k: v for k, v in (s.get("overrides") or {}).items() if k != "assets"}
+    return json.dumps({"network": s.get("network"), "config": s.get("config"),
+                       "stage": s.get("heat_curve_stage"), "overrides": ov}, sort_keys=True)
+
+
+def assert_same_price_basis(free_dir, ref_dir):
+    a, b = price_tariff_fingerprint(free_dir), price_tariff_fingerprint(ref_dir)
+    assert a == b, (f"WRONG REFERENCE: {ref_dir} has a different price/tariff basis than {free_dir}: "
+                    f"run={a} ref={b}")
 
 
 def pick_ref(net):
@@ -98,11 +133,24 @@ def main(out):
         # PURE storage value = TES-free reference vs the free run (valid only where the case has its own
         # TES-free reference, i.e. the cost/price/geometry cases of the base tariff -- not the tariff
         # sensitivities, which would need a TES-free run each).
+        ref_dir, scope = None, "none"
         if own_ref is not None:
-            rl, R = (("own: " + own_ref.split("/")[1]), load(own_ref)) if (O / own_ref / "meta.json").exists() else (None, None)
+            if (O / own_ref / "meta.json").exists():
+                rl, R, ref_dir, scope = ("own: " + own_ref.split("/")[1]), load(own_ref), own_ref, "own reference (tariff/price variant)"
+            else:
+                rl, R = None, None
         else:
-            has_ref = (lab in BASE_ROWS) or lab.startswith(("AC", "AD"))
+            has_ref = (lab in BASE_ROWS) or lab.startswith(("AC", "AD", "German", "Intl", "c0x", "Stress"))
             rl, R = pick_ref(net) if has_ref else (None, None)
+            if R is not None:
+                for lab2, d2 in REFS[net]:
+                    if (O / d2 / "meta.json").exists():
+                        ref_dir = d2; break
+                scope = "shared reference: valid for c0 / connection-cost variants only"
+        match = None
+        if R is not None and ref_dir is not None:
+            assert_same_price_basis(f, ref_dir)   # AH1: raises if the reference has another price/tariff basis
+            match = True
         if R is not None:
             s_lo = max(0.0, R["lb"] - F["ub"]); s_hi = R["ub"] - F["lb"]
         elif F["V"] == 0:
@@ -123,6 +171,9 @@ def main(out):
             "package_value_lo_eur_a": round(lo, 0), "package_value_hi_eur_a": round(hi, 0),
             "storage_only_lo_eur_a": None if s_lo is None else round(s_lo, 0),
             "storage_only_hi_eur_a": None if s_hi is None else round(s_hi, 0),
+            "reference_run": ref_dir if ref_dir else "",
+            "reference_scope": scope,
+            "reference_price_tariff_hash_match": match,
             "storage_only_reference": rl if R is not None else "n/a (TES-free reference for this tariff case not run)",
             "free_export_hash": F["hash"],
             "caveat": ("solution_count==1: size never left the warm start -> obj is an upper bound "

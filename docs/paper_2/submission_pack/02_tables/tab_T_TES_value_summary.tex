@@ -13,6 +13,8 @@ Intervals use each run's own MIP gap (never negative). The earlier 165--230\,kEU
 \emph{package} values; the storage alone is worth less, and with charge/discharge power priced
 it is worth little or nothing. $^{a}$\,Gurobi log shows a single incumbent and an unchanged built size:
 upper bound, not a re-optimised value. $^{c}$\,Storage-free reference for this tariff case not run.
+$^{e}$\,Storage-free reference computed with the same price/tariff variant: the shared reference
+(23.31\,MEUR) holds only for variants of tank cost and connection cost, never for a price or tariff variant.
 $^{d}$\,Withdrawn as a base value: the DEA position is a transmission-network interface station
 including civil works, not a tank connection; shown only as a stress test.}
 \label{tab:tes_value_summary}
@@ -35,7 +37,7 @@ Monthly peak billing & 168{,}120 & 218{,}653 & \multicolumn{2}{c}{n/a$^{c}$} \\
 Marketing discount $-2$\,EUR/MWh & 161{,}647 & 230{,}410 & \multicolumn{2}{c}{n/a$^{c}$} \\
 Memmingen, base case & 1{,}273 & 2{,}419 & 0 & 601 \\
 \addlinespace
-\multicolumn{5}{@{}l}{\textit{Power priced (range from DEA heating-installation substations, see text)}} \\
+\multicolumn{5}{@{}l}{\textit{German tank price (c0$\times$2.0, KWW 530\,EUR/m$^3$), power endogenous, cap 51.8\,MW, H/D 1.5, $h\le45$\,m}} \\
 Stress 280\,kEUR/MW$^{d}$ & 19{,}888 & 95{,}933 & 0 & 35{,}866 \\
 \bottomrule
 \end{tabular}
