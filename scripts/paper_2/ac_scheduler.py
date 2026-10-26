@@ -141,6 +141,12 @@ def main():
         ram = bot_ram_gb(sol)
         if ram > RAM_CAP_GB:
             log(f"ALERT bot RAM {ram:.0f} GB > cap {RAM_CAP_GB:.0f} GB")
+        # PAUSE: while output/_ac/PAUSE exists no NEW job is launched (running jobs are never touched). Used to give
+        # freed slots to another session's jobs under the shared 50 % CPU/RAM cap.
+        if (ROOT / "output" / "_ac" / "PAUSE").exists():
+            log(f"PAUSED (output/_ac/PAUSE): no new launch; botRAM={ram:.0f}GB solves={len(sol)} pending={len(pending)}")
+            time.sleep(CYCLE_S)
+            continue
         free = [s for s in SLOTS if not slot_busy(sol, s)]
         if pending and free and ram + RAM_PER_JOB_GB <= RAM_CAP_GB:
             slot = free[0]
