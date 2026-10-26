@@ -1550,3 +1550,80 @@ scenarios:
       grid:
         gridcost_eur_mwh: 30.8
         demand_charge_eur_per_mw_y: 63620.0
+  - id: "SB-S1-HK0-SPREIZ125"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: "S1"
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: free-investment SB-S1-HK0 under price amplitude x1.25 (threshold localisation)."
+    overrides:
+      site:
+        price_amplitude_factor: 1.25
+
+  - id: "SB-S0-HK0-SPREIZ125"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: strictly TES-free reference for SB-S1-HK0-SPREIZ125 (price amplitude x1.25)."
+    overrides:
+      assets:
+        tes_sb: {V_min_m3: 0.0, V_max_m3: 0.0, discrete_energies_mwh: [0]}
+      site:
+        price_amplitude_factor: 1.25
+
+  - id: "SB-S1-HK0-SPREIZ110"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: "S1"
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: free-investment SB-S1-HK0 under price amplitude x1.1 (threshold localisation)."
+    overrides:
+      site:
+        price_amplitude_factor: 1.1
+
+  - id: "SB-S0-HK0-SPREIZ110"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: strictly TES-free reference for SB-S1-HK0-SPREIZ110 (price amplitude x1.1)."
+    overrides:
+      assets:
+        tes_sb: {V_min_m3: 0.0, V_max_m3: 0.0, discrete_energies_mwh: [0]}
+      site:
+        price_amplitude_factor: 1.1
+
+  - id: "SB-S1-HK0-SPREIZ135"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: "S1"
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: free-investment SB-S1-HK0 under price amplitude x1.35 (threshold localisation)."
+    overrides:
+      site:
+        price_amplitude_factor: 1.35
+
+  - id: "SB-S0-HK0-SPREIZ135"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "AI3: strictly TES-free reference for SB-S1-HK0-SPREIZ135 (price amplitude x1.35)."
+    overrides:
+      assets:
+        tes_sb: {V_min_m3: 0.0, V_max_m3: 0.0, discrete_energies_mwh: [0]}
+      site:
+        price_amplitude_factor: 1.35

@@ -3452,3 +3452,45 @@ Je Lauf: V_TES, Behälter, Leistung, E/P, Vollzyklen, €/m³ der gebauten Grö�
 
 ### Randbedingung (v8-Konsolidierung der Parallel-Session)
 `docs/paper_2/agent_prompts/v8_Konsolidierung.md` (E1–E6, Freigabe durch den Autor ausstehend) kann das Modell ändern (Temperaturbasis, ΔT_TES = 95 − 60 K statt 15-K-Boden, Topologie j_man, Speichertechnologie). Betrifft die hydraulische Kappe (51,8 MW gilt für ΔT 15 K) und die Leiterstufen; die Neumodell-Queue wäre dann als Altmodell-Sensitivität zu führen. Nichts wurde angehalten.
+---
+
+## §4cw — 2026-10-26: AI — Preisspreizung ×1,5 nachschärfen, Nennweite als Entscheidung, Schwelle lokalisieren
+
+### Ausgangsbefund (`ac6_spreiz15_c20_k025`, 24-h-Lauf, vorläufig)
+SB-S1, Preisspreizung ×1,5, c0×2,0 (500 €/m³ bei 10.000 m³), Einbindung 25 k€/MW, Leistung endogen, Kappe 51,8 MW, H/D 1,5, ≤ 45 m: **Speicher gebaut** (`geometry.csv`: build = 1, V = 10.126 m³, ein Behälter, h = 30,7 m, 3,94 bar, E = 146 MWh, **P = 47,5 MW**), obj 21.380.689 €, Gap 0,46 % (Zeitlimit 24 h, Gurobi-Log „Solution count 10“). Die eigene speicherfreie Referenz `ac4_ref_spreiz15` (strikt speicherfrei, Ladder `[0]`) liegt bei 21,350 Mio. € (Gap 0,16 %, läuft noch). Der freie Lauf ist damit noch schlechter als die Referenz: nicht konvergiert, nicht auswertbar als Speicherwert.
+
+### AI1 — Nachschärfen (höchste Priorität)
+`ac8_s15_48h`: 48 h, MIPFocus 3, Ziel-Gap 0,20 %, Warmstart aus dem vorhandenen Inkumbenten (`full_solution_dump.json` von `ac6_spreiz15`), gestartet 2026-10-26 09:14 (Slot B). Der zuvor laufende x2,0-Lauf (`ac6_spreiz20`, 24 h, Gap 1,07 % nach 10 h) wurde dafür abgebrochen (archiviert `output/_ac/aborted_ac6_spreiz20_c20_k025`) und mit 48 h neu eingereiht (`ac8_s20_48h` + `ac4_ref_spreiz20`).
+Auswertung zusammen mit `ac4_ref_spreiz15`; **Mechanismus-Ausgabe** (`scripts/paper_2/ai1_mechanism.py`): Vollzyklen/a, Lade- und Entladestunden, Spitzenleistung, Stunden an der Leistungskappe, **verdrängte Einheit** (Wärmeabgabe je Anlage freier Lauf minus Referenz, getrennt nach Entlade-/Ladestunden/übrigen Stunden), Tagesgang, SOC-Profil (Jahresband, Winter-/Sommerwoche, png).
+**Vorschau** (Skripttest gegen PIN0-Stellvertreter, nicht belastbar): 143,6 Vollzyklen/a, 1.360 Lade- und 2.044 Entladestunden, Ladung überwiegend 18–20 Uhr (≈ 10–11 MW Mittel), Entladung über den Tag verteilt (3–5 MW), 316 Stunden an der Leistungskappe; Abnahme von HKW (−10,6 GWh in Entladestunden) und Heizwerks-Kesseln (HWW −5,5 GWh, HWS −2,4 GWh). Wird mit der echten Referenz neu gerechnet.
+
+### AI2 — Hydraulische Kappe als Entscheidung
+Die Kappe bindet (47,5 von 51,8 MW; 316 Stunden an der Kappe). Variante mit **wählbarer Anbindungsnennweite**, einfachste Umsetzung: drei getrennte Läufe mit fester Nennweite am ×1,5-Punkt (3 m/s, ΔT 15 K, Leitungskosten je Trassenmeter aus DEA Energy Transport 3.1, P = 330·C^−0,571 €/MW/m, 75 m):
+
+| Nennweite | Kappe | Leitung (75 m) | Einbindung gesamt | Lauf |
+|---|---|---|---|---|
+| DN600 | 51,8 MW | 2.598 €/MW | 25.000 €/MW (Basis) | `ac8_s15_48h` |
+| DN700 | 70,5 MW | 2.179 €/MW | 24.581 €/MW | `ac8_s15_dn700` |
+| DN800 | 92,1 MW | 1.871 €/MW | 24.273 €/MW | `ac8_s15_dn800` |
+
+Der Anlagenanteil (Pumpen, Armaturen, MSR) bleibt in allen Fällen 22.402 €/MW (Basis 25.000 − Leitung DN600); nur der Leitungsanteil je MW ändert sich mit der Nennweite. Zielaussage: kauft der Speicher mehr Leistung, wenn er sie bezahlen muss? Falls ja, ist die Anbindung Teil der Auslegung (Beitrag „geometrische Auslegung“).
+
+### AI3 — Schwelle lokalisieren
+Zwischenpunkt Preisspreizung ×1,25 (c0×2,0, 25 k€/MW) mit **eigener** speicherfreier Referenz: `ac8_s125_free` (`SB-S1-HK0-SPREIZ125`) und `ac8_ref_s125` (`SB-S0-HK0-SPREIZ125`, Ladder `[0]`); Szenarien für ×1,1 und ×1,35 sind angelegt (`SPREIZ110`, `SPREIZ135`): ×1,1, falls bei ×1,25 gebaut wird, sonst ×1,35. Die Schwelle wird in **Prozent Mehrspreizung** und mit der Spreizungskennzahl der Zeitreihe angegeben (mittelwerterhaltende Transformation `p' = Mittel + f·(p − Mittel)`, `scripts/paper_2/price_spread_metrics.py`):
+
+| Faktor | Std. [€/MWh] | mittlere Tagesspreizung [€/MWh] | P90−P10 [€/MWh] |
+|---|---|---|---|
+| 1,00 | 52,1 | 124,1 | 136,8 |
+| 1,10 | 57,3 | 136,6 | 150,5 |
+| 1,25 | 65,1 | 155,2 | 171,0 |
+| 1,35 | 70,3 | 167,6 | 184,7 |
+| 1,50 | 78,2 | 186,2 | 205,2 |
+| 2,00 | 104,2 | 248,3 | 273,6 |
+
+(Mittelpreis 89,3 €/MWh, Zeitreihe 2025, Stadtbach.)
+
+### AI4 — Befund zu E/P (festgehalten)
+Das gewählte E/P von **3,1 h** liegt **unter** den früher fest verdrahteten 4 h. Die Hypothese, das fixe Verhältnis (cap_power ≤ E/4 h) habe den Speicher verhindert, ist damit **widerlegt** (zumindest am ×1,5-Punkt; Befund vorläufig bis `ac8_s15_48h` konvergiert ist). Konsequenz für das Paper: der Speicher wird hier als **kurzzyklischer Leistungspuffer** gebaut (≈ 144 Vollzyklen/a, 146 MWh bei 47,5 MW), nicht als Tagesspeicher; das ist eine eigene Auslegungsaussage. Zugleich bindet die hydraulische Kappe: die Leistung ist die knappe Größe, nicht die Energie.
+
+### AI5 — Reihenfolge
+Warteschlange: `ac8_s15_48h` (läuft) → DN700, DN800 → ×1,25 + Referenz → ×2,0 (48 h) + Referenz → Sweep k010/k100/k000 (c0×2,0) → H/D 2,0 → Netzentgelt −50 % → SB-MONTHLY → Preisgrenzen bei 25 k€/MW → **E/P 8 h und 12 h am Ende**. PAUSE-Datei aktiv (siehe §4cx): Slots gehen zuerst an die v9-C2-Läufe der Parallel-Session.
