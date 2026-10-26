@@ -3494,3 +3494,10 @@ Das gewählte E/P von **3,1 h** liegt **unter** den früher fest verdrahteten 4 
 
 ### AI5 — Reihenfolge
 Warteschlange: `ac8_s15_48h` (läuft) → DN700, DN800 → ×1,25 + Referenz → ×2,0 (48 h) + Referenz → Sweep k010/k100/k000 (c0×2,0) → H/D 2,0 → Netzentgelt −50 % → SB-MONTHLY → Preisgrenzen bei 25 k€/MW → **E/P 8 h und 12 h am Ende**. PAUSE-Datei aktiv (siehe §4cx): Slots gehen zuerst an die v9-C2-Läufe der Parallel-Session.
+---
+
+## §4cx — 2026-10-26: Betrieb — RAM-Überschreitungen, Pausen-Flag, Abstimmung mit v9-C2
+
+- **RAM-Kappe überschritten:** Zwischen 24. und 25.10. lag die Summe der Bot-Läufe wiederholt über der Vorgabe von 96 GB (Alarme 99–108 GB; Läufe wuchsen auf 40–66 GB durch Suchbaum und Faktorisierung, `NodefileStart` stand auf 16 GB). Maßnahme: `CALION_NODEFILE_START` (GB) und `CALION_NODEFILE_DIR` in `scenario_runner.py` (Commit 3ba8aeb); der Scheduler setzt für neue Läufe 6 GB und ein eigenes Nodefile-Verzeichnis `output/_ac/_nodefiles/<tag>`. Die zu diesem Zeitpunkt laufenden Jobs sind davon nicht betroffen.
+- **PAUSE-Flag** (`output/_ac/PAUSE`, Commit b633927): solange die Datei existiert, startet der Scheduler keinen neuen Lauf; laufende Läufe werden nie angetastet. Gesetzt am 2026-10-26, damit die frei werdenden Slots an die beiden v9-C2-PIN0-Läufe der Parallel-Session gehen (deren Prüfung gilt der Gesamtlast des Systems unter 50 %). Aufheben, sobald C2 abgeschlossen ist. `scripts/paper_2/launch_one.py <tag> <A|B>` startet einen Queue-Job von Hand in einen Slot (umgeht die Pause); so lief `ac8_s15_48h` an, nachdem `ac6_spreiz20` (Gap 1,07 % nach 10 h) für die 48-h-Neurechnung abgebrochen wurde.
+- **Modellstand:** Die Neumodell-Queue (§4cs–§4cw) rechnet mit dem „Neumodell vom 22.10.“ (Leistung bepreist, H/D 1,5, 45 m, Kappe 51,8 MW bei ΔT 15 K). Die v9-Konsolidierung der Parallel-Session (ΔT_TES = 33,47 K u. a.) ersetzt es voraussichtlich; die Läufe bleiben dann als Altmodell-Sensitivität verwertbar. Nichts wurde angehalten.
