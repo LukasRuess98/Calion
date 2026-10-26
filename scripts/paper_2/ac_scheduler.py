@@ -97,6 +97,9 @@ def launch(job, slot="A"):
     args = ["bash", "scripts/paper_2/ac_run.sh", job["tag"], job["scenario"], job.get("warmstart", "-")]
     args += [f"{k}={v}" for k, v in job.get("env", {}).items()]
     env = dict(os.environ, AC_THREADS=str(job.get("threads", 16)))
+    env.setdefault("CALION_NODEFILE_START", "6")      # keep the node tree out of RAM (2 parallel jobs, 96 GB cap)
+    env.setdefault("CALION_NODEFILE_DIR", str(ROOT / "output" / "_ac" / "_nodefiles" / job["tag"]))
+    (ROOT / "output" / "_ac" / "_nodefiles" / job["tag"]).mkdir(parents=True, exist_ok=True)
     outf = open(ROOT / "output" / "_ac" / f"{job['tag']}.out", "w", encoding="utf-8")
     proc = subprocess.Popen(args, cwd=ROOT, env=env, stdout=outf, stderr=subprocess.STDOUT)
     # pin the python solve process as soon as it exists (affinity is inherited by its threads)

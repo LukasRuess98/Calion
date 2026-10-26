@@ -50,7 +50,13 @@ OUT_BASE = Path(os.environ["CALION_OUT_BASE"]) if os.environ.get("CALION_OUT_BAS
 # for the paper's per-network models (≤ a few hundred k vars) the tree stays well
 # under this, so they never touch disk. Large solves that exceed it still need real
 # free disk — freeing space remains the proper fix for the full campaign.
-_DISK_SAFE_SOLVER_OPTS = {"NodefileStart": 16.0}
+# 2026-10-26: CALION_NODEFILE_START (GB) overrides the in-RAM node-tree budget. The AC/AH queue runs two SB
+# solves in parallel under a 96 GB RAM cap; with 16 GB the jobs still grew to 40-66 GB (tree + factorisations)
+# and the bot total reached 102-108 GB. The scheduler now sets 6 GB for new jobs (node tree spills to disk,
+# nodefile directory CALION_NODEFILE_DIR if given, else Gurobi's default).
+_DISK_SAFE_SOLVER_OPTS = {"NodefileStart": float(os.environ.get("CALION_NODEFILE_START", 16.0))}
+if os.environ.get("CALION_NODEFILE_DIR"):
+    _DISK_SAFE_SOLVER_OPTS["NodefileDir"] = os.environ["CALION_NODEFILE_DIR"]
 
 SCENARIOS_YAML = _ROOT / "configs" / "paper_2" / "scenarios.yaml"
 STORAGE_GEOMETRY_YAML = _ROOT / "configs" / "paper_2" / "storage_geometry.yaml"
