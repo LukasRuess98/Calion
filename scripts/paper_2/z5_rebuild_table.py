@@ -94,6 +94,17 @@ def _scen_cfg():
 _SCEN = None
 
 
+def scenario_fingerprint(sid):
+    """Same fingerprint as price_tariff_fingerprint, from a scenario id (for runs that do not exist yet)."""
+    global _SCEN
+    if _SCEN is None:
+        _SCEN = _scen_cfg()
+    s = _SCEN.get(sid, {})
+    ov = {k: v for k, v in (s.get("overrides") or {}).items() if k != "assets"}
+    return json.dumps({"network": s.get("network"), "config": s.get("config"),
+                       "stage": s.get("heat_curve_stage"), "overrides": ov}, sort_keys=True)
+
+
 def price_tariff_fingerprint(run_dir):
     """AH1: every price- and tariff-relevant field of a run, from its scenario definition: network config,
     heat-curve stage and ALL overrides except the per-asset block (site price transforms, grid fee,

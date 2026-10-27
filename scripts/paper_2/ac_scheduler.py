@@ -80,6 +80,51 @@ def bot_ram_gb(sol):
     return tot / 2**30
 
 
+class SeedNotReady(Exception):
+    """The TES-free reference that must seed a free run is not finished yet."""
+
+
+# AJ1 (2026-10-27): NO FREE RUN WITHOUT THE SEED. A free run (storage investable) starts from the best known feasible
+# solution of its restricted run, i.e. the strictly TES-free reference of the SAME price/tariff basis: that solution is
+# feasible in the free model, so the free incumbent can never be worse than the reference objective. A run seeded from
+# PIN0 (HP/EK fixed 0) or from its own earlier incumbent can end WORSE than the reference (observed: ac6_spreiz15,
+# 21.381 vs 21.350 MEUR; ac8 after 24.6 h still 21.370).
+REF_DIRS = [
+    "_ac/ac3_s0free_notes/paper2_runs/SB-S0-HK0",
+    "_ac/ac4_ref_spreiz15/paper2_runs/SB-S0-HK0-SPREIZ15",
+    "_ac/ac4_ref_spreiz20/paper2_runs/SB-S0-HK0-SPREIZ20",
+    "_ac/ac4_ref_netz50/paper2_runs/SB-S0-HK0-NETZ50",
+    "_ac/ac8_ref_s125/paper2_runs/SB-S0-HK0-SPREIZ125",
+    "v6_control_runs/SB-S0-HK0-MONTHLY",
+]
+
+
+def _is_free_run(job):
+    sc = job["scenario"]
+    return sc.startswith("SB-S1-HK0") and "PIN0" not in sc
+
+
+def apply_ref_seed(job):
+    """Return a copy of the job whose env seeds from the matching TES-free reference dump (free runs only)."""
+    if not _is_free_run(job):
+        return job
+    sys.path.insert(0, str(ROOT / "scripts" / "paper_2"))
+    import z5_rebuild_table as z5
+    want = z5.scenario_fingerprint(job["scenario"])
+    for d in REF_DIRS:
+        dump = ROOT / "output" / d / "full_solution_dump.json"
+        if not (ROOT / "output" / d / "meta.json").exists() or not dump.exists():
+            continue
+        if z5.price_tariff_fingerprint(d) == want:
+            j = dict(job)
+            j["env"] = dict(job.get("env", {}))
+            j["env"]["CALION_WARMSTART_DUMP"] = str(dump.relative_to(ROOT)).replace("\\", "/")
+            j["env"]["CALION_SEED_FILL_ZERO"] = "1"
+            j["seed_ref"] = d
+            return j
+    raise SeedNotReady(f"{job['tag']}: no finished TES-free reference with the price/tariff basis of {job['scenario']}")
+
+
 def load_queue():
     return json.loads(QUEUE.read_text(encoding="utf-8"))
 
@@ -94,6 +139,8 @@ def done(job):
 
 
 def launch(job, slot="A"):
+    job = apply_ref_seed(job)   # AJ1: raises SeedNotReady if the matching reference is not finished
+    log(f"seed for {job['tag']}: {job.get('seed_ref', 'n/a (restricted run)')}")
     args = ["bash", "scripts/paper_2/ac_run.sh", job["tag"], job["scenario"], job.get("warmstart", "-")]
     args += [f"{k}={v}" for k, v in job.get("env", {}).items()]
     env = dict(os.environ, AC_THREADS=str(job.get("threads", 16)))
@@ -150,7 +197,17 @@ def main():
         free = [s for s in SLOTS if not slot_busy(sol, s)]
         if pending and free and ram + RAM_PER_JOB_GB <= RAM_CAP_GB:
             slot = free[0]
-            job = pending[0]
+            job = None
+            for cand in pending:
+                try:
+                    apply_ref_seed(cand)
+                    job = cand
+                    break
+                except SeedNotReady as e:
+                    log(f"skip (waiting for seed): {e}")
+            if job is None:
+                time.sleep(CYCLE_S)
+                continue
             log(f"LAUNCH {job['tag']} ({job['scenario']}) slot {slot} bot RAM before = {ram:.0f} GB")
             proc, pid = launch(job, slot)
             job["state"] = "running"
