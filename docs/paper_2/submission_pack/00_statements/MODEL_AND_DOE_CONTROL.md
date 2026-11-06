@@ -3519,3 +3519,26 @@ Warteschlange: `ac8_s15_48h` (läuft) → DN700, DN800 → ×1,25 + Referenz →
 
 ### AJ3 — Mechanismus (vorläufig, bis `ac9_s15_48h` konvergiert ist)
 Der Speicher wird als **strompreisgeführter Puffer** gebaut, nicht als Tagesspeicher: **Laden abends bei hohem Strompreis mit erhöhter KWK-Last** (HKW +14,9 GWh in Ladestunden, daneben AVA +3,4 GWh), **Entladen verdrängt Kessel und Spitzenerzeugung** (HWW −4,9 GWh, HWS −2,3 GWh, HKW −9,8 GWh, BMHKW −1,9 GWh, GTOST −1,1 GWh); 144 Vollzyklen/a, **E/P 3,1 h**, **316 Stunden an der Leistungskappe** (47,5 von 51,8 MW). Zwei Wertquellen: (1) **zusätzlicher KWK-Stromerlös** durch die erhöhte KWK-Last in den teuren Strom-Stunden und (2) **verdrängte Kesselwärme** in den Entladestunden. Daraus folgt: die **Preisspreizung ist der Haupthebel** (sie vergrößert beide Wertquellen), der **Tankpreis setzt nur die Schwelle**, ab der sich der Aufbau lohnt; die Leistungskappe (nicht die Energie) ist die knappe Größe. **Vorläufig** gekennzeichnet: die Zahlen stammen vom nicht konvergierten 24-h-Inkumbenten (Gap 0,46 %) gegen die gültige Referenz; sie werden mit `ac9_s15_48h` neu berechnet.
+## §4cz — 2026-11-06: ×2,0-Punkt abgeschlossen (Wiederaufnahme nach Platten-/Lizenzausfall), Mechanismus endgültig
+
+### Ablauf
+Die beiden langen SB-Läufe (`ac8_s20_48h`, `ac7_c20_k010`) wurden am 2026-11-04 03:53 durch eine volle Platte C: beendet (kein Ergebnis, `rc=0` irreführend); danach lief die Gurobi-Lizenz 2602149 ab. Wiederaufnahme am 2026-11-04 aus den besten Zwischenständen (`output/_ac/_rescue/ckpt_*.sol`) als MIP-Start (`CALION_INPUTFILE` → `warmstart_file` in `calion/run/solver.py`, `_solve_scenario`); Gurobi meldete „Loaded user MIP start“ (18.942.048 bzw. 23.310.737). Der Scheduler hat seither einen Plattenwächter (`DISK_MIN_GB = 90`). Lauf `ac10_s20_resume` endete am 2026-11-05 23:04 mit **optimal (Toleranz 0,2 %)**, Zielwert 18.897.313 EUR, Gap 0,186 %.
+
+### Ergebnis (deutscher Tankpreis c0×2,0, 25 kEUR/MW, Preisspreizung ×2,0, eigene speicherfreie Referenz `ac4_ref_spreiz20`)
+| | Zielwert [EUR] | Gap | untere Schranke [EUR] |
+|---|---|---|---|
+| mit Speicher (frei) | 18.897.313 | 0,186 % | 18.862.082 |
+| speicherfreie Referenz | 19.021.954 | 0,150 % | 18.993.434 |
+
+* **Wert des Speichers allein: [96.120; 159.871] EUR/a** — die untere Grenze ist **positiv**, der Speicher ist bei dieser Spreizung also nachweislich wertvoll (vorläufig war [51; 160] kEUR/a). Paketwert gegen PIN0: [149.752; 213.000] EUR/a. Tabelle: `tab_Z5b_package_vs_storage_only.csv` (Zeile „German price, 25 kEUR/MW, price amplitude x2.0“).
+* **Gebaut:** 1 Tank, **10.126 m³** (≈ 500 EUR/m³ nach der c0-Kurve, d. h. KWW-Niveau), E = 146 MWh, **P = 47,2 MW** (91 % der hydraulischen Kappe 51,8 MW), **E/P = 3,1 h**, H/D 1,5, 30,7 m Höhe.
+* **Zum Vergleich ×1,5** (gleiche Kosten): Speicherwert [0; 68.324] EUR/a, nicht von null unterscheidbar; ×1,25: [0; 48.000]. Preisstatistik (`price_spread_metrics.py`, Mittel 89,3 EUR/MWh): Std 52 → 78 (×1,5) → 104 EUR/MWh (×2,0); mittlere Tagesspanne 124 → 186 → 248 EUR/MWh.
+* **Schwellenaussage:** Bei 25 kEUR/MW Anschlusskosten und ≈ 500 EUR/m³ ist der Speicherwert erst bei einer **Verdopplung der Preisspreizung (+100 %)** nachweislich positiv; bei +50 % nicht unterscheidbar von null. Die Schwelle liegt dazwischen (×1,75 nicht gelöst). Die Aussage gilt für das Strompreisjahr der Stadtbach-Daten und ist über die Kennzahlen (Std, Tagesspanne) auf andere Jahre übertragbar.
+
+### Mechanismus (endgültig, `ai1_mechanism.py`, Ausgabe `output/_ac/analysis/ai1_s20_final_*`)
+Strompreisgeführter Kurzzeitpuffer, nicht Tagesspeicher: **157 Vollzyklen/a**, 1.360 Lade- und 2.064 Entladestunden, 348 Stunden an der Leistungskappe. **Laden** ausgeprägt in drei Abendstunden (18–20 Uhr, im Mittel je 11,8 MW) mit erhöhter KWK-Last (HKW +15,6 GWh, AVA +3,5 GWh, GTOST +1,8 GWh, BMHKW +1,1 GWh in Ladestunden); **Entladen** vor allem mittags (12–14 Uhr, ≈ 5 MW) und verdrängt HKW (−9,9 GWh), HWW-Kessel (−5,5 GWh), HWS-Kessel (−2,6 GWh), BMHKW (−1,7 GWh), GTOST (−1,5 GWh), AVA (−0,8 GWh), P2H (−0,7 GWh). Wertquellen: (1) zusätzlicher KWK-Stromerlös in den teuren Abendstunden, (2) verdrängte Kesselwärme in den Entladestunden. Damit ist die als vorläufig markierte Beschreibung in §4cy/AJ3 für ×2,0 bestätigt (Zahlen des ×1,5-24-h-Zwischenstands bleiben dort als Zwischenstand stehen).
+
+### Offen
+* `ac10_k010_resume` (10 kEUR/MW, c0×2,0, Preis ×1,0): Gap 0,19 % (Ziel 0,15 %), seit 24 h ohne neuen Inkumbenten, endet am Zeitlimit 172.800 s; Auswertung danach.
+* `ac9_s15_48h` (×1,5-Nachschärfen) ist gemäß §4cy bereits ausgewertet; ×2,0 ist hiermit der einzige Punkt mit nachweislich positiver Untergrenze bei 25 kEUR/MW.
+* Warteschlange läuft über den Scheduler weiter (`ac7_c20_k100` aktiv, danach `ac7_c20_k000`, `ac6_c20_k025_hd2`, `ac7_netz50_c20_k025` (braucht `ac4_ref_netz50`), `ac3_monthly_free_old`, `ac7_c10_k025`, `ac7_c15_k025`, `ac6_c20_k025_ep8/ep12`).

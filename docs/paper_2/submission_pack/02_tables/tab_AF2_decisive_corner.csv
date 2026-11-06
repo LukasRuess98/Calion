@@ -1,0 +1,3 @@
+case,c0_scale,connection_kEUR_per_MW,obj_eur,gap_pct,status,V_TES_m3,vessels,chosen_power_MW,E_MWh,E_over_P_h,full_cycles_per_a,eur_per_m3_built,storage_only_lo_eur_a,storage_only_hi_eur_a,package_lo_eur_a,package_hi_eur_a,reference
+"German tank price x2.0, connection 25 kEUR/MW",2.0,25,23369038,0.4021,maxTimeLimit,0.0,0,0.0,0.0,,0.0,,0,35659,0,95727,ac3_s0free_notes
+"German tank price x2.0, connection 50 kEUR/MW",2.0,50,23316886,0.1796,maxTimeLimit,0.0,0,0.0,0.0,,0.0,,0,35721,20349,95789,ac3_s0free_notes

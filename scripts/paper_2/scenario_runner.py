@@ -57,6 +57,11 @@ OUT_BASE = Path(os.environ["CALION_OUT_BASE"]) if os.environ.get("CALION_OUT_BAS
 _DISK_SAFE_SOLVER_OPTS = {"NodefileStart": float(os.environ.get("CALION_NODEFILE_START", 16.0))}
 if os.environ.get("CALION_NODEFILE_DIR"):
     _DISK_SAFE_SOLVER_OPTS["NodefileDir"] = os.environ["CALION_NODEFILE_DIR"]
+# 2026-11-04: CALION_INPUTFILE = path of a Gurobi .sol/.mst checkpoint of the SAME model (same scenario + env, so the LP column
+# names x<n> match). gurobi_cl imports it as a MIP start before optimising (command-line-only parameter InputFile). Used to
+# resume a solve that was killed (disk full) from its last incumbent without a JSON dump.
+if os.environ.get("CALION_INPUTFILE"):
+    _DISK_SAFE_SOLVER_OPTS["InputFile"] = os.environ["CALION_INPUTFILE"]
 
 SCENARIOS_YAML = _ROOT / "configs" / "paper_2" / "scenarios.yaml"
 STORAGE_GEOMETRY_YAML = _ROOT / "configs" / "paper_2" / "storage_geometry.yaml"

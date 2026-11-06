@@ -12,7 +12,7 @@ The queue file is re-read every cycle, so jobs can be appended/reordered while t
 Launch = scripts/paper_2/ac_run.sh <tag> <scenario> <warmstart> KEY=VAL...  (isolated output/_ac/<tag>/),
 then the new python solve process gets affinity = slot A.  Every event is one line in output/_ac/scheduler.log.
 """
-import json, os, subprocess, sys, time
+import json, os, shutil, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +21,7 @@ import psutil
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE = ROOT / "output" / "_ac" / "queue.json"
 LOG = ROOT / "output" / "_ac" / "scheduler.log"
+DISK_MIN_GB = 90.0
 SLOTS = {"A": list(range(0, 16)), "B": list(range(16, 32))}   # 2 x 16 of 66 logical CPUs <= 50 % cap
 SLOT_A = SLOTS["A"]
 RAM_CAP_GB = 96.0
@@ -106,8 +107,8 @@ def _is_free_run(job):
 
 def apply_ref_seed(job):
     """Return a copy of the job whose env seeds from the matching TES-free reference dump (free runs only)."""
-    if not _is_free_run(job):
-        return job
+    if not _is_free_run(job) or job.get("env", {}).get("CALION_INPUTFILE"):
+        return job   # resume jobs carry their own start (a .sol checkpoint): never overwrite it with a reference seed
     sys.path.insert(0, str(ROOT / "scripts" / "paper_2"))
     import z5_rebuild_table as z5
     want = z5.scenario_fingerprint(job["scenario"])
@@ -195,6 +196,13 @@ def main():
             time.sleep(CYCLE_S)
             continue
         free = [s for s in SLOTS if not slot_busy(sol, s)]
+        # 2026-11-04 disk guard: two SB solves spill node files to disk (NodefileStart is small to save RAM); on 2026-11-04 03:53
+        # C: ran full and both 22 h / 35 h solves died ("Unable to write file" / "node file"). Never start a job below DISK_MIN_GB.
+        disk_free = shutil.disk_usage(str(ROOT)).free / 1e9
+        if disk_free < DISK_MIN_GB:
+            log(f"ALERT disk free {disk_free:.0f} GB < {DISK_MIN_GB:.0f} GB: no new launch")
+            time.sleep(CYCLE_S)
+            continue
         if pending and free and ram + RAM_PER_JOB_GB <= RAM_CAP_GB:
             slot = free[0]
             job = None

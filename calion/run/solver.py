@@ -468,13 +468,21 @@ def _solve_milp_stage(
     # Solve MILP
     try:
         opt = pyo.SolverFactory(solver_name)
+        _solve_kw = {}
         for key, value in cfg_milp['run']['solver_options'].items():
+            if key == 'InputFile':
+                # 2026-11-04: resume from a Gurobi .sol/.mst checkpoint of the SAME model (disk-full recovery).
+                # InputFile is not a Gurobi parameter in the Python API; Pyomo's shell solver reads this file
+                # with model.read() as the MIP start (variable names x<n> must match the LP order).
+                _solve_kw['warmstart_file'] = str(value)
+                _use_ws = True
+                continue
             opt.options[key] = value
 
         logger.info("[FIX-RELAX] Stage A: Solving MILP (TimeLimit=%ds, MIPGap=%.3f, warmstart=%s)...",
                     time_limit, mip_gap, _use_ws)
 
-        solver_result = opt.solve(model_milp, tee=True, load_solutions=False, warmstart=_use_ws)
+        solver_result = opt.solve(model_milp, tee=True, load_solutions=False, warmstart=_use_ws, **_solve_kw)
 
         # Check feasibility
         term_cond = str(
@@ -701,8 +709,12 @@ def _solve_scenario(
         # ─── Solver options ───────────────────────────────────────────
         run_cfg = cfg.get("run", {})
         solver_options = run_cfg.get("solver_options", {})
+        _input_file = None   # 2026-11-04: .sol/.mst checkpoint of the same model -> MIP start via warmstart_file
         if solver_options:
             for key, value in solver_options.items():
+                if key == "InputFile":
+                    _input_file = str(value)
+                    continue
                 opt.options[key] = value
             logger.debug("Applied solver options: %s", solver_options)
 
@@ -954,11 +966,17 @@ def _solve_scenario(
             "fix_binaries_from_warmstart", False
         )
 
+        _solve_kw = {}
+        if _input_file:
+            _solve_kw["warmstart_file"] = _input_file
+            pass_warmstart = True
+            logger.info("[RESUME] MIP start from checkpoint file %s", _input_file)
         solver_result = opt.solve(
             model,
             tee=True,
             warmstart=pass_warmstart,
             load_solutions=False,
+            **_solve_kw,
         )
 
         solver_meta["solver_used"] = solver_used

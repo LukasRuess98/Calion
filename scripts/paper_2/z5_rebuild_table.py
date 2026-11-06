@@ -78,7 +78,7 @@ AC_ROWS = [   # (net, label, pin0_dir, free_dir[, own TES-free reference dir]) -
     ("SB", "German price, 25 kEUR/MW, price amplitude x1.5", "_z3b/sb_pin0_spreiz15/paper2_runs/SB-S1-HK0-PIN0-SPREIZ15",
      "_ac/ac6_spreiz15_c20_k025/paper2_runs/SB-S1-HK0-SPREIZ15", "_ac/ac4_ref_spreiz15/paper2_runs/SB-S0-HK0-SPREIZ15"),
     ("SB", "German price, 25 kEUR/MW, price amplitude x2.0", "_z3b/sb_pin0_spreiz20/paper2_runs/SB-S1-HK0-PIN0-SPREIZ20",
-     "_ac/ac6_spreiz20_c20_k025/paper2_runs/SB-S1-HK0-SPREIZ20", "_ac/ac4_ref_spreiz20/paper2_runs/SB-S0-HK0-SPREIZ20"),
+     "_ac/ac10_s20_resume/paper2_runs/SB-S1-HK0-SPREIZ20", "_ac/ac4_ref_spreiz20/paper2_runs/SB-S0-HK0-SPREIZ20"),
     ("SB", "German price, 25 kEUR/MW, grid fee -50 %", "_z3/sb_pin0_netz50/paper2_runs/SB-S1-HK0-PIN0-NETZ50",
      "_ac/ac7_netz50_c20_k025/paper2_runs/SB-S1-HK0-NETZ50", "_ac/ac4_ref_netz50/paper2_runs/SB-S0-HK0-NETZ50"),
 ]
