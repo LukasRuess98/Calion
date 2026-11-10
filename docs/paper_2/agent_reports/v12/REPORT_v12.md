@@ -344,3 +344,9 @@ max|g| bleibt 138,7 MWh: In den Wintermonaten (Feb–Apr, Nov–Dez) startet jed
 Speicher wird je Monat einmal „geschenkt“. Der verminderte Schritt 0,1/(it+1) bewegt λ in 4 Runden höchstens ≈ 29 €/MWh; die Wasserwerte
 sind damit nicht konvergiert (vermutet: nötiger Abstand Winter-λ größer). Vorschlag statt mehr Runden: λ aus den Dualen der
 Speicherbilanz an den Monatsgrenzen einer Jahres-LP-Relaxation bzw. aus LPs mit fixierten Binärvariablen der Blocklösungen (nicht gebaut).
+
+**11:24 — C0 SB Weg A fertig (belegt), C3 für C0.** Zeitlimit 12 h: Zielwert 23.251.537 €, Schranke 23.222.199 €, Gap 0,126 %
+(Breite 29.338 €), RAM-Spitze 10,3 GB, Bilanz ok (max |R| 6e-10 MW), Zielfunktions-Rest 1e-7 € (B4 bestanden).
+**Vergleich mit Weg B auf demselben Design:** Weg B [23.237.359; 23.241.823] liegt vollständig in Weg A [23.222.199; 23.251.537];
+Weg B ist um den Faktor 6,6 enger (4.464 € statt 29.338 €) bei 30 min statt 12 h. → Für SB ohne Speicher ist Weg B der Referenzweg.
+Für C1 (mit Speicher) steht der Vergleich aus.
