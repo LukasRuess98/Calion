@@ -338,3 +338,9 @@ Hochrechnung (berechnet) mit den jetzigen Einstellungen: 4 λ-Runden ≈ 9 h + S
 + sequentielle UB, 12 Blöcke nacheinander ≈ 6,7 h → **≈ 31 h je Speicher-Design auf einem 16-Kern-Slot**. SB Stufe 1 mit 6
 Speicher-Designs ≈ 3,9 Tage auf beiden Slots, ohne MM und ohne Designs ohne Speicher → **D0 (≤ 4 Tage) mit diesen Einstellungen nicht
 erfüllt.** Meldung an Lukas vor Stufe 1; C1 v2 läuft weiter (Ende ≈ 11-11 morgens), danach C2.
+
+**05:00 — λ-Runden 1–2 (belegt).** L: 23.372.496 → 23.386.215 (+13.719 €) → 23.389.702 € (+3.487 €); Runden 1,9 h bzw. 1,9 h.
+max|g| bleibt 138,7 MWh: In den Wintermonaten (Feb–Apr, Nov–Dez) startet jeder Block voll (146 MWh) und endet leer (7 MWh) — der
+Speicher wird je Monat einmal „geschenkt“. Der verminderte Schritt 0,1/(it+1) bewegt λ in 4 Runden höchstens ≈ 29 €/MWh; die Wasserwerte
+sind damit nicht konvergiert (vermutet: nötiger Abstand Winter-λ größer). Vorschlag statt mehr Runden: λ aus den Dualen der
+Speicherbilanz an den Monatsgrenzen einer Jahres-LP-Relaxation bzw. aus LPs mit fixierten Binärvariablen der Blocklösungen (nicht gebaut).
