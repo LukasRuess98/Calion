@@ -326,3 +326,15 @@ WP 1 MW + TES 14,0 MWh an j_12, Weg A).
 **W4 — C2-Standort und Median-Stufe.** Der Auftrag nennt für C2 keinen Speicherstandort; gewählt: Quelle j_12 (S3), analog zu C1.
 Median der MM-Leiter ohne 0 (10 Stufen 1,4 … 67,2 MWh) = (11,2 + 16,8)/2 = **14,0 MWh** (keine Leiterstufe; die Festauslegung erlaubt jeden
 Wert). m³ folgt aus dem Lauf.
+
+### Stand 2026-11-10 01:20 — C1 v2: gemessene Laufzeit je Speicher-Design (belegt: 1 Runde; Rest berechnet)
+
+λ-Runde 0 an der Kappung 0,25 MW (4 Blöcke parallel × 4 Threads, Blocklücke 0,02 %, Zeitlimit 3600 s): 12 Blöcke in **8.085 s (2,25 h)**,
+L = 23.372.496 €. Oktober bis April 570–960 s und optimal. **Mai bis September brechen alle am Zeitlimit ab** (Lücke 0,03–0,50 %),
+absolut aber klein (zusammen ≈ 5.100 €). Restlücke aller Blöcke zusammen ≈ 7.000 € ≈ 0,030 % des Jahres; für λ-Dualitätslücke und
+Übergabe-UB bleiben ≈ 0,02 %.
+
+Hochrechnung (berechnet) mit den jetzigen Einstellungen: 4 λ-Runden ≈ 9 h + Schlussdurchlauf 9 Kappungen × 12 Blöcke ≈ 15 h
++ sequentielle UB, 12 Blöcke nacheinander ≈ 6,7 h → **≈ 31 h je Speicher-Design auf einem 16-Kern-Slot**. SB Stufe 1 mit 6
+Speicher-Designs ≈ 3,9 Tage auf beiden Slots, ohne MM und ohne Designs ohne Speicher → **D0 (≤ 4 Tage) mit diesen Einstellungen nicht
+erfüllt.** Meldung an Lukas vor Stufe 1; C1 v2 läuft weiter (Ende ≈ 11-11 morgens), danach C2.
