@@ -56,8 +56,14 @@ def run_block(job, args, cpu_pool):
     out = Path(job["out"])
     scen_id = job["run_id"]
     meta = out / scen_id / "meta.json"
-    if not meta.exists():
-        env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_OUT_BASE=str(out),
+    # a block counts as finished only with all files the bounds read (a disk-full crash on 2026-11-10 left
+    # meta.json without the rest)
+    done = all((out / scen_id / f).exists() for f in ("meta.json", "cost_breakdown.json", "dispatch_hourly.csv",
+                                                       "full_solution_dump.json"))
+    if not done:
+        # CALION_NO_SOLFILES: no per-incumbent .sol checkpoints (13 MB each, hundreds per block; 255 GB in two
+        # days filled the disk on 2026-11-10). A block is re-solved from scratch on restart anyway.
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_OUT_BASE=str(out), CALION_NO_SOLFILES="1",
                    CALION_HORIZON_START=job["start"], CALION_HORIZON_END=job["end"],
                    CALION_MIPGAP=str(args.gap), CALION_TIMELIMIT=str(args.timelimit), CALION_MIPFOCUS="3",
                    CALION_HP_DEFAULT_CHANNEL="off", CALION_DEMAND_CHARGE_OFF="1",
