@@ -125,6 +125,9 @@ def main():
     ap.add_argument("--lambda-step", type=float, default=0.2, help="subgradient step EUR/MWh per MWh, divided by iter+1")
     ap.add_argument("--anchor-cap", help="peak cap [MW] for the water-value iterations (default: largest cap)")
     ap.add_argument("--ub-seq", help="storage: caps for the sequential hand-off UB pass, comma list or auto")
+    ap.add_argument("--out-json", default="decomposition.json",
+                    help="result file name in --work (a second instance on the same work dir, e.g. extra caps, must not "
+                         "overwrite the first one's result; finished blocks are shared via their run dirs)")
     args = ap.parse_args()
 
     work = Path(args.work)
@@ -290,7 +293,7 @@ def main():
            "width_pct": (100 * (ub - lb) / ub) if (ub is not None and lb is not None) else None,
            "binding_interval": [binding["P_lo_MW"], binding["P_hi_MW"]] if binding else None,
            "intervals": intervals}
-    (work / "decomposition.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    (work / args.out_json).write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("LB_EUR", "UB_EUR", "width_EUR", "width_pct", "binding_interval", "UB_source")},
                      indent=1))
 
