@@ -314,6 +314,10 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
         _soc_scale = 1.0
     def _is_tes_state(nm: str) -> bool:
         return ("tes" in nm.lower()) and (nm.endswith("_E") or nm.endswith("_Qc") or nm.endswith("_Qd"))
+    # CALION_SEED_SKIP=a,b (v12 C3, 2026-11-10): leave vars whose name contains any substring UNSET so
+    # Gurobi completes them. Needed when a no-storage seed (C0, E=0) goes into a fixed-TES model whose
+    # E_min > 0: the seeded E=0 violates E_min and the whole start is rejected.
+    _skip = tuple(s for s in _os_fx.environ.get("CALION_SEED_SKIP", "").split(",") if s)
     p = Path(dump_path)
     if not p.exists():
         logger.warning("[SEED-DUMP] warmstart dump not found: %s", dump_path)
@@ -325,6 +329,9 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
     for var in model.component_objects(pyo.Var, active=True):
         d = vars_d.get(var.name)
         if not d:
+            continue
+        if _skip and any(x in var.name for x in _skip):
+            logger.info("[SEED-DUMP] CALION_SEED_SKIP: leaving %s unset", var.name)
             continue
         if fix_binaries and any(x in var.name for x in _excl):
             continue  # capacity-selection binary — never fix (per-month capacities differ)
