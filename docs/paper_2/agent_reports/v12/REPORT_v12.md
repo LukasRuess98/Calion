@@ -350,3 +350,37 @@ Speicherbilanz an den Monatsgrenzen einer Jahres-LP-Relaxation bzw. aus LPs mit 
 **Vergleich mit Weg B auf demselben Design:** Weg B [23.237.359; 23.241.823] liegt vollständig in Weg A [23.222.199; 23.251.537];
 Weg B ist um den Faktor 6,6 enger (4.464 € statt 29.338 €) bei 30 min statt 12 h. → Für SB ohne Speicher ist Weg B der Referenzweg.
 Für C1 (mit Speicher) steht der Vergleich aus.
+
+### Stand 2026-11-10 23:15 — Plattenvoll, C1 v2 Schlussdurchlauf, Raster-Fehler
+
+**Platte voll (16:50).** Ursache (belegt): scenario_runner schreibt standardmäßig Gurobi-`SolFiles` (eine .sol je
+verbessertem Inkumbenten, 13 MB je SB-Monatsblock); die B9-Blöcke erzeugten in zwei Tagen 255 GB. Folge: C1 v2 brach im
+Schlussdurchlauf ab (WinError 112), 27 Blöcke unvollständig. Behoben: Blöcke laufen mit `CALION_NO_SOLFILES=1`, ein Block gilt
+nur mit allen Schrankendateien als fertig (`3bc9c81`); alle älteren Checkpoints (neuester je Lauf bleibt) und alte Gurobi-Nodefiles
+gelöscht → 366 GB frei. Neustart als `slotB_chain4.sh`: λ-Runden aus den Laufordnern übernommen (identische L-Werte).
+C2-Saat korrigiert (`CALION_SEED_SKIP` statt `FILL_ZERO`, gleicher E_min-Fehler wie C1).
+
+**C1 Weg A (Saat).** Der C0-Dump trägt tes_sb_E = 0 < E_min (7,3 MWh) → Start verworfen. `CALION_SEED_SKIP` (`3903c42`) lässt die
+Speicher- und HP-Größenvariablen offen; Gurobi vervollständigt den Start trotzdem nicht (Sub-MIP 0 Knoten). Stand 22:59: Schranke
+23.430.000 €, Inkumbent 34,1 Mio. € (Gap 31 %).
+
+**C1 v2 Schlussdurchlauf (belegt, 108 Blöcke, 20.186 s):**
+
+| Intervall P [MW] | LB [€] | Blockrestlücke [€] |
+|---|---|---|
+| [0; 0] | 23.443.715 | 6.456 |
+| [0; 0,05] | 23.429.417 | 16.760 |
+| [0,05; 0,1] | 23.425.507 | 23.103 |
+| [0,1; 0,15] | 23.421.249 | 38.883 |
+| [0,15; 0,2] | 23.418.637 | 21.471 |
+| [0,2; 0,25] | 23.419.867 | 5.909 |
+| [0,25; 0,3] | 23.422.674 | 3.745 |
+| [0,3; 0,4] | 23.423.161 | 3.961 |
+| **[0,4; ∞)** | **23.091.526** | 2.965 |
+
+**Fehler meinerseits:** Das Raster endet bei 0,4 MW. Ohne Kappung kaufen die Blöcke Netzstrom für den Elektrokessel
+(Blocksumme 23.040.630 €), r·0,4 MW = 50.896 € reicht nicht → [0,4; ∞) bindet mit 23,09 Mio. € (1,4 % unter den übrigen Intervallen).
+Nötig r·c ≥ ≈ 0,38 Mio. € → c ≥ 3 MW. **Zusatzstufen 0,5/0,6/0,75/1,0/1,5/2,0/3,0 MW** (84 Blöcke) laufen ab Ende von Weg A (≈ 02:00)
+auf Slot A (`slotA_c1_extracaps.sh`, gleicher Arbeitsordner, eigene Ergebnisdatei). Schätzung aus c1_pass1 (+24 k€ durch bessere
+λ): alle Zusatzintervalle ≥ 23,417 Mio. €. Die sequentielle UB läuft auf Slot B an 0,4 MW.
+Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schranke 23.430.000 € ist derzeit höher.
