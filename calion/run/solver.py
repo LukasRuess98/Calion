@@ -464,7 +464,8 @@ def _solve_milp_stage(
     # Stage-A's own MIPGap/TimeLimit as passed, so paper-1's fast Stage A is unchanged
     # when its config does not set these keys).
     _cfg_opts = cfg.get('run', {}).get('solver_options', {})
-    for _k in ('Cuts', 'MIPFocus', 'Heuristics', 'NumericFocus', 'NodefileStart', 'NodefileDir'):
+    for _k in ('Cuts', 'MIPFocus', 'Heuristics', 'NumericFocus', 'NodefileStart', 'NodefileDir',
+               'StartNodeLimit'):   # v12: partial-start completion budget (CALION_START_NODE_LIMIT)
         if _k in _cfg_opts:
             _stage_opts[_k] = _cfg_opts[_k]
     cfg_milp.setdefault('run', {})['solver_options'] = _stage_opts

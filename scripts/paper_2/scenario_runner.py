@@ -1107,6 +1107,13 @@ def run_single_scenario(
     if _cuts is not None and _cuts != "":
         cfg["run"]["solver_options"]["Cuts"] = int(_cuts)
         logger.info("[%s] Cuts override -> %s", scen_id, _cuts)
+    # v12 (2026-11-11): CALION_START_NODE_LIMIT -> Gurobi StartNodeLimit, the node budget of the sub-MIP that
+    # completes a PARTIAL MIP start (design-aware seed leaves HP/TES vars unset; Gurobi's default budget gave up
+    # on the full year after 6.5 s although the fixed part is feasible, see REPORT_v12 2026-11-11).
+    _snl = _os_mf.environ.get("CALION_START_NODE_LIMIT")
+    if _snl:
+        cfg["run"]["solver_options"]["StartNodeLimit"] = int(_snl)
+        logger.info("[%s] StartNodeLimit override -> %s (partial MIP start completion budget)", scen_id, _snl)
     _heur = _os_mf.environ.get("CALION_HEURISTICS")
     if _heur:
         cfg["run"]["solver_options"]["Heuristics"] = float(_heur)
