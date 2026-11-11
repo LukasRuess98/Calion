@@ -384,3 +384,13 @@ Nötig r·c ≥ ≈ 0,38 Mio. € → c ≥ 3 MW. **Zusatzstufen 0,5/0,6/0,75/1,
 auf Slot A (`slotA_c1_extracaps.sh`, gleicher Arbeitsordner, eigene Ergebnisdatei). Schätzung aus c1_pass1 (+24 k€ durch bessere
 λ): alle Zusatzintervalle ≥ 23,417 Mio. €. Die sequentielle UB läuft auf Slot B an 0,4 MW.
 Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schranke 23.430.000 € ist derzeit höher.
+
+### Stand 2026-11-11 03:40 — erste C1-Breite
+
+- **C1 Weg A (Ende 02:14, 12 h):** Schranke **23.430.285 €**, Inkumbent 32.232.742 € (Gap 27,3 %); Bilanz ok, B4 bestanden.
+- **C1 Weg B, sequentielle UB bei 0,4 MW:** **23.450.729 €** (Jahresspitze 0,400 MW, E_start 124,3 MWh; 11 Monate optimal,
+  Juni am Zeitlimit mit 0,17 %; 3,6 h). λ (€/MWh): Jan 39,6 · Feb–Apr 65,4 · Mai–Sep 25–31 · Okt 40,2 · Nov–Dez 65,4.
+- **Beste Kombination (belegt):** LB aus Weg A, UB aus Weg B → Breite **20.444 € = 0,087 %** (Ziel 0,05 % nicht erreicht).
+- Die UB bei 0,4 MW trägt r·0,4 = 50.896 € Leistungspreis; die bindende LB-Region ist 0,15–0,25 MW. Schätzung aus den Blocksummen:
+  UB bei 0,2 MW ≈ 11 k€ niedriger → Breite ≈ 0,04 % (vermutet). Läuft: drei UB-Instanzen 0,15/0,2/0,25 MW parallel auf Slot A
+  (`slotA_c1_ubcaps.sh`, je 4 Threads), Zusatzstufen-LB mit 1 Worker daneben; C2 (MM, Weg A) seit 03:21 auf Slot B (CPUs 16–31).
