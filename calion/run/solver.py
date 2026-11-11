@@ -324,7 +324,33 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
         return False
     data = json.loads(p.read_text(encoding="utf-8"))
     vars_d = data.get("vars", data)
+    # v12 (2026-11-11, author): DESIGN-AWARE PARTIAL START. An asset whose size is 0 in the seed (e.g. HP/TES in a
+    # PIN0 dump) carries only "off" operation values (on=0, Q=0, E=0). Seeded into a model where the fixed design
+    # gives that asset a size > 0, those values are incompatible: C2 2026-11-11 seeded hp_main_on=0 for all 8760 h
+    # -> no hot charging (tes_Qc == hp_Q_hot <= cap*on) -> the TES cannot replace its standing loss under E >= E_min
+    # and the cyclic end condition -> Gurobi rejected the start. Rule: every var of an asset whose size vars
+    # (*_build, *_cap_mw, *_V_m3, *_cap_power) are all 0 in the seed is left UNSET; Gurobi completes it. Assets
+    # whose size is 0 in the current model too are fixed there anyway, so this only drops start values, never
+    # adds any. CALION_SEED_DESIGN_AWARE=0 restores the old behaviour.
+    _size_sfx = ("_build", "_cap_mw", "_V_m3", "_cap_power")
+    _zero_assets = ()
+    if _os_fx.environ.get("CALION_SEED_DESIGN_AWARE", "1") != "0":
+        _sizes: dict = {}
+        for _nm, _d in vars_d.items():
+            for _sfx in _size_sfx:
+                if _nm.endswith(_sfx) and isinstance(_d, dict) and len(_d) <= 1:
+                    _pre = _nm[: -len(_sfx)]
+                    try:
+                        _sizes.setdefault(_pre, []).append(max(abs(float(x or 0.0)) for x in _d.values()) if _d else 0.0)
+                    except (TypeError, ValueError):
+                        pass
+        _zero_assets = tuple(sorted(_pre for _pre, _v in _sizes.items() if _v and max(_v) <= 1e-9))
+        if _zero_assets:
+            logger.info("[SEED-DUMP] design-aware partial start: assets with size 0 in the seed, all their vars "
+                        "left unset: %s", ", ".join(_zero_assets))
+    _zero_pref = tuple(a + "_" for a in _zero_assets) + tuple(a.upper() + "_" for a in _zero_assets)
     n = miss = nfix = nscaled = 0
+    n_zero_skip = 0
     _n_total_vardata = sum(1 for var in model.component_objects(pyo.Var, active=True) for _ in var)
     for var in model.component_objects(pyo.Var, active=True):
         d = vars_d.get(var.name)
@@ -332,6 +358,9 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
             continue
         if _skip and any(x in var.name for x in _skip):
             logger.info("[SEED-DUMP] CALION_SEED_SKIP: leaving %s unset", var.name)
+            continue
+        if _zero_pref and var.name.startswith(_zero_pref):
+            n_zero_skip += 1
             continue
         if fix_binaries and any(x in var.name for x in _excl):
             continue  # capacity-selection binary — never fix (per-month capacities differ)
@@ -362,6 +391,9 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
                     "(continuous free -> LP re-derives a year-consistent solution)", nfix, p.name)
         return nfix > 0
     _coverage = (n / _n_total_vardata) if _n_total_vardata else 0.0
+    if _zero_assets:
+        logger.info("[SEED-DUMP] design-aware partial start: %d var component(s) of zero-size seed assets left unset",
+                    n_zero_skip)
     logger.info("[SEED-DUMP] complete MIP start: set %d var values (%d skipped) from %s "
                 "-- coverage %.1f%% of %d total var entries in the current model",
                 n, miss, p.name, _coverage * 100.0, _n_total_vardata)
