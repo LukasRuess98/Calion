@@ -10,7 +10,9 @@ import json, sys
 import numpy as np, pandas as pd
 
 GEN_SUFFIX = ("_Qth",)
-GEN_EXTRA = ("hp_sb_Q", "hp_main_Q")
+# Q_hot: HP hot-charging channel (S3) -- feeds the TES directly (tes_Qc == hp_Q_hot, closed pipe), so it is
+# generation on the TES side of the balance; without it every charge hour showed R = -Qc (found on the C2 48 h check).
+GEN_EXTRA = ("hp_sb_Q", "hp_main_Q", "hp_sb_Q_hot", "hp_main_Q_hot")
 
 
 def series(v, name, T):
