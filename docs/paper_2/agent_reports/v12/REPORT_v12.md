@@ -445,10 +445,14 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
   `storage_geometry.yaml`):
   - Speicher-ΔT = t_store_max_c − T_RL,ref (`scenario_runner.py:880`, v9 E2): MM 95 − 63,60 = 31,40 K; SB 95 − 61,53 = 33,47 K.
     Oben 95 °C, unten Netzrücklauf ohne Aufschlag.
+  - **Abweichung bei Heißladung (S3, belegt aus den Logs):** der Heißlade-Zweig (`:1022-1024`) überschreibt das ΔT mit
+    T_charge − `network.return_temp_c` (Konfigurationswert, nicht T_RL,ref): **SB 95 − 60,0 = 35,0 K** (C1: „HOT CHARGING … TES dT=35.0 K“,
+    146 MWh → 4.340 m³), MM 95 − 63,6 = 31,4 K (fällt mit E2 zusammen). SB-S3-Speicher sind damit je m³ 4,6 % „größer“ als nach E2.
+    Nicht geändert, Entscheidung beim Autor.
   - Heißladung: WP liefert direkt T_charge = min(T_VL,max; 95 °C) in den Speicher (`:986-1030`), COP_hot bei 95 °C ohne Aufschlag.
   - Entladen: Maske/Vorheizanteil α(t) = max(0, (T_VL − 95)/(95 − T_RL)) (`:927-931`), Speicher speist mit 95 °C ins Netz.
   - Für den Methodenteil (berechnet, nur zur Einordnung): eine Grädigkeit δ je Übertrager senkt das nutzbare ΔT um 2δ
-    (Vorlauf 95 − δ, Rücklauf T_RL + δ); δ = 3 K → MM 25,4 K (−19 %), SB 27,5 K (−18 %) Energie je m³; zusätzlich mehr
+    (Vorlauf 95 − δ, Rücklauf T_RL + δ); δ = 3 K → MM 25,4 K (−19 %), SB 27,5 K (−18 %; bei S3-Heißladung 29,0 K, −17 %) Energie je m³; zusätzlich mehr
     Stunden mit Vorheizbedarf (T_VL > 95 − δ).
 - **Integritätsprüfung (5576f2f):** alle Weg-B-Blöcke trugen `FAILED_INTEGRITY.txt` — Fehlalarm: das Netz wurde aus der Lauf-ID
   abgeleitet („B9-…“ enthält kein „SB“ → MM erwartet). Jetzt aus `scenario_meta.json`; Nachfrage-Klassifikator logarithmisch
@@ -465,3 +469,12 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
   - Bisher (belegt, Cache): Σ_k LB_k(0,5) = 23.379.062 € → Intervall [0,4; 0,5) = 23.429.958 €.
   - Einordnung: das kleinste Weg-B-Intervall ist 23.418.637 € ([0,15; 0,2)) < Weg-A-Schranke 23.430.285 €. Für die **kombinierte**
     C1-Breite (LB aus Weg A) ändern die Zusatzstufen nichts; sie dienen nur der eigenständigen Weg-B-Schranke für C3.
+- **48-h-Vorprüfung C2 (belegt, `_launch/c2_test48.out`, Ausgabe `output/v12/_test48/`):** C2-Umgebung, 16.–17.01., `CALION_NO_SOLFILES=1`.
+  Optimal (Gap 0,032 %, 183 s). Kein `Set parameter SolFiles`, kein Checkpoint-Ordner. Geschrieben: `full_solution_dump.json`
+  (357 Variablen, tes_main_E 48 Werte, build = 1), `dispatch_hourly.csv` (48 Zeilen), `system_balance_hourly.json`,
+  `nodes_state_hourly.parquet`, `pipe_state_hourly.parquet`, `validation.json`; Integritätsprüfung ok. Keine Zeile
+  „TES pressure coupling“/„rating only“ im Build-Log → `tes_main_p_rating` wird nicht mehr erzeugt.
+- **Bilanzskript `a1_balance_from_dump.py` (c388681):** zählte den WP-Heißladekanal `hp_*_Q_hot` nicht als Erzeugung, zog aber
+  `Qc` ab → R = −Qc in jeder Ladestunde (48-h-Test: R_sum −0,530 MWh = Σ Q_hot; C1: −29.625 MWh). Korrigiert: beide R ≡ 0.
+  Die bisher berichtete C1-Bilanz („ok“) stammt aus `validation.json` (modellintern, Q_hot korrekt) und bleibt gültig.
+- **C2 Weg A neu gestartet** (`slotB_c2_relaunch.sh`, CPUs 16–31, 4 h, Design unverändert) → `c2_mm_v2.out`.
