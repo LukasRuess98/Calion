@@ -81,7 +81,11 @@ network:
     pressure_regularization: true
     pressure_regularization_epsilon: 0.0001
     transport_delay: true
-    tes_pressure_coupling: true   # F4: TES <-> node pressure coupling (mode below)
+    # v12 C2 (2026-11-11, author, IIS in dca5cff): false. Speicher über Übergabestation mit
+    # Plattenwärmeübertrager vom Netzdruck getrennt, gleich wie SB; Anbindungskosten in
+    # storage_geometry.yaml enthalten die Station bereits. (true + p_max_bar 5.5 made a built
+    # TES at either 6.38-bar producer node j_9/j_12 structurally infeasible since 1be61ce.)
+    tes_pressure_coupling: false   # F4: TES <-> node pressure coupling (mode below, inactive while false)
     # same_circuit_buffer (2026-07-13): TES is an in-line buffer sharing the network's
     # pressure (no HX, no elevated tower) -> no hydrostatic push term; only a vessel
     # rating cap remains. Replaces the legacy "hydrostatic_support" elevated-tower model
