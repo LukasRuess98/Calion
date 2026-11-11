@@ -598,3 +598,18 @@ Abschaltbar mit `CALION_SEED_DESIGN_AWARE=0`. Test auf dem C1-Design über das g
 - **C2 fertig (MM Weg A, alter Code: ohne Grädigkeit, Startwert abgelehnt):** 15.246 s; UB 577.390 €, LB 576.302 €, **Breite 1.087 € =
   0,188 %**. Verlauf: Schranke ab 15 min 576,28 k€; erster Inkumbent ≈ 1 h 610.489 € (5,6 %); 2,9 h 577.576 € (0,22 %); 4 h 577.390 €.
   Bilanz ok (R ≡ 0, Modell- und Dump-Weg), Integrität ok. Nach der Regel des Autors ebenfalls > 0,10 %.
+
+## Stand 2026-11-11 21:45 — Zweistufiger Start, Ergebnis nach 30 min (seedtest3)
+
+Lauf: SB-HK0-WP8-T146 (C1-Design), **neuer Code** (Grädigkeit 3 K, ΔT 27,47 K), 8 Threads, TimeLimit 1800 s, Start = Lösung der Fixbin-Stufe (24.595.026 €). Log: `output/v12/_launch/seedtest3_twostage.out`. (belegt)
+
+| Zeit | Ereignis |
+|---|---|
+| 13:46 | „Loaded user MIP start with objective 2.4595e+07“ |
+| 14:03 | Wurzelrelaxation fertig (Barrier 991 s): 23.534.235 € |
+| 14:09 | Erster Knoten: Gap 4,31 % |
+| 14:16 | Time limit, 1 Knoten exploriert, Schnittrunden hoben LB auf 23.541.923 € |
+
+Ergebnis: UB 24.595.021 €, LB 23.541.923 €, **Gap 4,28 %**. In 30 min keine bessere Lösung als der Start; die Zeit ging fast vollständig in die Wurzel (Barrier + Schnitte). (belegt)
+
+Bewertung: Der zweistufige Start ersetzt die 2,9 h bis zur ersten Lösung von Weg A, schließt den Gap in 30 min aber nicht. Ob er bei 12 h unter 0,10 % kommt, ist offen. Der Abstand Start–Wurzelschranke (1,05 M€) liegt deutlich über der Zielbreite von ~23 k€, d. h. die PIN0-Fahrweise ist für das C1-Design nicht nahe optimal. (berechnet / vermutet)
