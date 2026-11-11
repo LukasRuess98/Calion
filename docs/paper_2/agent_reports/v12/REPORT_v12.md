@@ -187,6 +187,27 @@ das mit B2 dieselbe Kombination ohne Fehler rechnet.
 | v7_final MM-S0-HK0-PIN0 / MM-S1-HK0 (AC-Zweig) | — | — | nein | **ja**, −196,2 / −196,3 MWh/a | dto. |
 | AC-Läufe SB (`Loc_TES_Study_P2`) | unidirektional | — | nein | nein | alter Rahmen |
 
+**Nachtrag 2026-11-11 (C2-IIS dca5cff, Korrektur c4f50cc): MM-Läufe seit 1be61ce (6.10.) mit Speicheroption.**
+Von 1be61ce bis c4f50cc galt in MM `tes_pressure_coupling: true` mit p_max_bar = 5,5 bar; der Speicherknoten j_9 (S1) ist
+als Primärerzeuger auf 6,38 bar fixiert → gebauter Speicher unzulässig, build = 0 erzwungen (belegt: Code
+`network_manager.py` `_p_rating_rule` gilt an jedem Speicherknoten, `tank_config.p_max_bar` = 5,5 in den Läufen unten).
+Gesucht wurde in allen Worktrees (`output/`, ohne exports), 159 MM-Ergebnisordner seit 6.10.
+
+| Lauf | Ort | Knoten | p_max_bar | tes_main build | Vermerk |
+|---|---|---|---|---|---|
+| v10 MM-S1-HK0 | p2_v9_consolidation | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| _z3 MM-S1-HK0-MONTHLY | Loc_TES_Study_P2 | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| _z3 MM-S1-HK0-NETZ50 | Loc_TES_Study_P2 | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| _z3b MM-S1-HK0-SPREIZ15 | Loc_TES_Study_P2 | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| _z3b MM-S1-HK0-SPREIZ20 | Loc_TES_Study_P2 | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| _z3b MM-S1-HK0-VERMARKT2 | Loc_TES_Study_P2 | S1 = j_9 | 5,5 | 0 | **Speicher unzulässig** |
+| v12 C2 MM-HK0-WP1-T14-source (03:44) | p2_v9_consolidation | S3 = j_12 | 5,5 | — (fest 1) | **Speicher unzulässig** → Modell unzulässig, kein Ergebnis |
+
+Ohne Speicheroption (TES hart 0, nicht betroffen, aber als Bezug): v10 MM-REF-HK0 (Referenz für den Speicherwert von MM-S1 →
+die Differenz S1 − REF ist durch die Grenze auf 0 gezwungen, **Speicherwert MM nicht verwendbar**), die PIN0-Läufe
+(_z3/_z3b je 3, v9/v12 MM-S0-HK0-PIN0) und die 144 C0-MM-Blöcke (`_b9/c0_mm`).
+**Ergebnisse vor dem 6.10. werden nicht wiederverwendet** (andere Speicherparameter, Autor 2026-11-11).
+
 v9-PIN0 hat **0 Rückflussstunden** (belegt: `HKW_TO_MAN_m_dot` min 0,0, `HKW_TO_MAN_flow_dir` = 1 in allen 8.760 h). MM-REF/MM-S1 sind
 von v11-M1 nicht betroffen (keine `*_flow_dir`-Variable im Dump), wohl aber von v12-M1.
 
@@ -414,3 +435,33 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
   Betrifft alle MM-Läufe seit 2026-10-06 mit Speicherstandort an j_9 oder j_12.
 - **Keine Konfigurationsänderung ohne Autor.** Vorschlag: MM `tes_pressure_coupling: false` (Parität zu SB, entspricht der
   dokumentierten Entkopplung). Beim Neustart zusätzlich `CALION_NO_SOLFILES=1` (C2 lief mit SolFiles).
+
+### Stand 2026-11-11 09:00 — Druckkopplung MM aus, Grädigkeit, Integritätsprüfung, untere Schranke C1
+
+- **c4f50cc:** `Memmingen_P2_base.yaml` `tes_pressure_coupling: false` (Autor): Speicher über Übergabestation mit
+  Plattenwärmeübertrager vom Netzdruck getrennt, gleich wie SB; Anbindungskosten in `storage_geometry.yaml` enthalten die Station.
+- **Grädigkeit (geprüft, nicht geändert; belegt aus Code):** Das Modell rechnet **keine** Grädigkeit eines Wärmeübertragers ein,
+  weder beim Laden noch beim Entladen, in beiden Netzen gleich (gemeinsamer Codepfad, `t_store_max_c` = 95 °C aus
+  `storage_geometry.yaml`):
+  - Speicher-ΔT = t_store_max_c − T_RL,ref (`scenario_runner.py:880`, v9 E2): MM 95 − 63,60 = 31,40 K; SB 95 − 61,53 = 33,47 K.
+    Oben 95 °C, unten Netzrücklauf ohne Aufschlag.
+  - Heißladung: WP liefert direkt T_charge = min(T_VL,max; 95 °C) in den Speicher (`:986-1030`), COP_hot bei 95 °C ohne Aufschlag.
+  - Entladen: Maske/Vorheizanteil α(t) = max(0, (T_VL − 95)/(95 − T_RL)) (`:927-931`), Speicher speist mit 95 °C ins Netz.
+  - Für den Methodenteil (berechnet, nur zur Einordnung): eine Grädigkeit δ je Übertrager senkt das nutzbare ΔT um 2δ
+    (Vorlauf 95 − δ, Rücklauf T_RL + δ); δ = 3 K → MM 25,4 K (−19 %), SB 27,5 K (−18 %) Energie je m³; zusätzlich mehr
+    Stunden mit Vorheizbedarf (T_VL > 95 − δ).
+- **Integritätsprüfung (5576f2f):** alle Weg-B-Blöcke trugen `FAILED_INTEGRITY.txt` — Fehlalarm: das Netz wurde aus der Lauf-ID
+  abgeleitet („B9-…“ enthält kein „SB“ → MM erwartet). Jetzt aus `scenario_meta.json`; Nachfrage-Klassifikator logarithmisch
+  (SB-Sommermonat ≈ 30 MW/h lag linear näher am MM-Jahresmittel). Neuprüfung: **704/704 ok**, inkl. Abgleich P_buy/P_sell gegen
+  economics.csv; 448 Fehlmarker entfernt. Bilanz- und Kostenwerte waren nie betroffen.
+- **C1 Weg B, untere Schranke beschleunigen:** Zusatzstufen-Lauf (0,6…3,0 MW, stand bei 0,6 MW Monat 5) gestoppt.
+  - Regel des Autors mit der Stufe **ohne Kappung**: überspringe P_i, wenn r·P_i + Σ_k LB_k(∞) ≥ UB*. Σ_k LB_k(∞) = 23.040.630 €,
+    UB* = 23.450.729 € → Schwelle P ≥ 3,223 MW. **Keine der Stufen 0,6–3,0 MW entfällt** (berechnet). Grund: ungekappt beziehen
+    die Monatsblöcke bis 7,9–13,1 MW Strom (belegt, `final/cap_inf/*/dispatch_hourly.csv`), Σ_k LB_k(∞) liegt weit unter allen
+    gekappten Summen.
+  - Daher dieselbe Regel mit der **3-MW-Stufe** als Bezug (gültig: für jede Jahresspitze in [P_i; 3] gilt
+    Kosten ≥ r·P_i + Σ_k LB_k(3)); [3; ∞) bleibt mit Σ_k LB_k(∞): r·3 + 23.040.630 = 23.422.350 €.
+    3-MW-Stufe läuft (`slotA_c1_cap3.sh`, 12 Blöcke, CPUs 12–15); danach Liste der ausgelassenen Stufen, dann nur der Rest.
+  - Bisher (belegt, Cache): Σ_k LB_k(0,5) = 23.379.062 € → Intervall [0,4; 0,5) = 23.429.958 €.
+  - Einordnung: das kleinste Weg-B-Intervall ist 23.418.637 € ([0,15; 0,2)) < Weg-A-Schranke 23.430.285 €. Für die **kombinierte**
+    C1-Breite (LB aus Weg A) ändern die Zusatzstufen nichts; sie dienen nur der eigenständigen Weg-B-Schranke für C3.
