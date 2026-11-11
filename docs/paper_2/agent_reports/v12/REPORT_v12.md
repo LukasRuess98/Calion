@@ -568,3 +568,17 @@ Neu (f7f24ca): **design-abhängige Teil-Startlösung** — alle Variablen einer 
 Abschaltbar mit `CALION_SEED_DESIGN_AWARE=0`. Test auf dem C1-Design über das ganze Jahr läuft (`seedtest_c1.sh`, CPUs 0–7, 30 min).
 
 **Laufend:** C2 (MM Weg A, alter Code, Laufzeittest) Gap 5,6 % nach 1 h; UB 0,15 MW (10/12); Warmstart-Test.
+
+### Stand 2026-11-11 11:00 — Weg-B-UB komplett, Teil-Startlösung noch nicht angenommen
+
+- **Sequentielle Weg-B-UB (belegt):** 0,15 MW 24.424.568 € · 0,2 MW 23.466.394 € · **0,25 MW 23.441.675 €** · 0,4 MW 23.450.729 €.
+  Beste UB* = 23.441.675 € → kombinierte Breite gegen Weg-A-LB 11.390 € = 0,0486 % (unverändert).
+- **Teil-Startlösung (f7f24ca), C1-Design, ganzes Jahr, neuer Code (`seedtest_c1.out`):** hp_sb/tes_sb automatisch ausgelassen (13
+  Variablenkomponenten), 98,3 % gesetzt — Gurobi: **„User MIP start did not produce a new incumbent solution“** nach 6,5 s.
+  Meine Erklärung (WP-Binärvariablen = 0) war damit **unvollständig**.
+- **Gegenprobe 48 h (1.–2.01., Stundenindex deckt sich mit dem Startlauf):** alle 6.576 PIN0-Binärvariablen fixiert (WP/Speicher frei)
+  → zulässig, optimal in 18 s. Der fest gesetzte Teil ist mit dem Design verträglich (48 h).
+- Vermutet: Gurobi bricht die Ergänzung (122.646 offene Einträge, darunter 8.760 WP-Binärvariablen) am internen Knotenbudget ab.
+  Neu `CALION_START_NODE_LIMIT` → `StartNodeLimit` (1cb0ece). Kette `seedtest2_chain.sh`: (1) Teil-Start mit StartNodeLimit 20.000;
+  (2) nur falls abgelehnt: ganzes Jahr mit fixierten PIN0-Binärvariablen — zeigt, ob eine Ergänzung überhaupt existiert.
+- Die 3-MW-Stufe ist gestoppt, Weg B beendet (alle UB-Läufe fertig).
