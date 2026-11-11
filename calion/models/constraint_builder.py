@@ -888,8 +888,14 @@ def add_per_node_heat_balance(model, system_buses, unified_config):
         if getattr(model, f"{_nid.upper().replace('-', '_')}_Q_demand", None) is not None
         or getattr(model, f"heatd_{_nid}", None) is not None
     ]
+    _bal_demand_nodes = [
+        _nid for _nid in unified_config.nodes
+        if getattr(model, f"{_nid.upper().replace('-', '_')}_Q_demand", None) is not None
+        or getattr(model, f"heatd_{_nid}", None) is not None
+    ]
     model._v12_balance_terms = {"gen": _bal_gen, "store_in": _bal_in, "dump": _bal_dump,
-                                "loss": _bal_loss, "demand": _bal_demand}
+                                "loss": _bal_loss, "demand": _bal_demand,
+                                "demand_nodes": _bal_demand_nodes}   # v12: node ids for the exported spec
 
     # ── Mass-balance correction for nodes with local heat generation ────────
     # BUGFIX (2026-07-07): thermal_node.py's `{prefix}_mass_balance` constraint

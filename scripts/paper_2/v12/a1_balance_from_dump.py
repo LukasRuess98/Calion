@@ -1,57 +1,38 @@
-"""v12 A1: hourly system balance R(t) computed from the MODEL variables of a full_solution_dump.json.
+"""v12 A1: hourly system balance R(t) of a run directory -- thin wrapper around calion.run.balance_check.
 
-R(t) = sum generation - demand - sum pipe losses (supply+return) - sum dump - (TES charge - discharge)
-Sign: R < 0 means demand/losses were covered without generation (phantom heat).
-Model time index is 1-based ('1'..'8760'); dispatch_hourly.csv rows are 0-based -> demand row i = model t = i+1.
-Demand is taken from dispatch_hourly.csv `Q_demand_total_MW` (= the model's own heat_demand series, extract_artefacts.py).
-usage: python a1_balance_from_dump.py <run_dir> [--json out.json]
+Since 2026-11-11 (author) this script and validation.json use the SAME function (balance_check.compute_R) and the
+SAME terms: the node heat-out / heat-in / dump / loss / demand components the model registers at build time,
+exported per run as balance_terms.json. No hand-listed generator names any more (the old list missed the HP
+hot-charging channel and showed R = -Qc in every charge hour).
+
+Runs solved before balance_terms.json existed: pass --spec <balance_terms.json> from a run of the same topology
+(e.g. a 48 h build of the same scenario; the Var names do not depend on the horizon). Demand then comes from
+dispatch_hourly.csv minus the spec's slack Vars.
+usage: python a1_balance_from_dump.py <run_dir> [--spec balance_terms.json] [--json out.json]
 """
-import json, sys
-import numpy as np, pandas as pd
+import json
+import sys
+from pathlib import Path
 
-GEN_SUFFIX = ("_Qth",)
-# Q_hot: HP hot-charging channel (S3) -- feeds the TES directly (tes_Qc == hp_Q_hot, closed pipe), so it is
-# generation on the TES side of the balance; without it every charge hour showed R = -Qc (found on the C2 48 h check).
-GEN_EXTRA = ("hp_sb_Q", "hp_main_Q", "hp_sb_Q_hot", "hp_main_Q_hot")
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from calion.run.balance_check import balance_from_dump  # noqa: E402
 
-
-def series(v, name, T):
-    d = v.get(name)
-    a = np.zeros(T)
-    if isinstance(d, dict):
-        for k, x in d.items():
-            a[int(k) - 1] = float(x or 0.0)
-    return a
+SHOW = ("status", "reasons", "R_sum_MWh", "R_min_MW", "R_max_MW", "R_abs_max_MW", "hours_R_below_min",
+        "hours_R_negative", "demand_MWh", "generation_MWh", "loss_MWh", "dump_MWh", "storage_charge_MWh",
+        "demand_source", "missing_vars", "gen_terms")
 
 
-def balance(run_dir):
-    dump = json.load(open(f"{run_dir}/full_solution_dump.json"))["vars"]
-    disp = pd.read_csv(f"{run_dir}/dispatch_hourly.csv")
-    T = len(disp)
-    gen_names = [k for k in dump if k.endswith(GEN_SUFFIX) and isinstance(dump[k], dict)] + \
-                [k for k in GEN_EXTRA if k in dump]
-    gen = sum(series(dump, k, T) for k in gen_names)
-    loss_s = sum(series(dump, k, T) for k in dump if k.endswith("_Q_loss_supply"))
-    loss_r = sum(series(dump, k, T) for k in dump if k.endswith("_Q_loss_return"))
-    dumpq = sum(series(dump, k, T) for k in dump if k.startswith("Q_dump_"))
-    tes_c = sum(series(dump, k, T) for k in dump if k.endswith("_Qc"))
-    tes_d = sum(series(dump, k, T) for k in dump if k.endswith("_Qd"))
-    slack = sum(series(dump, k, T) for k in dump if k.endswith("_Q_demand_slack"))
-    dem = disp["Q_demand_total_MW"].to_numpy()
-    R = gen - dem + slack - loss_s - loss_r - dumpq - (tes_c - tes_d)
-    out = dict(gen_MWh=gen.sum(), demand_MWh=dem.sum(), demand_slack_MWh=float(np.sum(slack)),
-               loss_supply_MWh=loss_s.sum(), loss_return_MWh=loss_r.sum(),
-               export_loss_MWh=float(disp["Q_loss_total_MW"].sum()), dump_MWh=float(np.sum(dumpq)),
-               tes_net_MWh=float(np.sum(tes_c - tes_d)), R_sum_MWh=R.sum(), R_min_MW=R.min(), R_max_MW=R.max(),
-               R_p50_MW=float(np.median(R)), hours_R_neg_005=int((R < -0.05).sum()),
-               hours_absR_gt_001=int((np.abs(R) > 0.01).sum()), peak_demand_MW=dem.max(), gen_assets=gen_names)
-    return out, R
+def balance(run_dir, spec_path=None):
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8")) if spec_path else None
+    return balance_from_dump(run_dir, spec=spec)
 
 
 if __name__ == "__main__":
-    o, R = balance(sys.argv[1])
-    for k, x in o.items():
-        print(f"{k:22s} {x if isinstance(x, list) else round(float(x), 4)}")
-    if "--json" in sys.argv:
-        json.dump({k: (x if isinstance(x, list) else float(x)) for k, x in o.items()},
-                  open(sys.argv[sys.argv.index("--json") + 1], "w"), indent=1)
+    a = sys.argv[1:]
+    sp = a[a.index("--spec") + 1] if "--spec" in a else None
+    o = balance(a[0], sp)
+    for k in SHOW:
+        x = o.get(k)
+        print(f"{k:22s} {x if isinstance(x, (list, str)) or x is None else round(float(x), 4)}")
+    if "--json" in a:
+        json.dump({k: v for k, v in o.items()}, open(a[a.index("--json") + 1], "w"), indent=1)
