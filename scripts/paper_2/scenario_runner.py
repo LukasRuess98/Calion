@@ -875,13 +875,18 @@ def run_single_scenario(
                     # storage_geometry.yaml above, unlike at the earlier PLACEHOLDER point) --
                     # compute the real delta_T_scenario_k = t_store_max_c - T_RL,ref here, and
                     # rescale the hydraulic connection cap (power_max_mw) to match.
+                    # v12 (2026-11-11, author): heat-exchanger approach delta (tes_hx_approach_k, storage_geometry.yaml)
+                    # -- the tank sits behind a plate-HX transfer station (c4f50cc): store bottom returns at
+                    # T_RL + delta, store top delivers T_top - delta -> usable dT = t_store_max - T_RL,ref - 2*delta,
+                    # identical for normal and hot charging (the hot-charge branch below reuses this value).
+                    _hx_dk = float(_asset_cfg.get("tes_hx_approach_k") or 0.0)
                     if _delta_t_mode != "legacy_floor" and _t_rl_ref is not None and _tsm is not None:
                         _old_asset_delta_t = _asset_cfg["delta_T_scenario_k"]
-                        _asset_cfg["delta_T_scenario_k"] = round(float(_tsm) - _t_rl_ref, 2)
+                        _asset_cfg["delta_T_scenario_k"] = round(float(_tsm) - _t_rl_ref - 2.0 * _hx_dk, 2)
                         logger.info(
                             "[%s] v9 E2: %s delta_T_scenario_k FINAL = t_store_max_c(%.1f) - "
-                            "T_RL,ref(%.2f) = %.2f K (was legacy %.2f K)",
-                            scen_id, _asset_key, _tsm, _t_rl_ref,
+                            "T_RL,ref(%.2f) - 2*hx_approach(%.1f) = %.2f K (was legacy %.2f K)",
+                            scen_id, _asset_key, _tsm, _t_rl_ref, _hx_dk,
                             _asset_cfg["delta_T_scenario_k"], _old_asset_delta_t,
                         )
                         if "_pm" in dir() and locals().get("_pm") in (None, "") and _asset_cfg.get("power_max_mw"):
@@ -896,12 +901,13 @@ def run_single_scenario(
                             )
                     if T_VL_ts is not None and _tsm is not None \
                             and not _os.environ.get("CALION_TES_NO_DISCHARGE_MASK"):
+                        _t_deliv = float(_tsm) - _hx_dk   # v12: tank delivers T_top - HX approach into the network
                         _asset_cfg["discharge_mask"] = [
-                            1 if float(tvl) <= float(_tsm) else 0 for tvl in T_VL_ts]
+                            1 if float(tvl) <= _t_deliv else 0 for tvl in T_VL_ts]
                         _blocked = sum(1 for x in _asset_cfg["discharge_mask"] if x == 0)
-                        logger.info("[%s] %s: discharge mask ON (ceiling %.0f°C, tech "
-                                    "property) -> %d/%d h blocked (T_VL>ceiling)",
-                                    scen_id, _asset_key, float(_tsm), _blocked, len(T_VL_ts))
+                        logger.info("[%s] %s: discharge mask ON (ceiling %.0f°C - HX approach %.1f K = "
+                                    "delivery %.1f°C) -> %d/%d h blocked (T_VL>delivery)",
+                                    scen_id, _asset_key, float(_tsm), _hx_dk, _t_deliv, _blocked, len(T_VL_ts))
                         # D1 active-assertion (2026-09-22): the mask array's length must match
                         # the horizon it will be indexed against hour-for-hour (thermal_node.py
                         # geometric_storage's qd_mask uses `_mask[(t-1) % _n]`) -- a length
@@ -925,8 +931,8 @@ def run_single_scenario(
                             _t_rl_for_alpha = T_RL_ts if T_RL_ts is not None else None
                             if _t_rl_for_alpha is not None:
                                 _alpha_ts = [
-                                    max(0.0, (float(tvl) - float(_tsm)) / (float(_tsm) - float(trl)))
-                                    if float(_tsm) > float(trl) else 0.0
+                                    max(0.0, (float(tvl) - _t_deliv) / (_t_deliv - float(trl)))
+                                    if _t_deliv > float(trl) else 0.0
                                     for tvl, trl in zip(T_VL_ts, _t_rl_for_alpha)
                                 ]
                                 _asset_cfg["preheat_alpha_ts"] = _alpha_ts
@@ -1021,17 +1027,43 @@ def run_single_scenario(
             _rt = float(cfg.get("network", {}).get("return_temp_c", 60.0))
             _tes_asset = cfg.get("assets", {}).get(_tes_key, {})
             if _tes_asset.get("type") == "geometric_storage":
-                _tes_asset["delta_T_scenario_k"] = round(T_charge_c - _rt, 2)
+                # v12 (2026-11-11, author): same dT rule as normal charging -- T_charge - T_RL,ref - 2*HX approach
+                # (was T_charge - network.return_temp_c: SB 35.0 K vs E2 33.47 K). T_RL,ref falls back to the
+                # config return temperature only in legacy_floor mode (no E2 reference).
+                _t_rl_hot = locals().get("_t_rl_ref")
+                _t_rl_hot = float(_t_rl_hot) if _t_rl_hot is not None else _rt
+                _hx_hot = float(_tes_asset.get("tes_hx_approach_k") or 0.0)
+                _tes_asset["delta_T_scenario_k"] = round(T_charge_c - _t_rl_hot - 2.0 * _hx_hot, 2)
             if _hp_key is not None:
                 cfg["hot_charging_coupling"] = {"hp": _hp_key, "tes": _tes_key}
                 logger.info(
-                    "[%s] HOT CHARGING: T_charge=%.1f degC, TES dT=%.1f K, "
+                    "[%s] HOT CHARGING: T_charge=%.1f degC, TES dT=%.2f K, "
                     "COP_hot mean=%.2f (vs net %.2f)",
-                    scen_id, T_charge_c, T_charge_c - _rt,
+                    scen_id, T_charge_c, float(_tes_asset.get("delta_T_scenario_k", T_charge_c - _rt)),
                     float(np.mean(cop_hot_ts)), float(np.mean(cop_ts)),
                 )
             else:
                 logger.warning("[%s] hot_charging set but no heat_pump asset found", scen_id)
+
+    # v12 (2026-11-11): CALION_PRECOMPUTE_ONLY=1 stops after the TES/HP precompute (no model build/solve) and
+    # returns the resolved storage temperatures -- used for the dT_TES test table per network x HK stage.
+    import os as _os_pc  # module-level `os` is shadowed by a later in-function import
+    if _os_pc.environ.get("CALION_PRECOMPUTE_ONLY"):
+        _pc = {}
+        for _k, _ac in (cfg.get("assets") or {}).items():
+            if _ac.get("type") != "geometric_storage":
+                continue
+            _dm = _ac.get("discharge_mask")
+            _al = _ac.get("preheat_alpha_ts")
+            _pc[_k] = {"delta_T_scenario_k": _ac.get("delta_T_scenario_k"),
+                       "t_store_max_c": _ac.get("t_store_max_c"),
+                       "tes_hx_approach_k": _ac.get("tes_hx_approach_k"),
+                       "T_RL_ref_C": locals().get("_t_rl_ref"),
+                       "hot_charging": bool(scen.get("hot_charging")),
+                       "discharge_mask_blocked_h": None if _dm is None else int(sum(1 for x in _dm if not x)),
+                       "preheat_alpha_pos_h": None if _al is None else int(sum(1 for a in _al if a > 1e-9))}
+        logger.info("[%s] PRECOMPUTE-ONLY: %s", scen_id, json.dumps(_pc))
+        return {"id": scen_id, "status": "precompute_only", "tes": _pc}
 
     # 7b. Lightweight spatial supply-temperature drop (2026-07-08).
     # Instead of the McCormick L3+ temperature propagation (which makes the
@@ -1330,7 +1362,7 @@ def _tank_meta(cfg: dict) -> dict:
     keys = ("tes_technology", "cost_model", "c0_eur", "v0_m3", "exponent_b", "alpha_tes_eur_per_m3",
             "beta_tes_eur", "t_store_max_c", "loss_model", "eta_strat", "u_value_w_m2k", "unit_tank_m3",
             "V_min_m3", "V_max_m3", "r_hd", "p_max_bar", "investable", "energy_mwh_fixed",
-            "power_mw_fixed", "delta_T_scenario_k")
+            "power_mw_fixed", "delta_T_scenario_k", "tes_hx_approach_k")
     out = {}
     for k, ac in (cfg.get("assets") or {}).items():
         if ac.get("type") != "geometric_storage":

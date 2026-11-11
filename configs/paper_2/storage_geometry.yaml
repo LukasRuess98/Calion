@@ -118,6 +118,10 @@ storage_geometry:
   t_store_max_c: 95.0        # atmospheric ceiling (<100°C boiling). Clips hot-charge ΔT AND drives the discharge mask
                              # (T_VL(t)>95°C → no discharge that hour). HOT = min(T_VL,max, 95): MM 95 (vs 100), SB 95 (vs 122).
   t_amb_c: 10.0              # ground/ambient annual mean for standing-loss ΔT
+  # v12 (2026-11-11, author): approach (Grädigkeit) of the plate-HX transfer station that separates the tank from the
+  # network pressure (Memmingen c4f50cc, same as SB). Both networks. Usable dT = t_store_max_c - T_RL,ref - 2*approach
+  # (normal AND hot charging); delivery into the network = T_top - approach (discharge check + preheat share).
+  tes_hx_approach_k: 3.0
 
   # ── Degressive CAPEX  C_unit(v) = c0·(v/v0)^b, evaluated PER TANK ────────────
   c0_eur: 2500000.0          # 250 €/m³ × 10,000 m³ (anchor); IEA-DHC Annex XII
