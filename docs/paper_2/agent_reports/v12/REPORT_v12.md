@@ -582,3 +582,19 @@ Abschaltbar mit `CALION_SEED_DESIGN_AWARE=0`. Test auf dem C1-Design über das g
   Neu `CALION_START_NODE_LIMIT` → `StartNodeLimit` (1cb0ece). Kette `seedtest2_chain.sh`: (1) Teil-Start mit StartNodeLimit 20.000;
   (2) nur falls abgelehnt: ganzes Jahr mit fixierten PIN0-Binärvariablen — zeigt, ob eine Ergänzung überhaupt existiert.
 - Die 3-MW-Stufe ist gestoppt, Weg B beendet (alle UB-Läufe fertig).
+
+### Stand 2026-11-11 13:50 — Warmstart gelöst (zweistufig), C2 fertig
+
+- **Teil-Start mit StartNodeLimit 20.000** (`seedtest2_snl.out`): wieder abgelehnt, 6,0 s, **gleiche 4,39 Arbeitseinheiten** wie ohne
+  → das Knotenbudget ist nicht der Grund. Die Startergänzung von Gurobi scheitert, obwohl eine Ergänzung existiert (nächster Punkt);
+  warum, ist offen (vermutet: Abbruch in der Vorverarbeitung des Ergänzungs-Teil-MIP).
+- **Ganzjahreslauf mit allen 1.200.120 PIN0-Binärvariablen fixiert** (WP/Speicher frei, neuer Code, `seedtest2_fixbin.out`):
+  zulässig, **24.595.026 € in ≈ 10 min** (Gap 0,03 %). Eine designverträgliche Vervollständigung existiert.
+- **Zweistufiger Start** (`seedtest3_twostage.out`): Stufe 1 = dieser Lauf, Stufe 2 = echter C1-Lauf mit dessen Dump als vollständiger
+  Start → **„Loaded user MIP start with objective 2.4595e+07“** (belegt). Gegenüber Weg A ohne Start (erster Inkumbent nach 2,9 h,
+  772 Mio. €) liegt damit ab Sekunde 0 eine Lösung 4,3 % über der Wurzelschranke (23,534 Mio. €, neuer Code) vor.
+  Vorschlag für die Kampagne: je Speicherpunkt Stufe 1 (PIN0-Binärvariablen fixiert, ≈ 10 min, WP/Speicher frei) → Stufe 2 mit
+  vollständigem Start. Die design-abhängige Auslassung (f7f24ca) bleibt Voraussetzung für Stufe 1.
+- **C2 fertig (MM Weg A, alter Code: ohne Grädigkeit, Startwert abgelehnt):** 15.246 s; UB 577.390 €, LB 576.302 €, **Breite 1.087 € =
+  0,188 %**. Verlauf: Schranke ab 15 min 576,28 k€; erster Inkumbent ≈ 1 h 610.489 € (5,6 %); 2,9 h 577.576 € (0,22 %); 4 h 577.390 €.
+  Bilanz ok (R ≡ 0, Modell- und Dump-Weg), Integrität ok. Nach der Regel des Autors ebenfalls > 0,10 %.
