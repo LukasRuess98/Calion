@@ -478,3 +478,7 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
   `Qc` ab → R = −Qc in jeder Ladestunde (48-h-Test: R_sum −0,530 MWh = Σ Q_hot; C1: −29.625 MWh). Korrigiert: beide R ≡ 0.
   Die bisher berichtete C1-Bilanz („ok“) stammt aus `validation.json` (modellintern, Q_hot korrekt) und bleibt gültig.
 - **C2 Weg A neu gestartet** (`slotB_c2_relaunch.sh`, CPUs 16–31, 4 h, Design unverändert) → `c2_mm_v2.out`.
+  Build-Log (belegt, `c2_mm_v2.out`): 0 Zeilen „TES pressure coupling“/„rating only“/`p_rating`, 0× `SolFiles`; Modell
+  4.870.566 Zeilen gegen 4.879.326 im gescheiterten Lauf (−8.760 = eine `tes_main_p_rating`-Zeile je Stunde). Presolve
+  durchlaufen (854.516 Zeilen), keine Unzulässigkeit. Die Erzeugerdrücke (j_9 = 6,38 bar fest, j_12 ≥ 6,38 bar) bleiben unverändert.
+  Warmstart aus MM-S0-PIN0 (98,5 % gesetzt) lieferte keinen Inkumbenten („did not produce a new incumbent“), Lauf ohne Start.
