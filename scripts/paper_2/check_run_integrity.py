@@ -30,14 +30,22 @@ import pandas as pd
 SB_PER_H, MM_PER_H = 639970.0 / 8760.0, 9430.0 / 8760.0   # MWh of demand per hour of horizon
 
 
-def _network(scen: str) -> str:
+def _network(scen: str, run_dir: str = "") -> str:
+    # v12 (2026-11-11): prefer the network recorded in scenario_meta.json -- decomposition block ids
+    # (e.g. "B9-0.2000-m03") carry no network tag, so the id rule flagged all 205 SB blocks as mixed.
+    try:
+        net = json.load(open(run_dir + "/scenario_meta.json")).get("network", "")
+        if net in ("stadtbach", "memmingen"):
+            return "SB" if net == "stadtbach" else "MM"
+    except Exception:  # noqa: BLE001
+        pass
     return "SB" if "SB" in scen else "MM"
 
 
 def check(run_dir: str) -> list[str]:
     run_dir = run_dir.replace("\\", "/").rstrip("/")
     scen = run_dir.split("/")[-1]
-    exp = _network(scen)
+    exp = _network(scen, run_dir)
     problems = []
     try:
         ids = [r["pipe_id"] for r in csv.DictReader(open(run_dir + "/pipes.csv"))]
@@ -56,7 +64,9 @@ def check(run_dir: str) -> list[str]:
     try:
         h = pd.read_csv(run_dir + "/dispatch_hourly.csv", usecols=["Q_demand_total_MW"])
         per_h = h.Q_demand_total_MW.sum() / max(len(h), 1)
-        got = "SB" if abs(per_h - SB_PER_H) < abs(per_h - MM_PER_H) else "MM"
+        # log distance (geometric midpoint ~8.9 MW): a monthly SB summer block (~30 MW/h) is linearly closer
+        # to MM's annual mean than to SB's, but two orders of magnitude above MM
+        got = "SB" if per_h > (SB_PER_H * MM_PER_H) ** 0.5 else "MM"
         if got != exp:
             problems.append(f"dispatch_hourly.csv looks {got} (mean demand {per_h:.1f} MW)")
     except Exception as e:  # noqa: BLE001
