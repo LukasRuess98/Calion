@@ -394,3 +394,23 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
 - Die UB bei 0,4 MW trägt r·0,4 = 50.896 € Leistungspreis; die bindende LB-Region ist 0,15–0,25 MW. Schätzung aus den Blocksummen:
   UB bei 0,2 MW ≈ 11 k€ niedriger → Breite ≈ 0,04 % (vermutet). Läuft: drei UB-Instanzen 0,15/0,2/0,25 MW parallel auf Slot A
   (`slotA_c1_ubcaps.sh`, je 4 Threads), Zusatzstufen-LB mit 1 Worker daneben; C2 (MM, Weg A) seit 03:21 auf Slot B (CPUs 16–31).
+
+### Stand 2026-11-11 07:50 — C2 unzulässig: Speicher-Druckgrenze gegen Erzeugerdruck (MM)
+
+- **C2 (MM Weg A, WP 1 MW + TES 14 MWh an j_12, S3)** endet 03:44 im Presolve mit „infeasible or unbounded“ (0 Simplex-Iterationen).
+  Slot B steht seitdem leer.
+- **IIS (belegt, `_launch/c2_iis.out`, 0,3 s):** genau 2 Zeilen —
+  `producer_j_12_P_supply_floor` (P_supply[j_12] ≥ 6,38 bar, Sekundärerzeuger) und `tes_main_p_rating`
+  (P_supply[j_12] ≤ p_max_bar 5,5 + 20·(1−build), build = 1 fest).
+- **Ursache (belegt, Code + Konfiguration):** `Memmingen_P2_base.yaml` hat `tes_pressure_coupling: true` /
+  `same_circuit_buffer` (Speicher hängt hydraulisch direkt im Netz). Seit 1be61ce (2026-10-06, V2f) ist p_max_bar = 5,5 bar
+  (45-m-Säule, atmosphärischer Tank). Beide MM-Erzeugerknoten (j_9 fest, j_12 Untergrenze) liegen auf 6,38 bar → ein **gebauter**
+  Speicher an einem MM-Erzeugerknoten ist strukturell unzulässig. `Stadtbach_topo.yaml` setzt `tes_pressure_coupling` nicht
+  (Standard false) → in SB gibt es die Grenze nicht (sonst wäre C1 bei 16 bar ebenfalls unzulässig). **Asymmetrie SB/MM.**
+- `storage_geometry.yaml` (V2b, „still valid“) begründet ausdrücklich das Gegenteil: der atmosphärische Speicher ist über
+  Wärmeübertrager / eigenen Niederdruckkreis **hydraulisch entkoppelt** vom Netzdruck.
+- **Reichweite (berechnet / vermutet):** v10 MM-S1-HK0 (Speicher an j_9 = S1) hat tes_main_build = 0 — mit der Grenze war build = 1
+  dort gar nicht zulässig; ob 0 auch ökonomisch gewählt worden wäre, ist offen (vermutet: Ergebnis durch die Grenze erzwungen).
+  Betrifft alle MM-Läufe seit 2026-10-06 mit Speicherstandort an j_9 oder j_12.
+- **Keine Konfigurationsänderung ohne Autor.** Vorschlag: MM `tes_pressure_coupling: false` (Parität zu SB, entspricht der
+  dokumentierten Entkopplung). Beim Neustart zusätzlich `CALION_NO_SOLFILES=1` (C2 lief mit SolFiles).
