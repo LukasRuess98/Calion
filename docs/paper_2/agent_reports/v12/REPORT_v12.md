@@ -482,3 +482,89 @@ Zwischenstand LB Weg B ohne [0,4; ∞): 23.418.637 € ([0,15; 0,2]); Weg A Schr
   4.870.566 Zeilen gegen 4.879.326 im gescheiterten Lauf (−8.760 = eine `tes_main_p_rating`-Zeile je Stunde). Presolve
   durchlaufen (854.516 Zeilen), keine Unzulässigkeit. Die Erzeugerdrücke (j_9 = 6,38 bar fest, j_12 ≥ 6,38 bar) bleiben unverändert.
   Warmstart aus MM-S0-PIN0 (98,5 % gesetzt) lieferte keinen Inkumbenten („did not produce a new incumbent“), Lauf ohne Start.
+
+### Stand 2026-11-11 10:40 — Weg A C1, Entscheidungsregel, Grädigkeit, Bilanz vereinheitlicht, Warmstart
+
+**Weg A C1 (belegt, `c1_sb_wegA.out`, SB-HK0-WP8-T146-source, 16 Threads, MIPGap 0,0005):**
+Rechenzeit 43.221 s (Zeitlimit 12 h erreicht, 13.097 Knoten). LB 23.430.285 €, UB (Inkumbent) 32.232.742 €,
+**Breite 8.802.457 € = 27,3 %**.
+
+| Zeit | Inkumbent [€] | Schranke [€] | Gap |
+|---|---|---|---|
+| 0:20 (Wurzel-LP fertig) | – | 23.424.290 | – |
+| 0:30 | – | 23.424.000 | – |
+| 1:00 | – | 23.430.000 | – |
+| 2:00 | – | 23.430.000 | – |
+| 2:54 (erster Inkumbent) | 772.550.000 | 23.430.000 | 97,0 % |
+| 4:00 | 51.522.700 | 23.430.000 | 54,5 % |
+| 6:00 | 47.234.000 | 23.430.000 | 50,4 % |
+| 8:00 | 40.811.000 | 23.430.000 | 42,6 % |
+| 10:00 | 32.880.710 | 23.430.000 | 28,7 % |
+| 12:00 | 32.233.000 | 23.430.285 | 27,3 % |
+
+Die Schranke steht nach ≈ 1 h und bewegt sich danach nicht mehr; Weg A findet in 12 h keine brauchbare zulässige Lösung
+(Warmstart abgelehnt, siehe unten).
+
+**Entscheidungsregel des Autors:** Weg A allein 27,3 % > 0,10 % → **STOPP, keine Kampagne.**
+Zur Einordnung (belegt, nicht entschieden): LB aus Weg A + UB aus der sequentiellen Weg-B-Übergabe bei 0,25 MW
+(23.441.675 €, `decomposition_ub0.25.json`) ergibt **11.390 € = 0,0486 %**. UB bei 0,2 MW: 23.466.394 € (schlechter),
+bei 0,4 MW 23.450.729 €, bei 0,15 MW läuft noch. Ob diese kombinierte Breite als „Weg A“ zählt, entscheidet der Autor.
+
+**Weg B kann Weg A nicht schlagen (berechnet):** Spitzenintervall [3; ∞): r·3 + Σ_k LB_k(ohne Kappung) =
+381.720 + 23.040.630 = **23.422.350 €**. Die Weg-B-Schranke ist das Minimum über alle Intervalle, also ≤ 23.422.350 € und schon
+≤ 23.418.637 € ([0,15; 0,2)). Eigenständige Weg-B-Breite damit mindestens UB* − 23.422.350 € = **28.379 €** mit UB* aus
+0,4 MW (0,121 %), bzw. 19.325 € mit der besten UB* (0,25 MW, 0,082 %); mit dem kleinsten Intervall ≥ 23.038 € (0,098 %).
+Ziel 0,05 % ≈ 11,7 k€ ist unerreichbar, und jede Weg-B-Schranke liegt unter der Weg-A-Schranke 23.430.285 €.
+Die 3-MW-Stufe (5/12 Blöcke) wurde gestoppt; C3 entfällt.
+
+**Strombezug ohne Kappung bis 13 MW (belegt, `final/cap_inf`, nur Plausibilität):** In der Spitzenstunde (Mai) laufen der
+**vorhandene Elektrokessel P2H_EXISTING mit 9,9 MW** und die WP mit 2,8 MW Strom, Preis 9,02 €/MWh; KWK-Strom 0. Der Kessel läuft
+im Mai in 153 von 744 h. Bei 0,4 MW Kappung läuft er nicht (P_ek = 0), die WP nur mit 1,65 MW auf KWK-Eigenstrom. Fällt der
+Leistungspreis weg, kauft das Modell billigen Netzstrom für den bestehenden Elektrokessel — keine Standortlast.
+
+**Grädigkeit (27ac444):** `tes_hx_approach_k: 3.0` in `storage_geometry.yaml`, beide Netze. ΔT_TES = t_store_max − T_RL,ref − 2δ für
+normale und Heißladung (behebt 35,0 K gegenüber 33,47 K); Entladetemperatur ins Netz = T_oben − δ für die Direktentlade-Prüfung und den
+Vorheizanteil α(t). Test mit `CALION_PRECOMPUTE_ONLY=1` (neu, nur Vorberechnung, kein Modell):
+
+| Netz | HK | Ort | Heißladung | T_RL,ref [°C] | ΔT_TES neu [K] | ΔT ohne δ [K] | direktes Entladen gesperrt [h] |
+|---|---|---|---|---|---|---|---|
+| SB | HK0 | S1 | nein | 61.53 | 27.47 | 33.47 | 8347 |
+| SB | HK0 | S3 | ja | 61.53 | 27.47 | 33.47 | 8347 |
+| SB | HK1 | S1 | nein | 50.00 | 39.00 | 45.00 | 1116 |
+| SB | HK1 | S3 | ja | 50.00 | 39.00 | 45.00 | 1116 |
+| SB | HK2 | S1 | nein | 45.00 | 44.00 | 50.00 | 42 |
+| SB | HK2 | S3 | ja | 45.00 | 44.00 | 50.00 | 42 |
+| MM | HK0 | S1 | nein | 63.60 | 25.40 | 31.40 | 414 |
+| MM | HK0 | S3 | ja | 63.60 | 25.40 | 31.40 | 414 |
+| MM | HK1 | S1 | nein | 55.00 | 34.00 | 40.00 | 27 |
+| MM | HK1 | S3 | ja | 55.00 | 34.00 | 40.00 | 27 |
+| MM | HK2 | S1 | nein | 51.00 | 38.00 | 44.00 | 0 |
+| MM | HK2 | S3 | ja | 51.00 | 38.00 | 44.00 | 0 |
+
+SB HK0 = 27,47 K wie erwartet; S1 (normal) und S3 (heiß) gleich. Vorher gesperrte Stunden (δ = 0): SB HK0 4.976, MM HK0 84
+(C1-/C2-Logs). **Folge:** in SB HK0 darf der Speicher in 95 % der Stunden nicht mehr direkt entladen, nur vorwärmen (T_VL liegt in
+≈ 3.370 h zwischen 92 und 95 °C). Das wird den SB-Speicherwert deutlich senken (vermutet). Die WP lädt weiter mit T_charge = 95 °C
+(COP_hot unverändert, geschlossene Ladeleitung WP→Speicher). C0 bleibt gültig (kein Speicher); C1 und C2 sind Tests, Stufe 1 rechnet alle
+Speicherpunkte mit dem neuen Code.
+
+**Bilanzprüfung vereinheitlicht (5558b2f):** `balance_check.balance_spec` zerlegt die beim Modellaufbau registrierten Knotenterme
+(Wärme-Aus: Erzeuger und Entladen; Wärme-Ein: Laden; Dump; Rohrverluste; Knotenlast und Schlupf) automatisch in Variablen × Koeffizient
+und schreibt sie je Lauf als `balance_terms.json`. `compute_R` rechnet R(t) daraus — aus dem Modell (validation.json) und aus dem Dump
+(Teil-A-Skript, jetzt nur Hülle) mit derselben Funktion. Test (belegt):
+- MM-48 h (C2-Design, neuer Code): Modell gegen Dump max |ΔR| = 0,0; Nachfrage aus dispatch_hourly statt Spec: 9·10⁻¹⁶.
+- SB-48 h (C1-Design): max |ΔR| = 0,0.
+- C1 ganzes Jahr (Spec aus dem 48-h-Bau desselben Designs, Variablennamen horizontunabhängig): gegen die damalige Modell-Reihe
+  max |ΔR| = 3·10⁻¹⁴, keine fehlenden Variablen.
+- A1 neu für v10: **C1 (SB-REF-HK0) R_sum −93.649 MWh, 4.900 h < −0,05 MW; C2 (SB-S1-HK0) −101.071 MWh, 4.779 h** — gleich wie bisher
+  (−93,6 / −101,1 GWh/a; 4.900 / 4.779 Rückfluss-h). Phantomwärme bestätigt.
+- Die Speicherladung bei Heißladung läuft nicht über den Knoten (Qc = Q_hot direkt), daher stehen weder Qc noch Q_hot in den
+  Knotentermen — konsistent, ohne Sonderregel.
+
+**Warmstart:** Grund der Ablehnung in C2 (berechnet aus den Nebenbedingungen, nicht per IIS): PIN0 setzt `hp_main_on = 0` in allen
+8.760 h (auch `hp_main_Q`, `Q_wrg` = 0). Bei Heißladung gilt Qc = Q_hot ≤ cap·on → der Speicher kann nie geladen werden, verliert aber
+stündlich Wärme; mit E ≥ E_min und zyklischem Rand ist der fest gesetzte Teil unzulässig. Gurobi brach die Ergänzung nach 3,8 s ab.
+Neu (f7f24ca): **design-abhängige Teil-Startlösung** — alle Variablen einer Anlage, deren Größe im Startlauf 0 ist (*_build, *_cap_mw,
+*_V_m3, *_cap_power), bleiben ungesetzt (PIN0: hp_main/tes_main bzw. hp_sb/tes_sb; Bestandsanlagen behalten ihre Werte).
+Abschaltbar mit `CALION_SEED_DESIGN_AWARE=0`. Test auf dem C1-Design über das ganze Jahr läuft (`seedtest_c1.sh`, CPUs 0–7, 30 min).
+
+**Laufend:** C2 (MM Weg A, alter Code, Laufzeittest) Gap 5,6 % nach 1 h; UB 0,15 MW (10/12); Warmstart-Test.
