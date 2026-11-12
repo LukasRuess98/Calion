@@ -336,7 +336,7 @@ def main():
                                                "n_set", "n_total")}
         res["seed_check"]["top_violations"] = c["violations"][:15]
     m = next((re.search(r"objective ([\d.e+\-]+)", s) for s in res["year_log"]["start_msgs"]
-              if "Loaded user MIP start" in s), None)
+              if s.startswith("Loaded user MIP start")), None)   # not the PARTIAL warning, which quotes the phrase
     if m:
         res["start_loaded_obj_EUR"] = float(m.group(1))
         if res.get("seed_check", {}).get("objective_EUR") is not None:
@@ -346,6 +346,12 @@ def main():
     if (ydir / "meta.json").exists():
         meta = json.loads((ydir / "meta.json").read_text(encoding="utf-8"))
         res["year_meta"] = {k: meta.get(k) for k in ("obj_eur", "mip_gap", "status", "solve_s", "best_bound")}
+    end = res["year_log"].get("events", {}).get("end", {}).get("msg", "")
+    mb = re.search(r"Best objective ([\d.e+\-]+), best bound ([\d.e+\-]+)", end)
+    if mb:
+        res["year_final"] = {"incumbent_EUR": float(mb.group(1)), "bound_EUR": float(mb.group(2)),
+                             "width_EUR": float(mb.group(1)) - float(mb.group(2)),
+                             "width_pct": 100 * (float(mb.group(1)) - float(mb.group(2))) / float(mb.group(1))}
     res["start_balance"] = start_balance(stitched, ydir)
     res["finished"] = datetime.now().strftime("%F %T")
     (work / "weg_ab.json").write_text(json.dumps(res, indent=1), encoding="utf-8")

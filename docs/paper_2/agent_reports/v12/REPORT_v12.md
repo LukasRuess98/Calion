@@ -747,3 +747,77 @@ Danach gilt die Untergrenze T_VL ≥ max(T_min, T_RL + 10 K) (`scenario_runner.p
 **Hinweise (berechnet aus Log, nicht geändert):**
 - Unter HK2 meldet das Modell „CONSUMER TEMP VIOLATION“, und zwar gemessen an der Mindesttemperatur der heutigen Übergabestationen: SB T_VL < 70 °C in 4.638 h, MM < 73,6 °C in 5.763 h. Das ist die Annahme von HK2 (alle Stationen umgebaut), kein Fehler. Im Paper muss sie aber ausdrücklich genannt werden.
 - Heißladen lädt auch unter HK2 auf 95 °C (`min(T_max, 95)`, T_max aus der Konfig: 122/100 °C). Die WP zahlt dafür einen COP von 3,01 statt 3,76 (SB). Dafür bekommt der Speicher 44 K statt 25 K Spreizung. Das ist so modelliert; ein Laden auf niedrigerer Temperatur ist nicht vorgesehen.
+
+### Stand 2026-11-12 16:45 — C2 Weg AB fertig: 0,173 % → D0 nicht erfüllt, STOPP
+
+**C2 (MM-HK0, WP 1 MW, TES 14 MWh an j_12), belegt (`output/v12/_wegab/c2/weg_ab.json`, `year.out`):**
+- **Start:** Gurobi meldet „Loaded user MIP start with objective 586893“. Die Bewertung aus a) ergab 586.892,553 €, Abweichung **+0,45 €** (< 1 €). Der Start wurde vollständig angenommen, nicht repariert. Die Bedingungsprüfung ergab 0 Verletzungen.
+- **R(t) der Startlösung:** `ok`.
+  - min R = −1,7·10⁻¹⁰ MW, max |R| = 2,9·10⁻⁸ MW, Σ|R| = 1,0·10⁻⁹ % der Nachfrage.
+  - 0 Stunden unter −0,05 MW.
+- **Ergebnis nach 4 h:** obere Schranke 586.788,65 €, untere Schranke 585.771,66 €, **Breite 1.017 € = 0,173 %**. Ziel 0,05 %, zulässig 0,10 %: **nicht erreicht**.
+- **Breite über die Zeit:**
+
+  | t | Inkumbent (€) | Schranke (€) | Breite |
+  |---|---|---|---|
+  | 7,6 min (Wurzel-LP) | 586.893 (Start) | 585.503 | 0,24 % |
+  | 31 min | 586.893 | 585.740 | 0,20 % |
+  | 1,1 h | 586.893 | 585.741 | 0,20 % |
+  | 1,3 h | 586.815 | 585.756 | 0,18 % |
+  | 2,0 h | 586.791 | 585.768 | 0,17 % |
+  | 3,9 h | 586.789 | 585.771 | 0,17 % |
+  | 4,0 h | 586.789 | 585.772 | 0,173 % |
+
+  - In den letzten 2 h stieg die Schranke um 4 €, der Inkumbent fiel um 2 €.
+  - Der Start lag nur 104 € über dem Endinkumbenten. Die Monatsfolge ist also gut; die Lücke ist zu ≥ 90 % die Differenz zwischen Inkumbent und Schranke, die Gurobi in 4 h nicht schließt.
+  - Weg A (alter Code, 11.11.) blieb ebenso bei 0,188 % stehen (berechnet).
+  - Ob die Schranke schwach ist oder das Optimum näher an der oberen Schranke liegt, ist nicht unterschieden (vermutet: Schranke; Wurzel-Gap 0,24 % bei ≈ 3.600 ganzzahlig unzulässigen Variablen).
+- **Rechenzeit c):**
+
+  | Teil | Zeit |
+  |---|---|
+  | Bezugstemperaturen | 194 s |
+  | Build für Durchflussgrenzen | 499 s |
+  | Monatsfolge (Solve 3.422 s) | 5.830 s |
+  | Ganzjahr: Build + Startprüfung | ≈ 990 s |
+  | Ganzjahr: Presolve | 38 s |
+  | Ganzjahr: Wurzel-LP (Barrier 362 s) | 395 s |
+  | Ganzjahr: Wurzelschnitte | 495 s |
+  | Ganzjahr: Verzweigung (Zeitlimit) | 13.450 s |
+  | **je MM-Punkt** | **≈ 6,2 h** |
+
+- Parser-Korrektur in `weg_ab.py` (dieser Commit): Die Startzeile wurde nicht gelesen, weil der PARTIAL-Hinweis dieselbe Phrase zitiert. Neu wird `year_final` (Schranken aus Gurobis Schlusszeile) ausgegeben. Die C2-Werte sind nachträglich eingetragen (`_note` in der JSON).
+
+**Schätzung Stufe 1 bei 2 Slots (berechnet, Annahmen vermutet):**
+
+| Punkte | Zeit je Punkt | Summe |
+|---|---|---|
+| 12 MM | 6,2 h | 74 h |
+| 8 SB mit Speicher | ≈ 15,5 h (12 Monate à 0,5–1 h Zeitlimit, gemessen C1 Monate 1–6: 27, 27, 29, 62, 63, 62 min; + 4 h Ganzjahr + 0,5 h Build) | 124 h |
+| 4 SB ohne Speicher | ≈ 8 h (vermutet: Monate unabhängig, kürzer) | 32 h |
+| **gesamt** | | **≈ 230 h / 2 = 4,8 Tage** |
+
+Das liegt über 4 Tagen. Dazu kommt: Mit Ganzjahres-Zeitlimit 4 h und der in C2 gemessenen Konvergenz ist ≤ 0,10 % für MM nicht zu erwarten.
+
+**D0-Prüfung:**
+
+| Bedingung | Stand |
+|---|---|
+| C2 ≤ 0,10 % | **nein (0,173 %)** |
+| C1 ≤ 0,10 % | offen (Ganzjahr startet ≈ 21 h) |
+| R(t) Start C2 | ok |
+| Grädigkeit | belegt (kein Doppelabzug) |
+| HK2-Herleitung | belegt |
+| Laufzeit ≤ 4 Tage | **nein (≈ 4,8 Tage)** |
+
+→ **STOPP, Stufe 1 startet nicht.** C1 läuft als Test zu Ende (Ergebnis ≈ 1 Uhr), Slot A ist frei.
+
+**Weg-B-Begründung (Auftrag):**
+- Das Spitzenintervall ab 3 MW hat die untere Schranke 23.422.350 € (381.720 + 23.040.630), das kleinste Intervall 23.418.637 €.
+- Gegen die beste obere Schranke von Weg B ergibt sich eine Breite von mindestens 19,3 k€ (0,25 MW, 23.441.675 €) bzw. ≈ 28,4 k€ (0,4 MW, 23.450.729 €).
+- Weg B kann die Breite also strukturell nicht unter ≈ 28 k€ drücken. Deshalb entfallen alle Stufen der unteren Schranke von Weg B und der Vergleich C3 (siehe Abschnitt D0 neu).
+
+**Vorschläge zur Entscheidung (nicht umgesetzt):**
+1. **Schranke für MM:** Grenze für MM auf 0,20 % (absolut ≈ 1,2 k€) setzen. Schranken lockern darf nur Lukas. Maßgeblich wäre, ob 1 k€ gegen den erwarteten Speicherwert in MM klein ist.
+2. **Längeres Ganzjahres-Zeitlimit:** bringt nach dem Verlauf wenig (≈ 2 €/h auf die Schranke).
+3. **Diagnose an C2 auf dem freien Slot A** (≈ 4–6 h): welche Seite trägt die Lücke? Möglich wären z. B. derselbe Punkt mit MIPFocus 2 oder ein Lauf ohne Speicher (WP 1, TES 0). Liegt die Breite auch ohne Speicher bei ≈ 0,17 %, stammt sie aus dem Netz- und Erzeugermodell, nicht aus dem Speicher; dann hebt sie sich in der Speicherwert-Differenz teilweise auf (vermutet).
