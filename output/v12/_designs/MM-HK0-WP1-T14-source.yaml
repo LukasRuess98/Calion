@@ -1,0 +1,6 @@
+run_id: MM-HK0-WP1-T14-source
+hp_mw: 1.0
+ek_mw: 0.0
+tes_mwh: 14.0
+tes_site: source
+note: v12 C2 - WP 1 MW at j_12, TES = median of the MM ladder without 0 ((11.2+16.8)/2 = 14.0 MWh) at j_12 (S3 hot charging), HK0
