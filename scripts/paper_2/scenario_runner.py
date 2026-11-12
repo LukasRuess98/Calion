@@ -292,9 +292,10 @@ def _load_fixed_design() -> dict | None:
             raise ValueError(f"CALION_FIXED_DESIGN {path}: {k} must be >= 0")
     if (d["tes_mwh"] > 0) != (d["tes_site"] != "none"):
         raise ValueError(f"CALION_FIXED_DESIGN {path}: tes_mwh={d['tes_mwh']} inconsistent with tes_site={d['tes_site']}")
-    if d["tes_site"] == "source" and d["hp_mw"] <= 0:
+    if d["tes_site"] == "source" and d["hp_mw"] <= 0 and not os.environ.get("CALION_ALLOW_SOURCE_WITHOUT_HP"):
         # Author decision 2026-11-09 (v12): TES at the source node charges ONLY via the HP hot channel (S3);
         # without an HP it can never charge -> its value is structurally 0, the point is reported, not solved.
+        # Author 2026-11-12: Stufe 1 MM solves it anyway (6th point per HK stage) -> CALION_ALLOW_SOURCE_WITHOUT_HP=1.
         raise ValueError(f"CALION_FIXED_DESIGN {path}: TES at the source with hp_mw=0 cannot charge (S3 hot "
                          f"charging only) -- structurally zero value, do not solve this point")
     d["_path"] = str(path)

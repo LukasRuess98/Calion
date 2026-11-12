@@ -297,6 +297,10 @@ def main():
     ap.add_argument("--year-gap", type=float, default=5e-4)
     ap.add_argument("--year-timelimit", type=int, default=14400)
     ap.add_argument("--stage", default="ab", choices=("a", "ab"))
+    ap.add_argument("--start-mode", default="full", choices=("full", "binaries"),
+                    help="binaries: start from the stitched BINARIES only (names from the January block's "
+                         "binary_census.json), Gurobi completes the continuous part by one LP. Fallback when the full "
+                         "start is rejected for tolerance noise (MM parameter test 2026-11-12: 66 rows at ~2e-6)")
     args = ap.parse_args()
 
     work = Path(args.work)
@@ -325,6 +329,18 @@ def main():
     print("stitched", json.dumps(info), flush=True)
     if args.stage == "a":
         return
+    res["start_mode"] = args.start_mode
+    if args.start_mode == "binaries":
+        cen = sorted((work / "months" / "m01").glob("*/binary_census.json"))
+        if not cen:
+            raise SystemExit("start-mode binaries: no binary_census.json in months/m01")
+        binv = json.loads(cen[0].read_text(encoding="utf-8"))["free_by_component"]
+        full = json.loads(Path(stitched).read_text(encoding="utf-8"))
+        full["vars"] = {k: v for k, v in full["vars"].items() if k in binv}
+        stitched = work / "stitched" / "binaries_only_dump.json"
+        stitched.write_text(json.dumps(full), encoding="utf-8")
+        res["start_binaries"] = {"components": len(full["vars"]), "entries": sum(len(v) for v in full["vars"].values()),
+                                 "census_missing": [k for k in binv if k not in full["vars"]]}
     log, rc, t_year = year_solve(args, work, stitched, cpu_group)
     res["timing_s"]["year_total"] = t_year
     res["year_rc"] = rc
@@ -336,7 +352,9 @@ def main():
                                                "n_set", "n_total")}
         res["seed_check"]["top_violations"] = c["violations"][:15]
     m = next((re.search(r"objective ([\d.e+\-]+)", s) for s in res["year_log"]["start_msgs"]
-              if s.startswith("Loaded user MIP start")), None)   # not the PARTIAL warning, which quotes the phrase
+              if s.startswith("Loaded user MIP start") or s.startswith("User MIP start produced solution")),
+             None)   # not the PARTIAL warning, which quotes the phrase
+    res["start_rejected"] = any(s.startswith("User MIP start did not produce") for s in res["year_log"]["start_msgs"])
     if m:
         res["start_loaded_obj_EUR"] = float(m.group(1))
         if res.get("seed_check", {}).get("objective_EUR") is not None:
