@@ -676,3 +676,47 @@ Gilt für alle vier Fälle gleich (eine Codestelle, je Netz nur t_store_max = 95
 **Korrektur meiner Meldung vom 11.11.:** „In SB-HK0 direktes Entladen in 95 % der Stunden gesperrt“ stimmt so nicht. Standard ist `discharge_mode = preheat` (Z. 928); die binäre Maske wird dann nicht angewandt. In 8.347 h darf der Speicher entladen, muss aber im Mittel 25,5 % der entladenen Wärme durch Nachheizung am selben Knoten ergänzen lassen (ohne δ: 4.976 h, Nachheizanteil kleiner). Das senkt den Speicherwert in SB-HK0 (vermutet), sperrt ihn aber nicht.
 
 Nebenbefund (vermutet, nicht geändert): Beim Heißladen rechnet die WP ihren COP mit 95 °C Senkentemperatur. Liegt der Speicher hinter einem Übertrager mit δ = 3 K, müsste die WP auf 98 °C liefern, damit oben 95 °C ankommen. Der COP ist dadurch leicht zu günstig. Nicht Teil der Prüfung, nur zur Entscheidung.
+
+### Stand 2026-11-12 14:00 — Weg AB, zwei Korrekturen während der Tests, Zwischenstand C1/C2
+
+**Korrektur 1 (Commit bc3cb29): Monatsblöcke von MM brauchen die Durchfluss-Obergrenzen des Ganzjahres.**
+- C2 v1 (Commit 4ff164c): zusammengesetzter Start mit **230.605 verletzten Bedingungen** (SEED-CHECK, belegt). Alle stammen aus den Lateral-PWL-Familien `J_*_lateral_flow_link`, `J_*_lateral_dp_extra_def` und `J_*_P_pump_lateral_def`; die größte Verletzung beträgt 27,4 kg/s an J_13.
+- Ursache (belegt, `calion/models/blocks/thermal_node.py` ≈ Z. 364/432): Die Verbraucher-Durchflussgrenze `_mdot_ub = 1,5 · q_peak(Horizont)/(c_p·ΔT_min)` setzt die Stützstellen der Lateral-PWL. Sie hängt von der Spitzenlast **des Rechenhorizonts** ab. Im Januarblock ist sie für J_10 und J_11 gleich 0 kg/s (Ganzjahr: 28,1 bzw. 32,3 kg/s). Die Blöcke rechnen also mit anderen Stützstellen als das Ganzjahresmodell. SB ist nicht betroffen (keine Laterals).
+- Korrektur: Ein Ganzjahres-Build ohne Solve (`CALION_BUILD_ONLY`) exportiert die Grenzen je Knoten (`CALION_MDOT_UB_EXPORT`). Die Blöcke übernehmen sie (`CALION_MDOT_UB_REF`, Log-Zeile „[v12 AB] … (full-year, CALION_MDOT_UB_REF)“).
+- C2 v2 (bc3cb29): **0 verletzte Bedingungen**.
+- C2 v1 ist nach `output/v12/_wegab/c2_v1_lateral_mismatch/` verschoben (nicht gelöscht).
+
+**Korrektur 2 (Commit 74667bc): Monatsblöcke mit MIPFocus = 1 statt 3.**
+- C1, Mai-Block mit MIPFocus = 3 (Schrankenfokus): nach 1 h Inkumbent 2.196.743 € gegen Schranke 812.632 € (63 %). Für eine obere Schranke ist das unbrauchbar.
+- Derselbe Block mit MIPFocus = 1: **814.630 €, Breite 0,26 %** (Zeitlimit 1 h; Wurzel-LP 811.546 €).
+- Ausgeführte Monate von C1 bei MIPFocus 3 (wiederverwendet): Januar bis März optimal, April Zeitlimit mit 0,07 %.
+- Alle zwölf C2-Blöcke liefen noch mit MIPFocus 3. Sie sind trotzdem optimal (≤ 1·10⁻⁴), je 4–6 min Solve.
+- C1-Mai/Juni-Blöcke mit MIPFocus 3 sind nach `output/v12/_wegab/c1_superseded_mipfocus3/` verschoben.
+
+**C2 (MM, Slot A), Ergebnisse a) und b) (belegt, `output/v12/_wegab/c2/`):**
+- a) Monatsfolge: zwölf Blöcke optimal mit Gap ≤ 1·10⁻⁴ (Summe Gap × Blockziel ≈ 46 €, berechnet).
+  - Kappung 0,0754 MW, erreichte Jahresspitze **0,0754 MW**.
+  - E_ref = E_Dez,Ende = 1,7994 MWh (zyklisch geschlossen).
+  - Bewertung am zusammengesetzten Punkt im Ganzjahresmodell: **586.892,5531 €, 0 verletzte Bedingungen**.
+- b) Gurobi: „Loaded user MIP start with objective 586893“, also **Start unverändert angenommen** (keine Reparatur). Abweichung zur Bewertung unter 0,5 € (Gurobi rundet die Anzeige auf 1 €).
+- Breite über die Zeit:
+
+  | t (s) | Schranke (€) | Breite |
+  |---|---|---|
+  | 456 (Wurzel-LP) | 585.503 | 0,24 % |
+  | 636 | 585.721 | 0,20 % |
+  | 951 (Verzweigung beginnt) | 585.723 | 0,20 % |
+  | 3.434 | 585.741 | 0,20 % |
+
+  Der Inkumbent ist bisher der Start. Eingestellt sind MIPFocus 3 und Heuristics 0,1 (der Lauf sucht kaum eigene Lösungen). Ende ≈ 16:36.
+- c) Rechenzeit:
+
+  | Teil | Zeit |
+  |---|---|
+  | Bezugstemperaturen | 194 s |
+  | Ganzjahres-Build für die Durchflussgrenzen | 499 s |
+  | Monatsfolge (Solve 3.422 s, Rest Build/Export) | 5.830 s |
+  | Ganzjahr bis Wurzel-LP | ≈ 7,5 min (Presolve 38 s, Barrier 362 s) |
+  | Ganzjahr bis Wurzelende | ≈ 16 min |
+
+**C1 (SB, Slot B), Zwischenstand:** Neustart 12:32 mit MIPFocus 1. Januar bis April sind wiederverwendet. Mai ist fertig (Zeitlimit, 0,26 %), seitdem läuft Juni. SB-Blöcke brauchen je ≈ 1 h (Zeitlimit) statt 7–10 min bei MM. Monatsfolge fertig ≈ 20–21 h, Ganzjahr danach 4 h.
