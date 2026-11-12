@@ -720,3 +720,30 @@ Nebenbefund (vermutet, nicht geändert): Beim Heißladen rechnet die WP ihren CO
   | Ganzjahr bis Wurzelende | ≈ 16 min |
 
 **C1 (SB, Slot B), Zwischenstand:** Neustart 12:32 mit MIPFocus 1. Januar bis April sind wiederverwendet. Mai ist fertig (Zeitlimit, 0,26 %), seitdem läuft Juni. SB-Blöcke brauchen je ≈ 1 h (Zeitlimit) statt 7–10 min bei MM. Monatsfolge fertig ≈ 20–21 h, Ganzjahr danach 4 h.
+
+### HK2-Herleitung, beide Netze (Pflicht vor Stufe 1)
+
+**Formel** (belegt, `calion/utils/heizkurve.py:57-61`, Parameter `configs/paper_2/scenarios.yaml:29-73`):
+
+T_VL(t) = clip( T_min + k·(T_max − T_min)·(15 − T_aus(t))/(15 − (−12)), T_min, T_max )
+
+Danach gilt die Untergrenze T_VL ≥ max(T_min, T_RL + 10 K) (`scenario_runner.py:597-600`; bei HK2 nicht bindend). Der Rücklauf ist je Stufe konstant: `T_RL_c` (`scenario_runner.py:576-578`), als Reihe verteilt in Z. 697. Für HK2 gibt es keine gemessene Reihe.
+
+| | SB-HK2 | MM-HK2 | zum Vergleich SB-HK0 | MM-HK0 |
+|---|---|---|---|---|
+| k / T_min / T_max (Konfig) | 0,6 / 60 / 122 °C | 0,6 / 66 / 100 °C | Messreihe 2025 | 1,0 / 74→78,6 / 100 °C |
+| T_VL Min / Mittel / Max | 60,0 / 70,2 / 96,4 °C | 66,0 / 71,6 / 85,9 °C | 87,4 / 99,9 / 124,4 °C | 78,6 / 82,6 / 99,4 °C |
+| T_RL Min / Mittel / Max | 45 / 45 / 45 °C | 51 / 51 / 51 °C | gemessen, Mittel 61,5 °C | 63,6 (konstant) |
+| Speicher-ΔT = 95 − T_RL,ref − 2δ | 44,0 K | 38,0 K | 27,47 K | 25,40 K |
+| Stunden mit α > 0 | 42 | 0 | 8.347 | 414 |
+| COP Netz (Mittel) / COP Heißladen 95 °C | 3,76 / 3,01 | 3,87 / 3,14 | 2,92 / 3,01 | 3,48 / 3,14 |
+
+**Eine Reihe für alle Verbraucher** (belegt):
+- **Netzphysik:** `scenario_runner.py:704-710` schreibt T_VL_ts/T_RL_ts als `supply_temp_dict`/`return_temp_dict`. `thermal_node.py:200-202/214-216` und `pipe_pair.py:349-356` lesen sie.
+- **COP:** `scenario_runner.py:977-989` ruft `precompute_cop(T_VL_ts=T_VL_ts, …)` auf und injiziert die Reihe als `cop_series_override` (Z. 1696). Das Modell nimmt sie: Log „[ASSEMBLE] hp_sb/hp_main: using scenario-injected COP series“ in den Builds ohne Solve SB-S3-HK2 und MM-S3-HK2 (`output/v12/_hk2_buildcheck/*.out`, 2026-11-12 13:43/13:53). Der zweite Pfad `component_assembler._compute_heating_curve_sink_temps` (eigene Heizkurve 20/−10 °C ohne k) ist **nicht** aktiv: Es gibt keine WP aus der `heat_pumps`-Liste.
+- **Maske / Vorheizanteil:** α(t) aus T_VL_ts und T_RL_ts (`scenario_runner.py:931-936`).
+- **Speicher-ΔT:** T_RL,ref = Jahresmittel von T_RL_ts (Z. 746-750), ΔT in Z. 885.
+
+**Hinweise (berechnet aus Log, nicht geändert):**
+- Unter HK2 meldet das Modell „CONSUMER TEMP VIOLATION“, und zwar gemessen an der Mindesttemperatur der heutigen Übergabestationen: SB T_VL < 70 °C in 4.638 h, MM < 73,6 °C in 5.763 h. Das ist die Annahme von HK2 (alle Stationen umgebaut), kein Fehler. Im Paper muss sie aber ausdrücklich genannt werden.
+- Heißladen lädt auch unter HK2 auf 95 °C (`min(T_max, 95)`, T_max aus der Konfig: 122/100 °C). Die WP zahlt dafür einen COP von 3,01 statt 3,76 (SB). Dafür bekommt der Speicher 44 K statt 25 K Spreizung. Das ist so modelliert; ein Laden auf niedrigerer Temperatur ist nicht vorgesehen.
