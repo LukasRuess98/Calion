@@ -1,11 +1,11 @@
 """v12 Stufe 1 queue (author 2026-11-12, REPORT "Toleranzen festgeschrieben" + follow-up of the same evening).
 
-MM (lane A, slot A, CPUs 0-15), 12 points: per HK stage WP0-T0, WP1-T0, WP1-T14-source, WP1-T14-hub, WP0-T14-hub,
-WP0-T14-source (the last one = author 2026-11-12, at the end of HK0, before HK2; CALION_ALLOW_SOURCE_WITHOUT_HP).
+MM (lane A, slot A, CPUs 0-15), 10 points: per HK stage WP0-T0, WP1-T0, WP1-T14-source, WP1-T14-hub, WP0-T14-hub
+(WP0-T14-source dropped again by the author 2026-11-12: analytic corner in v12_eval.py).
 Method Weg A (mm_wega.py, two-stage start from C0 of the same HK stage, MIPFocus from the parameter test).
 Decision rule after the 1st MM point (HK0-WP0-T0): width <= 0.20 % -> as planned (2.5 h total);
   > 0.20 % -> from the next point 4 h total; if the 2nd point is also > 0.20 % -> MM switches to Weg AB (weg_ab.py,
-  monthly sequence as start; cap = annual peak of the reference: 0.0754 MW with WP, 0.0103 MW without).
+  monthly sequence as start; cap = actual annual peak of the Weg-A run of the same design, see _wega_peak).
 Points computed before a switch are not repeated: they stay imprecise and are re-solved ONCE at the end with the then
 current method, if slot time is left.
 SB (lane B, slot B, CPUs 16-31): gate = C1 width <= 0.10 % and R(t) of its start ok; closed -> Stadtbach stops.
@@ -70,7 +70,9 @@ def point(net, hk, wp, t, site):
 def mm_points():
     return [point("MM", hk, wp, t, s) for hk in ("HK0", "HK2")
             for wp, t, s in ((0, 0, "none"), (1, 0, "none"), (1, MM_TES, "source"), (1, MM_TES, "hub"),
-                             (0, MM_TES, "hub"), (0, MM_TES, "source"))]
+                             (0, MM_TES, "hub"))]
+# WP0 with the TES at the source (MM and SB) is NOT solved (author 2026-11-12, second instruction): not chargeable
+# without an HP, operating benefit exactly 0 -> v12_eval.py sets the corner analytically to TAC(0,0) + TES annuity.
 
 
 def sb_points():
@@ -102,10 +104,20 @@ def _wait_file(f, key, poll=120):
 
 
 def _env(p):
-    e = dict(os.environ, PYTHONIOENCODING="utf-8")
-    if p["run_id"].endswith("-WP0-T14-source") or p["run_id"].endswith("-WP0-T146-source"):
-        e["CALION_ALLOW_SOURCE_WITHOUT_HP"] = "1"
-    return e
+    return dict(os.environ, PYTHONIOENCODING="utf-8")
+
+
+def _wega_peak(p):
+    """Actual annual peak of the Weg-A run of the SAME design (author 2026-11-12: MM Weg AB cap). Fallback, logged:
+    the same design (WP/TES/site) in the other HK stage; else None (caller logs and uses the C2/PIN0 reference)."""
+    import csv
+    other = "HK2" if p["hk"] == "HK0" else "HK0"
+    for rid, why in ((p["run_id"], "same design"), (p["run_id"].replace(p["hk"], other, 1), f"same design, {other}")):
+        f = OUT / "MM" / rid / "year" / rid / "economics.csv"
+        if f.exists():
+            row = next(csv.DictReader(open(f, encoding="utf-8")))
+            return float(row["peak_import_MW"]), f"{why}: {f.relative_to(ROOT)}"
+    return None, "no Weg-A run of this design"
 
 
 def _width_mm(work):
@@ -130,8 +142,11 @@ def run_mm(p, cpus, suffix=""):
     if not done:
         work.mkdir(parents=True, exist_ok=True)
         if STATE["mm_method"] == "wegab":
+            peak, src = _wega_peak(p)
+            cap = (float(f"{peak + 0.00005:.4f}") if peak is not None else MM_CAP[p["wp"] > 0])
+            log(f"MM {p['run_id']}: Weg AB cap {cap} MW ({src if peak is not None else src + ' -> reference value'})")
             cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design",
-                   p["design"], "--work", str(work.relative_to(ROOT)), "--cap", str(MM_CAP[p["wp"] > 0]),
+                   p["design"], "--work", str(work.relative_to(ROOT)), "--cap", str(cap),
                    "--cpus", cpus, "--threads", "16"]
         else:
             seed = OUT / "MM" / f"MM-{p['hk']}-WP0-T0-none" / "year" / f"MM-{p['hk']}-WP0-T0-none" / \
@@ -191,6 +206,26 @@ def run_sb(p, cpus):
     log(f"SB {p['run_id']} done: width {w} % start_R={STATE['sb_results'][p['run_id']]['start_R']}")
 
 
+C1_COMMIT = "74667bc"
+MODEL_PATHS = ["calion/models", "configs/paper_2", "scripts/paper_2/scenario_runner.py"]
+
+
+def freeze():
+    """Author 2026-11-12: when C1 passes and the SB points start, tag the code p2-v12-stufe1; C1 counts as point
+    SB-HK0-WP8-T146-source only if no model-build file changed between C1's commit and the tag (git diff --stat)."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
+    head = git("rev-parse", "--short", "HEAD").stdout.strip()
+    dirty = git("status", "--porcelain", "--", *MODEL_PATHS).stdout.strip()
+    t = git("tag", "p2-v12-stufe1", "HEAD")
+    stat = git("diff", "--stat", C1_COMMIT, "p2-v12-stufe1", "--", *MODEL_PATHS).stdout.strip()
+    STATE["freeze"] = {"tag": "p2-v12-stufe1", "head": head, "tag_rc": t.returncode, "tag_err": t.stderr.strip(),
+                       "uncommitted_model_changes": dirty, "diff_stat_c1_to_tag": stat or "(empty)",
+                       "c1_counts_as_point": not stat and not dirty}
+    (OUT / "freeze.json").write_text(json.dumps(STATE["freeze"], indent=1), encoding="utf-8")
+    log(f"FREEZE: tag p2-v12-stufe1 on {head} (rc {t.returncode}); git diff --stat {C1_COMMIT}..tag model paths: "
+        f"{stat or '(empty)'}; C1 counts as SB-HK0-WP8-T146-source: {STATE['freeze']['c1_counts_as_point']}")
+
+
 def c1_gate():
     w = ROOT / "output" / "v12" / "_wegab" / "c1"
     _wait_file(w / "weg_ab.json", "year_total")
@@ -208,6 +243,7 @@ def c1_gate():
 SBQ: "queue.Queue" = queue.Queue()
 SB_GATE = threading.Event()
 SB_DECIDED = threading.Event()
+C1_RERUN: list = []
 
 
 def _sb_worker(cpus, lane):
@@ -253,11 +289,18 @@ def lane_b():
     STATE["c1_gate"] = info
     if ok:
         log(f"lane B: C1 gate OPEN {info} -> SB Stufe 1 with Weg AB")
+        freeze()
         for p in sb_points():
             if p["run_id"] == "SB-HK0-WP8-T146-source":
-                log("SB SB-HK0-WP8-T146-source = C1 (same design, Weg AB, same config): taken from "
-                    "output/v12/_wegab/c1, not re-run")
+                if STATE["freeze"]["c1_counts_as_point"]:
+                    log("SB SB-HK0-WP8-T146-source = C1 (no model-build change C1 -> tag): taken from "
+                        "output/v12/_wegab/c1, not re-run")
+                    continue
+                log("SB SB-HK0-WP8-T146-source: model-build files changed C1 -> tag -> re-solved at the END")
+                C1_RERUN.append(p)
                 continue
+            SBQ.put(p)
+        for p in C1_RERUN:
             SBQ.put(p)
         SB_GATE.set()
     else:
