@@ -936,3 +936,24 @@ Gurobi meldet die Aufteilung nach dem Presolve nicht je Block (nur die Summe).
 - Reihenfolge: HK0 (WP0-T0, WP1-T0, WP1-T14-source, WP1-T14-hub, WP0-T14-hub), dann HK2 in derselben Folge.
 - HK0-Punkte starten aus C0. HK2-WP0-T0 läuft ohne Start und ist danach die Saat für HK2.
 - WP0 mit Speicher an der Quelle wird nicht gerechnet (strukturell 0, Entscheidung vom 09.11.).
+
+### Vorgaben 2026-11-12 23:00 (Autor), umgesetzt in der Warteschlange v3 (Commit 0bcf226)
+
+- **WP0 mit Speicher an der Quelle** (MM-HK0/HK2-WP0-T14-source, SB-HK0/HK2-WP0-T146-source) wird **nicht gerechnet**.
+  - **Auftrag an `v12_eval.py` (Teil E):** Die Ecke wird analytisch gesetzt: **TAC(WP 0, TES 0) + Speicherannuität**, mit dem Vermerk „nicht ladbar ohne WP, Betriebsnutzen exakt 0“.
+  - Die kurzzeitig eingebaute Ausnahme `CALION_ALLOW_SOURCE_WITHOUT_HP` im Runner ist zurückgenommen; der Runner steht wieder auf dem Stand von C1 (74667bc).
+  - Der laufende Schnelltest (`output/v12/_wp0src_test/`, MM-HK0, 1 Thread, 15 min) darf fertig werden. Sein Ergebnis kommt in den nächsten Report.
+- **Codefreeze:** Sobald C1 besteht und die SB-Punkte starten, setzt die Warteschlange das Tag **`p2-v12-stufe1`** auf HEAD. Danach nur noch Fixes, die die Bilanz R(t) oder die Zulässigkeit betreffen, jeweils mit Meldung.
+- **C1 als Punkt SB-HK0-WP8-T146-source:**
+  - Gilt nur, wenn zwischen dem C1-Commit (74667bc) und dem Tag keine Modellbau-Datei geändert ist (`calion/models/`, `configs/paper_2/`, `scripts/paper_2/scenario_runner.py`).
+  - Beim Öffnen des Tors schreibt die Warteschlange `git diff --stat 74667bc p2-v12-stufe1 -- <diese Pfade>` nach `output/v12/stufe1/freeze.json`.
+  - Bei nicht leerem diff wird der Punkt am Ende von Stufe 1 neu gerechnet.
+  - Stand 23:05: diff für diese Pfade **leer** (belegt).
+- **Kappung MM bei Weg AB (falls die Regel umstellt):** tatsächliche Jahresspitze (`peak_import_MW`) aus dem Weg-A-Lauf **desselben Designs**, auf 4 Stellen aufgerundet.
+  - Gibt es für das Design keinen Weg-A-Lauf (Punkte nach der Umstellung), wird geloggt und der Weg-A-Lauf desselben Designs der anderen HK-Stufe genommen.
+  - Fehlt auch der, gilt der Referenzwert (0,0754 MW mit WP aus C2, 0,0103 MW ohne WP aus PIN0).
+- **SB-Reihenfolge:** zuerst die vier HK0-Ecken am Standort hub/j_hkw (WP0-T0, WP8-T0, WP8-T146-hub, WP0-T146-hub), dann der Rest. Der hub ist gewählt, weil an der Quelle die Ecke WP0 mit Speicher entfällt.
+- **Notiz (nichts geändert):** In MM stammen 92 % der Binärvariablen (490.560 von 534.360) aus der Linearisierung der Druckverluste (`*_pp_seg`), in SB 93 %. Das ist der erste Kandidat, falls später auf ein vereinfachtes Modell umgeplant werden muss.
+- **Fehler, der den Start im Parametertest abgelehnt hat (eine Zeile):** Die Stufe-1-Lösung verletzt 66 Pumpenleistungsdefinitionen um ≈ 2·10⁻⁶ > FeasibilityTol 1·10⁻⁶ (Rundungsrauschen eines Solves am Zeitlimit), und Gurobi verwirft den ganzen Start.
+  - Für Weg AB in SB: **C1 nicht betroffen** (0 Verletzungen, Start unverändert geladen).
+  - Für weitere SB-Punkte möglich. Abgefangen durch einmaliges Nachrechnen mit Start nur aus Binärvariablen; der abgelehnte Lauf wird beiseitegelegt.
