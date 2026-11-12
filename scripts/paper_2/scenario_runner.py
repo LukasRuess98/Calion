@@ -1062,6 +1062,16 @@ def run_single_scenario(
                        "hot_charging": bool(scen.get("hot_charging")),
                        "discharge_mask_blocked_h": None if _dm is None else int(sum(1 for x in _dm if not x)),
                        "preheat_alpha_pos_h": None if _al is None else int(sum(1 for a in _al if a > 1e-9))}
+        # v12 (2026-11-12): plant supply-temperature histogram, 1-K bins 88..100 degC, for the HX-approach check
+        if T_VL_ts is not None:
+            _tv = np.asarray(T_VL_ts, dtype=float)
+            _pc["T_VL"] = {"n_h": int(len(_tv)), "mean_C": float(_tv.mean()), "min_C": round(float(_tv.min()), 3), "max_C": round(float(_tv.max()), 3),
+                           "h_le_92": int((_tv <= 92.0).sum()), "h_le_95": int((_tv <= 95.0).sum()),
+                           "h_lt_88": int((_tv < 88.0).sum()), "h_ge_100": int((_tv >= 100.0).sum()),
+                           "hist_88_100": {f"{b}-{b + 1}": int(((_tv >= b) & (_tv < b + 1)).sum())
+                                           for b in range(88, 100)}}
+        _pc["_refs"] = {"T_RL_ref_C": locals().get("_t_rl_ref"),
+                        "T_VL_mean_C": None if T_VL_ts is None else float(np.mean(T_VL_ts))}
         logger.info("[%s] PRECOMPUTE-ONLY: %s", scen_id, json.dumps(_pc))
         return {"id": scen_id, "status": "precompute_only", "tes": _pc}
 

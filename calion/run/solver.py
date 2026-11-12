@@ -397,6 +397,42 @@ def _apply_warmstart_dump(model, dump_path, fix_binaries: bool = False) -> bool:
     logger.info("[SEED-DUMP] complete MIP start: set %d var values (%d skipped) from %s "
                 "-- coverage %.1f%% of %d total var entries in the current model",
                 n, miss, p.name, _coverage * 100.0, _n_total_vardata)
+    # v12 Weg AB (2026-11-12): CALION_SEED_CHECK=<json path> evaluates the seeded point BEFORE the solve: objective
+    # value (Pyomo, all set vars) and every violated active constraint (count per component, top 15 logged, all
+    # written to the json). Unlike CALION_FEAS_ONLY it does not abort -- the solve continues with the start, so the
+    # Gurobi "Loaded user MIP start with objective" line can be compared to the evaluated value of the same point.
+    _chk = _os_fx.environ.get("CALION_SEED_CHECK")
+    if _chk:
+        import collections as _col_sc
+        _objs = list(model.component_data_objects(pyo.Objective, active=True))
+        _obj_val = pyo.value(_objs[0], exception=False) if _objs else None
+        logger.info("[SEED-CHECK] objective at seeded point: %s",
+                    f"{_obj_val:.4f} EUR" if _obj_val is not None else "UNCOMPUTABLE (unset var in objective)")
+        _viol, _n_unset_con = [], 0
+        for _con in model.component_data_objects(pyo.Constraint, active=True):
+            _b = pyo.value(_con.body, exception=False)
+            if _b is None:
+                _n_unset_con += 1
+                continue
+            _lo = pyo.value(_con.lower, exception=False) if _con.has_lb() else None
+            _hi = pyo.value(_con.upper, exception=False) if _con.has_ub() else None
+            _d = (_lo - _b) if (_lo is not None and _b < _lo) else ((_b - _hi) if (_hi is not None and _b > _hi) else 0.0)
+            if _d > 1e-6:
+                _viol.append((_d, _con.parent_component().name, str(_con.index())))
+        _viol.sort(reverse=True)
+        _per = _col_sc.Counter(nm for _, nm, _ in _viol)
+        logger.info("[SEED-CHECK] %d violated constraints (> 1e-6), %d not evaluable (unset vars); per component: %s",
+                    len(_viol), _n_unset_con, dict(_per.most_common(20)))
+        for _dv, _nm, _ixs in _viol[:15]:
+            logger.info("[SEED-CHECK]   viol=%.6g  %s[%s]", _dv, _nm, _ixs)
+        try:
+            Path(_chk).parent.mkdir(parents=True, exist_ok=True)
+            Path(_chk).write_text(json.dumps({"objective_EUR": _obj_val, "n_violations": len(_viol),
+                                              "n_unevaluable": _n_unset_con, "per_component": dict(_per),
+                                              "violations": [{"viol": a, "con": b, "idx": c} for a, b, c in _viol[:5000]],
+                                              "n_set": n, "n_total": _n_total_vardata}, indent=1), encoding="utf-8")
+        except OSError as _e:
+            logger.warning("[SEED-CHECK] could not write %s: %s", _chk, _e)
     if _coverage < 0.99:
         logger.warning(
             "[SEED-DUMP] PARTIAL start: only %.1f%% of this model's variable entries were "

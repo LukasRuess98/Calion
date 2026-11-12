@@ -1,0 +1,322 @@
+"""v12 D0 Weg AB (2026-11-12, author): annual operating problem of ONE fixed design.
+
+Upper bound A = monthly sequence (Weg B form): one peak cap, 7 days look-ahead, sequential SOC hand-off, cyclic year
+(end of December = start of January). The month parts are stitched into ONE annual solution, which goes as a
+COMPLETE MIP start into the full-year model. Lower bound B = the Gurobi bound of that full-year model. Both parts
+run from this one script, i.e. the same commit and the same config.
+
+  month k window = [month start, month end + look-ahead] (December: no look-ahead, it closes the year)
+  January:   SOC mode cyclic over its window (E0 free, E[end] = E0)  ->  E_ref := its E0
+  month k>1: SOC hand-off, E0 = E of the last hour of month k-1 (from block k-1), E[window end] = E_ref
+  -> the stitched year starts and ends at E_ref (December's window end is the year end).
+  Peak: every block P_buy <= cap with the demand charge off; the stitched P_buy_peak = the real annual max.
+
+The stitched start is evaluated in the full-year model before the solve (CALION_SEED_CHECK: objective at the point
+and every violated constraint), so a start Gurobi repairs or rejects names the violated constraint family.
+
+usage:
+  python scripts/paper_2/v12/weg_ab.py --scenario SB-S3-HK0 --design output/v12/_designs/SB-HK0-WP8-T146-source.yaml
+         --work output/v12/_wegab/c1 --cap 0.25 --threads 16 --cpus 16-31 [--year-timelimit 14400] [--stage ab]
+Writes <work>/weg_ab.json (refs, blocks, stitched start, start acceptance, width over time, timing, R(t) of the start).
+"""
+from __future__ import annotations
+
+import argparse
+import calendar
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from scripts.paper_2.v12.decompose import YEAR, run_block  # noqa: E402
+
+FMT = "%Y-%m-%d %H:%M"
+
+
+def windows(lookahead_days: int):
+    """(month, start, end, n_month_hours, year_offset) -- hourly model index t = 1.. inside each block."""
+    off = 0
+    for m in range(1, 13):
+        last = calendar.monthrange(YEAR, m)[1]
+        start = datetime(YEAR, m, 1, 0)
+        mend = datetime(YEAR, m, last, 23)
+        end = mend if m == 12 else min(mend + timedelta(days=lookahead_days), datetime(YEAR, 12, 31, 23))
+        n = last * 24
+        yield m, start.strftime(FMT), end.strftime(FMT), n, off
+        off += n
+
+
+def _cpus(spec):
+    a, b = spec.split("-")
+    return list(range(int(a), int(b) + 1))
+
+
+def year_refs(args, work):
+    """Full-year T_RL,ref and mean T_VL at full float precision (precompute only, no build)."""
+    f = work / "refs.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_PRECOMPUTE_ONLY="1", CALION_FIXED_DESIGN=args.design,
+               CALION_OUT_BASE=str(work / "_precompute"), CALION_HP_DEFAULT_CHANNEL="off")
+    for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C"):
+        env.pop(k, None)
+    out = subprocess.run([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", args.scenario, "-g", "1"],
+                         cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    line = next(l for l in (out.stdout + out.stderr).splitlines() if "PRECOMPUTE-ONLY:" in l)
+    pc = json.loads(line.split("PRECOMPUTE-ONLY: ", 1)[1])
+    refs = {"T_RL_ref_C": pc["_refs"]["T_RL_ref_C"], "T_VL_mean_C": pc["_refs"]["T_VL_mean_C"]}
+    f.write_text(json.dumps(refs, indent=1), encoding="utf-8")
+    return refs
+
+
+def load_dump(run_dir):
+    return json.loads((Path(run_dir) / "full_solution_dump.json").read_text(encoding="utf-8"))["vars"]
+
+
+def _t_of(key: str):
+    """leading time index of a dump key ('17' or '(17, 2)'), None for a scalar ('None')."""
+    if key == "None":
+        return None, None
+    if key.startswith("("):
+        head, rest = key[1:].split(",", 1)
+        return int(head), "," + rest
+    return int(key), None
+
+
+def _key(t, rest):
+    return f"({t}{rest}" if rest is not None else str(t)
+
+
+def month_sequence(args, work, refs, design, cpu_group):
+    base = work / "months"
+    bargs = SimpleNamespace(scenario=args.scenario, gap=args.block_gap, timelimit=args.block_timelimit,
+                            threads=args.threads, ref_trl=refs["T_RL_ref_C"], ref_tvl=refs["T_VL_mean_C"])
+    tes = None
+    rows, e_ref, e_prev, t0 = [], None, None, time.time()
+    for m, start, end, n, off in windows(args.lookahead_days):
+        d = dict(design, run_id=f"AB-{args.cap:.4f}-m{m:02d}")
+        dp = base / "_designs" / f"{d['run_id']}.yaml"
+        dp.parent.mkdir(parents=True, exist_ok=True)
+        dp.write_text(yaml.safe_dump(d), encoding="utf-8")
+        soc = {}
+        if m > 1:
+            soc = {"CALION_SOC_MODE": "handoff", "CALION_SOC_START_MWH": repr(e_prev),
+                   "CALION_SOC_START_VALUE": "0", "CALION_SOC_END_VALUE": "0", "CALION_SOC_END_MWH": repr(e_ref)}
+        job = dict(cap=args.cap, month=m, start=start, end=end, out=str(base / f"m{m:02d}"), run_id=d["run_id"],
+                   design=str(dp), soc=soc)
+        tb = time.time()
+        r = run_block(job, bargs, [cpu_group])
+        r["wall_s"] = round(time.time() - tb, 1)
+        rows.append(dict(r, n_month_h=n, year_offset=off))
+        print(f"month {m:2d} [{start} .. {end}] status={r['status']} obj={r['obj']} gap={r['gap']} "
+              f"wall={r['wall_s']} s", flush=True)
+        if r["obj"] is None:
+            raise SystemExit(f"month {m}: block without a solution ({r['status']}) -- see {job['out']}/block.out")
+        v = load_dump(Path(job["out"]) / d["run_id"])
+        e0k = next(k for k in v if k.endswith("_E0") and k.startswith("tes"))
+        tes = e0k[:-3]
+        if m == 1:
+            e_ref = float(v[e0k]["None"])
+        e_prev = float(v[f"{tes}_E"][str(n)])
+    return rows, e_ref, tes, round(time.time() - t0, 1)
+
+
+def stitch(rows, e_ref, tes, work):
+    """month parts -> one annual dump in the full-year model's index (t = year_offset + t_block)."""
+    out: dict[str, dict] = {}
+    scal: dict[str, list] = {}
+    names = None
+    for r in rows:
+        v = load_dump(Path(r["out"]) / r["run_id"])
+        if names is None:
+            names = set(v)
+        elif set(v) != names:
+            raise SystemExit(f"month {r['month']}: var set differs from January: {sorted(set(v) ^ names)[:10]}")
+        n, off = r["n_month_h"], r["year_offset"]
+        for nm, d in v.items():
+            if not isinstance(d, dict):
+                continue
+            if list(d) == ["None"]:
+                scal.setdefault(nm, []).append(d["None"])
+                continue
+            tgt = out.setdefault(nm, {})
+            for k, x in d.items():
+                t, rest = _t_of(k)
+                if t is not None and 1 <= t <= n:
+                    tgt[_key(off + t, rest)] = x
+    scal_diff = {}
+    for nm, xs in scal.items():
+        xs_f = [float(x or 0.0) for x in xs]
+        if nm == f"{tes}_E0":
+            out[nm] = {"None": e_ref}
+        elif nm == "P_buy_peak":
+            continue
+        else:
+            out[nm] = {"None": xs[0]}
+            if max(xs_f) - min(xs_f) > 1e-6:
+                scal_diff[nm] = xs_f
+    peak = max(float(x or 0.0) for x in out["P_buy"].values())
+    out["P_buy_peak"] = {"None": peak}
+    T = max(len(d) for d in out.values() if len(d) > 1 and next(iter(d)).isdigit())
+    p = work / "stitched" / "full_solution_dump.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"T": T, "vars": out}), encoding="utf-8")
+    e_end = float(out[f"{tes}_E"][str(T)])
+    return p, {"annual_peak_MW": peak, "T": T, "E_ref_MWh": e_ref, "E_end_MWh": e_end,
+               "scalar_vars_differing_between_months": scal_diff, "n_var_components": len(out)}
+
+
+GUR = re.compile(r"^\[(?P<ts>[\d\- :]+)\] gurobipy - INFO - (?P<msg>.*)$")
+NODE = re.compile(r"(?P<inc>[-\d.e+]+|-)\s+(?P<bd>[\d.e+\-]+)\s+(?P<gap>[\d.]+%|-)\s+\S+\s+(?P<t>\d+)s\s*$")
+
+
+def parse_year_log(log_path):
+    txt = Path(log_path).read_text(encoding="utf-8", errors="replace").splitlines()
+    res = {"start_msgs": [], "trajectory": [], "events": {}}
+    first_ts = None
+    for l in txt:
+        mt = re.match(r"^\[?(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", l)
+        if mt and first_ts is None:
+            first_ts = mt.group(1)
+        g = GUR.match(l)
+        if not g:
+            if "[SEED-CHECK]" in l or "[SEED-DUMP]" in l:
+                res["start_msgs"].append(l[-400:])
+            continue
+        msg, ts = g.group("msg"), g.group("ts")
+        if "MIP start" in msg:
+            res["start_msgs"].append(msg)
+        for key, pat in (("optimize", "Optimize a model"), ("presolve_done", "Presolve time"),
+                         ("root_done", "Root relaxation:"), ("end", "Best objective")):
+            if pat in msg and key not in res["events"]:
+                res["events"][key] = {"ts": ts, "msg": msg.strip()}
+        nm = NODE.search(msg)
+        if nm and ("%" in msg):
+            inc = nm.group("inc")
+            res["trajectory"].append({"ts": ts, "t_s": int(nm.group("t")), "incumbent": None if inc == "-" else float(inc),
+                                      "bound": float(nm.group("bd")), "gap": nm.group("gap")})
+    res["log_first_ts"] = first_ts
+    return res
+
+
+def year_solve(args, work, stitched, cpu_group):
+    out_base = work / "year"
+    log = work / "year.out"
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_MIPGAP=str(args.year_gap),
+               CALION_TIMELIMIT=str(args.year_timelimit), CALION_MIPFOCUS="3", CALION_NO_SOLFILES="1",
+               CALION_OUT_BASE=str(out_base), CALION_FIXED_DESIGN=args.design, CALION_WARMSTART_DUMP=str(stitched),
+               CALION_SEED_CHECK=str(work / "seed_check.json"), CALION_HP_DEFAULT_CHANNEL="off",
+               CALION_NODEFILE_DIR=str(ROOT / "output" / "v12" / "_nodefiles"), CALION_NODEFILE_START="4")
+    for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C",
+              "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE", "CALION_SEED_SKIP",
+              "CALION_WARMSTART_FIXBIN", "CALION_RUN_TAG", "CALION_SEED_FILL_ZERO"):
+        env.pop(k, None)
+    t0 = time.time()
+    with open(log, "w", encoding="utf-8") as fh:
+        p = subprocess.Popen([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", args.scenario,
+                              "-g", str(args.threads)], cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT)
+        import psutil
+        psutil.Process(p.pid).cpu_affinity(cpu_group)
+        rc = p.wait()
+    return log, rc, round(time.time() - t0, 1)
+
+
+def start_balance(stitched, year_run_dir):
+    from calion.run.balance_check import compute_R, load_spec
+    spec = load_spec(year_run_dir)
+    if spec is None:
+        return {"status": "no balance_terms.json in the year run"}
+    v = json.loads(Path(stitched).read_text(encoding="utf-8"))["vars"]
+    T = len(spec["demand_series_MW"])
+
+    def series(name):
+        d = v.get(name)
+        if not isinstance(d, dict):
+            return None
+        a = np.zeros(T)
+        for k, x in d.items():
+            if k.isdigit() and 1 <= int(k) <= T:
+                a[int(k) - 1] = float(x or 0.0)
+        return a
+    o = compute_R(spec, series, T)
+    o.pop("R_MW", None)
+    return o
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", required=True)
+    ap.add_argument("--design", required=True)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--cap", type=float, required=True, help="peak cap of the monthly sequence [MW]")
+    ap.add_argument("--lookahead-days", type=int, default=7)
+    ap.add_argument("--threads", type=int, default=16)
+    ap.add_argument("--cpus", required=True, help="CPU range a-b of the slot")
+    ap.add_argument("--block-gap", type=float, default=1e-4)
+    ap.add_argument("--block-timelimit", type=int, default=3600)
+    ap.add_argument("--year-gap", type=float, default=5e-4)
+    ap.add_argument("--year-timelimit", type=int, default=14400)
+    ap.add_argument("--stage", default="ab", choices=("a", "ab"))
+    args = ap.parse_args()
+
+    work = Path(args.work)
+    work.mkdir(parents=True, exist_ok=True)
+    cpu_group = _cpus(args.cpus)
+    design = yaml.safe_load(Path(args.design).read_text(encoding="utf-8"))
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    res = {"scenario": args.scenario, "design": design, "cap_MW": args.cap, "lookahead_days": args.lookahead_days,
+           "commit": commit, "started": datetime.now().strftime("%F %T")}
+    t0 = time.time()
+    res["refs"] = year_refs(args, work)
+    res["timing_s"] = {"refs": round(time.time() - t0, 1)}
+    print("refs", res["refs"], flush=True)
+    rows, e_ref, tes, t_months = month_sequence(args, work, res["refs"], design, cpu_group)
+    res["timing_s"]["month_sequence"] = t_months
+    res["blocks"] = [{k: r.get(k) for k in ("month", "start", "end", "status", "obj", "gap", "solve_s", "wall_s",
+                                             "n_month_h", "year_offset")} for r in rows]
+    stitched, info = stitch(rows, e_ref, tes, work)
+    res["stitched"] = dict(info, path=str(stitched))
+    (work / "weg_ab.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print("stitched", json.dumps(info), flush=True)
+    if args.stage == "a":
+        return
+    log, rc, t_year = year_solve(args, work, stitched, cpu_group)
+    res["timing_s"]["year_total"] = t_year
+    res["year_rc"] = rc
+    res["year_log"] = parse_year_log(log)
+    chk = work / "seed_check.json"
+    if chk.exists():
+        c = json.loads(chk.read_text(encoding="utf-8"))
+        res["seed_check"] = {k: c[k] for k in ("objective_EUR", "n_violations", "n_unevaluable", "per_component",
+                                               "n_set", "n_total")}
+        res["seed_check"]["top_violations"] = c["violations"][:15]
+    m = next((re.search(r"objective ([\d.e+\-]+)", s) for s in res["year_log"]["start_msgs"]
+              if "Loaded user MIP start" in s), None)
+    if m:
+        res["start_loaded_obj_EUR"] = float(m.group(1))
+        if res.get("seed_check", {}).get("objective_EUR") is not None:
+            res["start_obj_minus_eval_EUR"] = res["start_loaded_obj_EUR"] - res["seed_check"]["objective_EUR"]
+    run_id = design.get("run_id")
+    ydir = work / "year" / run_id
+    if (ydir / "meta.json").exists():
+        meta = json.loads((ydir / "meta.json").read_text(encoding="utf-8"))
+        res["year_meta"] = {k: meta.get(k) for k in ("obj_eur", "mip_gap", "status", "solve_s", "best_bound")}
+    res["start_balance"] = start_balance(stitched, ydir)
+    res["finished"] = datetime.now().strftime("%F %T")
+    (work / "weg_ab.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print(json.dumps({k: res.get(k) for k in ("start_loaded_obj_EUR", "start_obj_minus_eval_EUR", "year_meta",
+                                               "timing_s")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
