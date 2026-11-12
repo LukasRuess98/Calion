@@ -613,3 +613,66 @@ Lauf: SB-HK0-WP8-T146 (C1-Design), **neuer Code** (Grädigkeit 3 K, ΔT 27,47 K)
 Ergebnis: UB 24.595.021 €, LB 23.541.923 €, **Gap 4,28 %**. In 30 min keine bessere Lösung als der Start; die Zeit ging fast vollständig in die Wurzel (Barrier + Schnitte). (belegt)
 
 Bewertung: Der zweistufige Start ersetzt die 2,9 h bis zur ersten Lösung von Weg A, schließt den Gap in 30 min aber nicht. Ob er bei 12 h unter 0,10 % kommt, ist offen. Der Abstand Start–Wurzelschranke (1,05 M€) liegt deutlich über der Zielbreite von ~23 k€, d. h. die PIN0-Fahrweise ist für das C1-Design nicht nahe optimal. (berechnet / vermutet)
+
+## Stand 2026-11-12 — D0 neu (Weg AB), Prüfung der Grädigkeit
+
+### D0 neu: Weg AB (Vorgabe Autor 2026-11-12)
+
+Obere Schranke = Monatsfolge (eine Spitzenkappung, 7 Tage Vorausschau, zyklischer Füllstand: Ende Dezember = Start Januar), zusammengesetzt als vollständige Startlösung des Ganzjahresmodells; untere Schranke = Gurobi-Schranke des Ganzjahresmodells. Beides läuft in einem Skript (`scripts/paper_2/v12/weg_ab.py`), also mit demselben Commit und derselben Config. Zielbreite 0,05 %, zulässig bis 0,10 %.
+
+Die unteren Schranken von Weg B (alle Kappungsstufen, Wasserwerte) und der Vergleich C3 entfallen. Begründung (berechnet, Zahlen aus `output/v12/_b9/c1v2`): Das Spitzenintervall [3 MW, ∞) hat LB = r·3 + Σ LB_k(ohne Kappung) = 381.720 + 23.040.630 = 23.422.350 €. Jede Kappungsstufe unter 3 MW liefert eine untere Schranke ≥ min über alle Intervalle; die kleinste Intervall-LB ist 23.418.637 €. Gegen die beste obere Schranke von Weg B (0,25 MW: 23.441.675 €) bleiben ≥ 19.325 €, gegen die UB bei 0,4 MW (23.450.729 €) ≥ 28.379 €. Weg B kann die Breite also nicht unter ≈ 20–28 k€ (≈ 0,08–0,12 %) drücken, egal wie fein das Kappungsraster ist. Die Schranke des Ganzjahresmodells umgeht diese Lücke, weil sie die Kopplung über die Jahresspitze exakt enthält.
+
+Umsetzung (Commit 4ff164c):
+- Fenster Monat k = [Monatsbeginn, Monatsende + 7 d]; Dezember ohne Vorausschau (schließt das Jahr).
+- Januar: Füllstand zyklisch über sein Fenster (E0 frei, E[Ende] = E0) → E_ref := E0. Monat k > 1: E0 = E der letzten Stunde von Monat k−1 (aus Block k−1), E[Fensterende] = E_ref. Damit beginnt und endet das zusammengesetzte Jahr bei E_ref.
+- Jeder Block: P_buy ≤ Kappung, Leistungspreis im Block aus; zusammengesetzt wird `P_buy_peak` = tatsächliche Jahresspitze.
+- Bezugstemperaturen der Blöcke (T_RL,ref, mittlerer Vorlauf für die Knoten-Offsets) aus einem Ganzjahres-Precompute in voller Gleitkommagenauigkeit (vorher 6 Nachkommastellen).
+- Neu `CALION_SEED_CHECK`: Das Ganzjahresmodell wertet vor dem Solve die Zielfunktion am eingesetzten Punkt aus und listet jede verletzte Bedingung (je Komponente gezählt). So ist die Abweichung „Gurobi-Startwert minus Bewertung“ direkt ablesbar, und bei Ablehnung ist die verletzte Bedingung benannt.
+- Vorab geprüft (belegt, Build-Logs C1/C2): alle Rohre τ = 0 (keine Transportverzögerung wirksam), keine Rampen, keine Mindestlauf-/Stillstandszeiten; die einzige zeitliche Kopplung über die Monatsgrenze ist der Speicherfüllstand. Zusammensetzen an den alten Monatsblöcken (0,25 MW) getestet: 629 Variablenkomponenten, alle Längen 8760 bzw. 35040, Variablenmenge identisch mit dem Ganzjahresdump.
+
+Tests gestartet 2026-11-12 08:37, Commit 4ff164c:
+- C1 (SB, Slot B, CPUs 16–31, 16 Threads): Kappung 0,25 MW (beste der alten oberen Schranken 0,15/0,2/0,25 MW). Log `output/v12/_launch/wegab_c1_slotB.log`, Ergebnis `output/v12/_wegab/c1/weg_ab.json`.
+- C2 (MM, Slot A, CPUs 0–15, 16 Threads): für MM gibt es keine alten oberen Schranken mit Kappung. Gewählt 0,0754 MW = Jahresspitze der C2-Weg-A-Lösung (0,07535 MW, 0,188 % über ihrer Schranke), aufgerundet. Log `output/v12/_launch/wegab_c2_slotA.log`.
+
+### Prüfung der Grädigkeit (nur gelesen, kein Doppelabzug)
+
+Vorlauf-Histogramm (Anlagenvorlauf T_VL(t), 8760 h, aus `CALION_PRECOMPUTE_ONLY`, `output/v12/_tvl_hist/*.out`), belegt:
+
+| Bin [°C] | SB-HK0 | SB-HK2 | MM-HK0 | MM-HK2 |
+|---|---|---|---|---|
+| < 88 | 1 | 8.598 | 7.239 | 8.760 |
+| 88–89 | 1 | 42 | 267 | 0 |
+| 89–90 | 10 | 27 | 318 | 0 |
+| 90–91 | 24 | 42 | 309 | 0 |
+| 91–92 | 276 | 9 | 213 | 0 |
+| 92–93 | 894 | 6 | 210 | 0 |
+| 93–94 | 1.031 | 9 | 69 | 0 |
+| 94–95 | 1.315 | 9 | 51 | 0 |
+| 95–96 | 849 | 15 | 36 | 0 |
+| 96–97 | 249 | 3 | 12 | 0 |
+| 97–98 | 192 | 0 | 12 | 0 |
+| 98–99 | 169 | 0 | 18 | 0 |
+| 99–100 | 224 | 0 | 6 | 0 |
+| ≥ 100 | 3.525 | 0 | 0 | 0 |
+| Min / Max | 87,4 / 124,4 | 60,0 / 96,4 | 78,6 / 99,4 | 66,0 / 85,9 |
+| **Stunden ≤ 92 °C** | **413** | 8.718 | 8.346 | 8.760 |
+| **Stunden ≤ 95 °C** | **3.784** | 8.742 | 8.676 | 8.760 |
+| Stunden mit α > 0 (δ = 3 K) | 8.347 | 42 | 414 | 0 |
+| mittleres α, wo > 0 | 0,255 | 0,052 | 0,062 | — |
+
+Die Stundenzahl mit α > 0 ist genau 8760 − (Stunden ≤ 92 °C) in allen vier Fällen (belegt). Die Kante (T_VL ≤ 92 °C) ist also dieselbe, die das Histogramm zeigt, kein zweiter Abzug.
+
+δ im Code, Datei und Zeile (belegt, `scripts/paper_2/scenario_runner.py`, Stand 4ff164c):
+- Z. 882: `_hx_dk = tes_hx_approach_k` (3,0 aus `storage_geometry.yaml`), einmal gelesen.
+- Z. 885: ΔT_TES = t_store_max − T_RL,ref − 2·δ (nach Vorgabe; Laden und Entladen je eine Übertragerstufe).
+- Z. 904: `_t_deliv = t_store_max − δ` — die einzige Stelle, an der δ von der Liefertemperatur abgezogen wird.
+- Z. 906 (Sperrmaske): `1 if T_VL ≤ _t_deliv` — nutzt `_t_deliv`, kein weiterer Abzug.
+- Z. 934 (Vorheizanteil): `α = max(0, (T_VL − _t_deliv)/(_t_deliv − T_RL))` — nutzt `_t_deliv`, kein weiterer Abzug.
+- Z. 1035–1036 (Heißladen S3): ΔT = T_charge − T_RL,ref − 2·δ mit T_charge = min(T_VL,max, 95 °C) (Z. 1001/1007); δ geht nur hier ein, nicht in Maske und α.
+- Verbraucher: `calion/models/component_assembler.py:702-704` nimmt α unverändert (`Σ topping[t] ≥ α[t]·Qd[t]`), `calion/models/blocks/geometric_storage.py:643` nimmt die Maske unverändert. In `calion/` kommt `tes_hx_approach_k` nicht vor (grep, belegt).
+
+Gilt für alle vier Fälle gleich (eine Codestelle, je Netz nur t_store_max = 95 °C und T_VL/T_RL verschieden). Kein Doppelabzug, keine Korrektur.
+
+**Korrektur meiner Meldung vom 11.11.:** „In SB-HK0 direktes Entladen in 95 % der Stunden gesperrt“ stimmt so nicht. Standard ist `discharge_mode = preheat` (Z. 928); die binäre Maske wird dann nicht angewandt. In 8.347 h darf der Speicher entladen, muss aber im Mittel 25,5 % der entladenen Wärme durch Nachheizung am selben Knoten ergänzen lassen (ohne δ: 4.976 h, Nachheizanteil kleiner). Das senkt den Speicherwert in SB-HK0 (vermutet), sperrt ihn aber nicht.
+
+Nebenbefund (vermutet, nicht geändert): Beim Heißladen rechnet die WP ihren COP mit 95 °C Senkentemperatur. Liegt der Speicher hinter einem Übertrager mit δ = 3 K, müsste die WP auf 98 °C liefern, damit oben 95 °C ankommen. Der COP ist dadurch leicht zu günstig. Nicht Teil der Prüfung, nur zur Entscheidung.
