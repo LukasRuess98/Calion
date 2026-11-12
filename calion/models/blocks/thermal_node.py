@@ -361,7 +361,7 @@ class ThermalNodeBlock(BaseComponent):
                     (pyo.value(Q_demand[t]) for t in time_set),
                     default=10.0
                 )
-                _mdot_ub = _q_peak / (_cp_mw * _dT_min) * 1.5
+                _mdot_ub = _v12_mdot_ub(prefix, _q_peak / (_cp_mw * _dT_min) * 1.5)
 
                 # Aggregate m_dot_demand = sum of per-consumer flows
                 setattr(model, f'{prefix}_m_dot_demand',
@@ -429,7 +429,7 @@ class ThermalNodeBlock(BaseComponent):
                     (pyo.value(Q_demand[t]) for t in time_set),
                     default=10.0
                 )
-                _mdot_ub = _q_peak / (_cp_mw * _dT_min) * 1.5  # 50% safety margin
+                _mdot_ub = _v12_mdot_ub(prefix, _q_peak / (_cp_mw * _dT_min) * 1.5)  # 50% safety margin
 
                 setattr(model, f'{prefix}_m_dot_demand',
                         pyo.Var(time_set, domain=pyo.NonNegativeReals, bounds=(0, _mdot_ub)))
@@ -1603,3 +1603,33 @@ class ThermalNodeBlock(BaseComponent):
 
         return result
 
+
+def _v12_mdot_ub(prefix: str, value: float) -> float:
+    """Consumer-node flow ceiling, optionally taken from the full-year model (v12 Weg AB, 2026-11-12, author).
+
+    The ceiling is 1.5 x the peak demand of the MODEL HORIZON. It bounds m_dot_demand AND places the breakpoints of
+    the service-lateral PWL (lateral_w / lateral_dp_extra / P_pump_lateral). A month block therefore has other
+    breakpoints than the full year, and its lateral weights are not a valid point of the full-year model (C2
+    2026-11-12: 230,605 violated lateral constraints in the stitched start). CALION_MDOT_UB_EXPORT=<json> records
+    the ceiling per node prefix (full-year build); CALION_MDOT_UB_REF=<json> makes a block use those values.
+    Without either variable nothing changes."""
+    import json as _json_mu
+    import os as _os_mu
+    from pathlib import Path as _Path_mu
+    _ref = _os_mu.environ.get("CALION_MDOT_UB_REF")
+    if _ref:
+        _d = _json_mu.loads(_Path_mu(_ref).read_text(encoding="utf-8"))
+        if prefix in _d:
+            logger.info("[v12 AB] %s: m_dot_demand ceiling %.6f -> %.6f kg/s (full-year, CALION_MDOT_UB_REF)",
+                        prefix, value, float(_d[prefix]))
+            value = float(_d[prefix])
+        else:
+            raise KeyError(f"CALION_MDOT_UB_REF {_ref}: no ceiling for node {prefix}")
+    _exp = _os_mu.environ.get("CALION_MDOT_UB_EXPORT")
+    if _exp:
+        _p = _Path_mu(_exp)
+        _d = _json_mu.loads(_p.read_text(encoding="utf-8")) if _p.exists() else {}
+        _d[prefix] = value
+        _p.parent.mkdir(parents=True, exist_ok=True)
+        _p.write_text(_json_mu.dumps(_d, indent=1), encoding="utf-8")
+    return value

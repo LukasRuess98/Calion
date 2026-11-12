@@ -735,6 +735,11 @@ def _solve_scenario(
         "pyomo_available": HAVE_PYOMO,
         "model_built": model is not None,
     }
+    # v12 Weg AB (2026-11-12): CALION_BUILD_ONLY stops after the build (used with CALION_MDOT_UB_EXPORT to record the
+    # full-year flow ceilings for the month blocks); nothing is solved or written.
+    import os as _os_bo
+    if _os_bo.environ.get("CALION_BUILD_ONLY"):
+        raise RuntimeError("[BUILD-ONLY] stop after model build (CALION_BUILD_ONLY), no solve")
 
     # v12 B5 (2026-11-06): census of the binaries that remain FREE after build (fixed design runs fix
     # investment/size/build binaries; what is left are the operating binaries). Per Var component.

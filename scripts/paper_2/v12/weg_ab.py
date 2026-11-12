@@ -79,6 +79,30 @@ def year_refs(args, work):
     return refs
 
 
+def year_mdot_ub(args, work):
+    """Full-year consumer-node flow ceilings (thermal_node._v12_mdot_ub): a year build with CALION_MDOT_UB_EXPORT,
+    stopped after the build. The month blocks get them via CALION_MDOT_UB_REF, so their service-lateral PWL has the
+    full-year breakpoints (otherwise their lateral weights are no valid full-year point, C2 2026-11-12)."""
+    f = work / "mdot_ub_year.json"
+    if f.exists():
+        return f
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_BUILD_ONLY="1", CALION_MDOT_UB_EXPORT=str(f),
+               CALION_FIXED_DESIGN=args.design, CALION_OUT_BASE=str(work / "_buildonly"), CALION_NO_SOLFILES="1",
+               CALION_HP_DEFAULT_CHANNEL="off")
+    for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C",
+              "CALION_MDOT_UB_REF", "CALION_WARMSTART_DUMP"):
+        env.pop(k, None)
+    with open(work / "buildonly.out", "w", encoding="utf-8") as fh:
+        p = subprocess.Popen([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", args.scenario, "-g", "1"],
+                             cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT)
+        import psutil
+        psutil.Process(p.pid).cpu_affinity(_cpus(args.cpus))
+        p.wait()
+    if not f.exists():
+        raise SystemExit(f"year build did not export flow ceilings -- see {work / 'buildonly.out'}")
+    return f
+
+
 def load_dump(run_dir):
     return json.loads((Path(run_dir) / "full_solution_dump.json").read_text(encoding="utf-8"))["vars"]
 
@@ -109,7 +133,7 @@ def month_sequence(args, work, refs, design, cpu_group):
         dp.parent.mkdir(parents=True, exist_ok=True)
         dp.write_text(yaml.safe_dump(d), encoding="utf-8")
         soc = {}
-        if m > 1:
+        if m > 1 and tes is not None:
             soc = {"CALION_SOC_MODE": "handoff", "CALION_SOC_START_MWH": repr(e_prev),
                    "CALION_SOC_START_VALUE": "0", "CALION_SOC_END_VALUE": "0", "CALION_SOC_END_MWH": repr(e_ref)}
         job = dict(cap=args.cap, month=m, start=start, end=end, out=str(base / f"m{m:02d}"), run_id=d["run_id"],
@@ -123,11 +147,13 @@ def month_sequence(args, work, refs, design, cpu_group):
         if r["obj"] is None:
             raise SystemExit(f"month {m}: block without a solution ({r['status']}) -- see {job['out']}/block.out")
         v = load_dump(Path(job["out"]) / d["run_id"])
-        e0k = next(k for k in v if k.endswith("_E0") and k.startswith("tes"))
-        tes = e0k[:-3]
         if m == 1:
-            e_ref = float(v[e0k]["None"])
-        e_prev = float(v[f"{tes}_E"][str(n)])
+            # a design without storage (Stufe 1 also has TES = 0 points) has no SOC to hand over
+            e0k = next((k for k in v if k.endswith("_E0") and k.startswith("tes")), None)
+            tes = e0k[:-3] if e0k else None
+            e_ref = float(v[e0k]["None"]) if e0k else None
+        if tes is not None:
+            e_prev = float(v[f"{tes}_E"][str(n)])
     return rows, e_ref, tes, round(time.time() - t0, 1)
 
 
@@ -171,7 +197,7 @@ def stitch(rows, e_ref, tes, work):
     p = work / "stitched" / "full_solution_dump.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({"T": T, "vars": out}), encoding="utf-8")
-    e_end = float(out[f"{tes}_E"][str(T)])
+    e_end = float(out[f"{tes}_E"][str(T)]) if tes is not None else None
     return p, {"annual_peak_MW": peak, "T": T, "E_ref_MWh": e_ref, "E_end_MWh": e_end,
                "scalar_vars_differing_between_months": scal_diff, "n_var_components": len(out)}
 
@@ -219,7 +245,8 @@ def year_solve(args, work, stitched, cpu_group):
                CALION_NODEFILE_DIR=str(ROOT / "output" / "v12" / "_nodefiles"), CALION_NODEFILE_START="4")
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C",
               "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE", "CALION_SEED_SKIP",
-              "CALION_WARMSTART_FIXBIN", "CALION_RUN_TAG", "CALION_SEED_FILL_ZERO"):
+              "CALION_WARMSTART_FIXBIN", "CALION_RUN_TAG", "CALION_SEED_FILL_ZERO", "CALION_MDOT_UB_REF",
+              "CALION_MDOT_UB_EXPORT", "CALION_BUILD_ONLY"):
         env.pop(k, None)
     t0 = time.time()
     with open(log, "w", encoding="utf-8") as fh:
@@ -280,6 +307,11 @@ def main():
     res["refs"] = year_refs(args, work)
     res["timing_s"] = {"refs": round(time.time() - t0, 1)}
     print("refs", res["refs"], flush=True)
+    t1 = time.time()
+    mdot = year_mdot_ub(args, work)
+    os.environ["CALION_MDOT_UB_REF"] = str(mdot)   # run_block copies os.environ into every month block
+    res["mdot_ub_year"] = json.loads(mdot.read_text(encoding="utf-8"))
+    res["timing_s"]["year_build_for_ceilings"] = round(time.time() - t1, 1)
     rows, e_ref, tes, t_months = month_sequence(args, work, res["refs"], design, cpu_group)
     res["timing_s"]["month_sequence"] = t_months
     res["blocks"] = [{k: r.get(k) for k in ("month", "start", "end", "status", "obj", "gap", "solve_s", "wall_s",
