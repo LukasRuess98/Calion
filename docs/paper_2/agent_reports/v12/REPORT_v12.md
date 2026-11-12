@@ -957,3 +957,60 @@ Gurobi meldet die Aufteilung nach dem Presolve nicht je Block (nur die Summe).
 - **Fehler, der den Start im Parametertest abgelehnt hat (eine Zeile):** Die Stufe-1-Lösung verletzt 66 Pumpenleistungsdefinitionen um ≈ 2·10⁻⁶ > FeasibilityTol 1·10⁻⁶ (Rundungsrauschen eines Solves am Zeitlimit), und Gurobi verwirft den ganzen Start.
   - Für Weg AB in SB: **C1 nicht betroffen** (0 Verletzungen, Start unverändert geladen).
   - Für weitere SB-Punkte möglich. Abgefangen durch einmaliges Nachrechnen mit Start nur aus Binärvariablen; der abgelehnte Lauf wird beiseitegelegt.
+
+### Stand 2026-11-12 23:35 — C1 bestanden, Zeitlimit SB, Laufzeit Stufe 1, direktes Entladen (RQ1)
+
+**C1 (SB-HK0-WP8-T146-source, Weg AB), belegt (`output/v12/_wegab/c1/year.out`):**
+- Ergebnis nach 4 h: obere Schranke 23.560.548,19 €, untere 23.541.922,55 €, **Breite 18.626 € = 0,079 %** ≤ 0,10 %.
+- Start: 23.575.515 € (Startprüfung, 0 Verletzungen), unverändert geladen.
+
+**Zeitlimit-Prüfung SB (Vorgabe: Verbesserung zwischen 1,5 h und 4 h < 0,005 Prozentpunkte → 1,5 h).** Gurobi-Zeit ab „Optimize“; Wurzel-LP fertig bei 863 s (Barrier). Werte in Gurobis Anzeigegenauigkeit (6 Stellen).
+
+| t | obere Schranke (€) | untere Schranke (€) | Breite |
+|---|---|---|---|
+| 1 h | 23.573.000 | 23.542.000 | 0,13 % |
+| 1,5 h | 23.567.790 | 23.542.000 | 0,109 % |
+| 2 h | 23.568.000 | 23.542.000 | 0,110 % |
+| 3 h | 23.566.000 | 23.542.000 | 0,102 % |
+| 4 h | 23.560.548 | 23.541.923 | 0,079 % |
+
+- Verbesserung zwischen 1,5 h und 4 h: **0,030 Prozentpunkte** ≥ 0,005. **Die Regel greift nicht; SB bleibt bei 4 h.**
+- Bei 1,5 h hätte C1 die 0,10 % mit 0,109 % verfehlt (berechnet).
+- Die untere Schranke steht ab ≈ 1 h bei ≈ 23,542 M€. Die Verbesserung kommt fast nur von der oberen Schranke.
+
+**Laufzeitschätzung Stufe 1 neu (berechnet aus C1 und MM-Punkt 1):**
+
+| Teil | Zeit |
+|---|---|
+| Monatsfolge C1, 12 Blöcke, Summe | 32.010 s = 8,9 h (Blöcke 16–63 min, Sommer am 1-h-Limit) |
+| Bezugstemperaturen + Build für Durchflussgrenzen | ≈ 0,3 h |
+| Ganzjahr: Build + Startprüfung | 0,3 h |
+| Ganzjahr: Solve | 4,0 h |
+| **je SB-Punkt mit Speicher** | **≈ 13,7 h** |
+
+| Slot | Inhalt | Zeit |
+|---|---|---|
+| A | 10 MM-Punkte à ≤ 2,5 h | 25 h |
+| B | 9 SB-Punkte à ≈ 13,7 h (ohne Speicher vermutlich kürzer, hier gleich angesetzt) | 123 h |
+
+Zusammen 148 Slot-Stunden. Slot A übernimmt nach MM ebenfalls SB-Punkte: **≈ 74 h ≈ 3,1 Tage**, Ende ≈ 16.11. früh. Dazu kommt gegebenenfalls das einmalige Nachrechnen von MM-Punkten mit Status imprecise.
+
+**Direktes Entladen (zentraler Vergleich RQ1).** Der Speicher liefert T_top − δ = 95 − 3 = 92 °C. Direkt entladen darf er in Stunden mit T_VL ≤ 92 °C; sonst nur vorwärmen (α > 0). Belegt aus `output/v12/_tvl_hist/*.out`, 8.760 h:
+
+| Netz / HK | Stunden T_VL ≤ 92 °C (direkt) | Anteil | Stunden mit Vorheizen (α > 0) | mittleres α, wo > 0 | T_VL Min/Max |
+|---|---|---|---|---|---|
+| **SB-HK0** (Messreihe 2025) | **413** | 4,7 % | 8.347 | 0,255 | 87,4 / 124,4 °C |
+| SB-HK2 | 8.718 | 99,5 % | 42 | 0,052 | 60,0 / 96,4 °C |
+| **MM-HK0** | **8.346** | 95,3 % | 414 | 0,062 | 78,6 / 99,4 °C |
+| MM-HK2 | 8.760 | 100 % | 0 | — | 66,0 / 85,9 °C |
+
+In SB-HK0 darf der Speicher nur in 413 h direkt entladen, in MM-HK0 in 8.346 h. HK2 hebt diese Grenze in SB fast vollständig auf (8.718 h), in MM vollständig.
+
+**Schnelltest WP0-T14-Quelle (MM-HK0), belegt (`output/v12/_wp0src_test/run.out`):**
+- Gurobi: „infeasible or unbounded“ nach 1.024 s, wie erwartet.
+- Mit dem Speicher nur über den WP-Heißkanal ladbar, E ≥ 5 % · E_max = 0,7 MWh, Oberflächenverlusten und zyklischem Füllstand gibt es ohne WP keinen zulässigen Betrieb.
+- Bestätigt die analytische Ecke in `v12_eval.py`.
+- Modell-Schnappschuss (`infeasible_model.lp`, 870 MB) von `output/exports/MM-HK0-WP0-T14-source/` nach `output/v12/_wp0src_test/exports/` verschoben.
+- Hinweis: In `output/exports/` liegen weitere 336 Exporte (u. a. die Monatsblöcke `AB-*`). Nicht verschoben, da nicht beauftragt.
+
+**MM-Punkt 1 (HK0-WP0-T0), Zwischenstand 23:27:** Breite 0,10 % nach 1.000 s Solve, also ≤ 0,20 %. Nach der Regel bleibt es bei 2,5 h je Punkt.
