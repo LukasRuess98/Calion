@@ -4,6 +4,10 @@ Two-stage start (v12 2026-11-11, REPORT "Warmstart gelöst (zweistufig)"):
   stage 1  full year with every commitment binary of the C0 seed (PIN0 of the same HK stage) FIXED, HP/TES free
            (CALION_WARMSTART_FIXBIN) -> a complete, design-consistent year solution in minutes;
   stage 2  the real full-year solve with that solution as COMPLETE MIP start; Gurobi bound = lower bound.
+Stage 1 runs with MIPFocus 1 (it only has to find a good schedule; MIPFocus 3 left it at 6.3 % after 15 min, C2
+2026-11-12). Stage 2 gets ONLY the binaries of the stage-1 solution (names from its binary_census.json): its continuous
+values miss Gurobi's feasibility tolerance by ~2e-6 in the pump-power definitions (SEED-CHECK, 66 rows) and the full
+start was rejected; with every binary set, Gurobi completes the start by one LP.
 Without a seed (the C0 point itself), stage 1 is skipped and stage 2 runs without a start.
 The total limit covers both stages including the builds: stage 2 gets TimeLimit = total - elapsed - build allowance.
 
@@ -36,9 +40,9 @@ DROP = ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALIO
         "CALION_MDOT_UB_EXPORT", "CALION_BUILD_ONLY", "CALION_WARMSTART_DUMP", "CALION_SEED_CHECK")
 
 
-def run(args, out_base, log, timelimit, extra):
+def run(args, out_base, log, timelimit, extra, mipfocus=None):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_MIPGAP=str(args.gap), CALION_TIMELIMIT=str(int(timelimit)),
-               CALION_MIPFOCUS=str(args.mipfocus), CALION_NO_SOLFILES="1", CALION_OUT_BASE=str(out_base),
+               CALION_MIPFOCUS=str(args.mipfocus if mipfocus is None else mipfocus), CALION_NO_SOLFILES="1", CALION_OUT_BASE=str(out_base),
                CALION_FIXED_DESIGN=args.design, CALION_HP_DEFAULT_CHANNEL="off",
                CALION_NODEFILE_DIR=str(ROOT / "output" / "v12" / "_nodefiles"), CALION_NODEFILE_START="4")
     for k in DROP:
@@ -90,15 +94,22 @@ def main():
     start_dump = None
     if args.seed:
         rc1, dt1 = run(args, work / "stage1", work / "stage1.out", args.stage1_limit,
-                       {"CALION_WARMSTART_DUMP": args.seed, "CALION_WARMSTART_FIXBIN": "1"})
+                       {"CALION_WARMSTART_DUMP": args.seed, "CALION_WARMSTART_FIXBIN": "1"}, mipfocus=1)
         res["timing_s"]["stage1"] = dt1
         res["stage1_rc"] = rc1
         d1 = work / "stage1" / run_id
         if (d1 / "meta.json").exists():
             m1 = json.loads((d1 / "meta.json").read_text(encoding="utf-8"))
             res["stage1_meta"] = {k: m1.get(k) for k in ("status", "obj_eur", "mip_gap", "solve_s")}
-        if (d1 / "full_solution_dump.json").exists():
-            start_dump = d1 / "full_solution_dump.json"
+        if (d1 / "full_solution_dump.json").exists() and (d1 / "binary_census.json").exists():
+            binv = json.loads((d1 / "binary_census.json").read_text(encoding="utf-8"))["free_by_component"]
+            full = json.loads((d1 / "full_solution_dump.json").read_text(encoding="utf-8"))
+            full["vars"] = {k: v for k, v in full["vars"].items() if k in binv}
+            start_dump = work / "start_binaries.json"
+            start_dump.write_text(json.dumps(full), encoding="utf-8")
+            res["start_binaries"] = {"components": len(full["vars"]),
+                                     "entries": sum(len(v) for v in full["vars"].values()),
+                                     "census_missing": [k for k in binv if k not in full["vars"]]}
         res["stage1_end"] = parse_year_log(work / "stage1.out")["events"].get("end")
     tl2 = max(600.0, args.total_limit - (time.time() - t_all) - args.build_allowance)
     res["stage2_timelimit_s"] = round(tl2)
@@ -111,7 +122,7 @@ def main():
     yl = parse_year_log(work / "year.out")
     res["year_log"] = yl
     m = next((re.search(r"objective ([\d.e+\-]+)", s) for s in yl["start_msgs"]
-              if s.startswith("Loaded user MIP start")), None)
+              if s.startswith("Loaded user MIP start") or s.startswith("User MIP start produced solution")), None)
     res["start_loaded_obj_EUR"] = float(m.group(1)) if m else None
     end = yl["events"].get("end", {}).get("msg", "")
     mb = re.search(r"Best objective ([\d.e+\-]+), best bound ([\d.e+\-]+)", end)
