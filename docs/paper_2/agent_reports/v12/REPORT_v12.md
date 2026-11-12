@@ -821,3 +821,83 @@ Das liegt über 4 Tagen. Dazu kommt: Mit Ganzjahres-Zeitlimit 4 h und der in C2 
 1. **Schranke für MM:** Grenze für MM auf 0,20 % (absolut ≈ 1,2 k€) setzen. Schranken lockern darf nur Lukas. Maßgeblich wäre, ob 1 k€ gegen den erwarteten Speicherwert in MM klein ist.
 2. **Längeres Ganzjahres-Zeitlimit:** bringt nach dem Verlauf wenig (≈ 2 €/h auf die Schranke).
 3. **Diagnose an C2 auf dem freien Slot A** (≈ 4–6 h): welche Seite trägt die Lücke? Möglich wären z. B. derselbe Punkt mit MIPFocus 2 oder ein Lauf ohne Speicher (WP 1, TES 0). Liegt die Breite auch ohne Speicher bei ≈ 0,17 %, stammt sie aus dem Netz- und Erzeugermodell, nicht aus dem Speicher; dann hebt sie sich in der Speicherwert-Differenz teilweise auf (vermutet).
+
+## Toleranzen festgeschrieben (Vorgabe Autor 2026-11-12, vor jedem Speicherergebnis der Kampagne aus MM)
+
+| Netz | Verfahren | Toleranz (Breite obere − untere Schranke) | Zeitlimit | über der Toleranz |
+|---|---|---|---|---|
+| **SB** | Weg AB (Monatsfolge → vollständiger Start → Ganzjahr, untere Schranke = Gurobi-Schranke) | **≤ 0,10 %** | Ganzjahr 4 h | Stadtbach-Stufe stoppt (s. u.) |
+| **MM** | Weg A (Ganzjahr ohne Monatsfolge, zweistufiger Start aus C0 derselben HK-Stufe) | **≤ 0,20 %** | **2,5 h gesamt** (Start + Build + Solve) | Status **imprecise**: nicht wiederholt, berichtet |
+
+**Begründung (übernommen aus dem C2-Befund oben):**
+- In MM schließt Gurobi die Lücke zwischen Inkumbent und Schranke nicht.
+  - Weg AB: 0,173 % nach 4 h, davon in den letzten 2 h +4 € Schranke.
+  - Weg A (alter Code): 0,188 % nach 4 h.
+- Die Monatsfolge verbessert den Inkumbenten in MM kaum: Der Start lag nur 104 € über dem Endstand. Deshalb läuft MM ohne Monatsfolge und mit kürzerem Limit.
+- 0,20 % entsprechen in MM ≈ 1,2 k€/a, gegen eine Speicherannuität von ≈ 30,6 k€/a in der Median-Stufe (≈ 4 %, s. u.).
+- Stadtbach: Das Spitzenintervall ab 3 MW begrenzt die Breite von Weg B auf mindestens ≈ 28 k€. Weg AB umgeht das (C1: 0,13 % nach 68 min, Lauf offen).
+
+**Ablauf (Vorgabe):**
+- MM-Punkte der Stufe 1 laufen ab dem Ende des Parametertests auf Slot A, unabhängig von C1.
+- SB-Punkte starten erst, wenn C1 mit Weg AB ≤ 0,10 % erreicht, dann ohne Rückfrage auf dem Slot, den C1 frei macht.
+- Verfehlt C1 die 0,10 %: Stadtbach stoppt, MM läuft weiter, Report mit Breitenverlauf und SB-Binärinventar.
+
+### Leseantworten (2026-11-12 abends)
+
+**1. Breite MM-PIN0 im v12-C0-Lauf** (belegt, `output/v12/_launch/c0_mm_v2.out`, 2026-11-09 12:57):
+- Best objective 428.672,45 €, best bound 428.489,00 €. **Breite 183 € = 0,043 %**, Status optimal (MIPGap 0,05 %) nach 56 min.
+- Binärvariablen: 525.611 vor dem Presolve, **70.268 danach**.
+- Ohne WP und Speicher ist MM also gut lösbar. Die schwache Schranke entsteht erst mit dem Design (s. 2.).
+
+**2. Binärinventar, festes MM-Design C2 (WP 1 MW, TES 14 MWh an j_12)** (belegt, `binary_census.json` und Gurobi-Log `_wegab/c2/year.out`):
+
+| Block | Binärvariablen vor Presolve |
+|---|---|
+| Rohr-Druckverlust-PWL `*_pp_seg` (14 Rohrpaare × 4 Segmente × 8760 h) | 490.560 (91,8 %) |
+| `grid_mode` (Bezug/Einspeisung) | 8.760 |
+| `hp_main_on` | 8.760 |
+| `CHP_MAIN_on` | 8.760 |
+| `BIOMASS_MAIN_on` | 8.760 |
+| `GASBOILER_MAIN_on` | 8.760 |
+| Speicher | 0 (fest, Vorheizen ohne Lade-/Entladebinär) |
+| **gesamt** | **534.360** |
+| **nach Presolve** | **130.178** (PIN0: 70.268) |
+
+Gurobi meldet die Aufteilung nach dem Presolve nicht je Block (nur die Summe).
+- Das Design bringt vor dem Presolve nur 8.760 Binärvariablen mehr (`hp_main_on`), nach dem Presolve aber ≈ 60.000. Vermutet: Mit WP und Speicher sind die Rohrdurchflüsse weniger festgelegt, sodass der Presolve weniger Segmentbinärvariablen eliminiert.
+- Damit liegt die Lücke vermutlich bei den Rohr-PWL-Binärvariablen, nicht beim Speicher.
+
+**3. Speicherannuität MM-Median-Stufe (14 MWh, 3,5 MW)** (berechnet aus `configs/paper_2/storage_geometry.yaml:127-153`, `Memmingen_P2_base.yaml:547,587`, `geometric_storage.py:407-466`, `component_assembler.py:1657-1669`; V aus `_wegab/c2/year/…/geometry.csv`):
+- Tank: c0·(V/v0)^b = 2,5 M€·(573,44/10.000)^0,70 = **337.950 €**.
+- Leistung: 28.200 €/MW · 3,5 MW = **98.700 €**.
+- Investition gesamt **436.650 €**.
+- Annuitätenfaktor bei 5 % und 30 a: 0,065051, also **28.404 €/a**.
+- O&M 0,5 %/a der Investition: **2.183 €/a**.
+- **Summe ≈ 30.590 €/a.** Nicht enthalten: die Zyklierkosten von 2 €/MWh (Betrieb) und der Aktivierungsanteil (4.012 €/a für das ganze Design, nicht nach Anlagen getrennt).
+- Einordnung: **1,2 k€ ≈ 3,9 %** der Speicherannuität; die gemessene C2-Breite von 1.017 € ≈ 3,3 %.
+
+**SB-Binärinventar (C1-Design, WP 8 MW, TES 146 MWh an j_man)** (belegt, `output/v12/SB-HK0-WP8-T146-source/binary_census.json`, `_wegab/c1/year.out`):
+
+| Block | Binärvariablen vor Presolve |
+|---|---|
+| Rohr-PWL `*_pp_seg` (32 Rohrpaare × 4 × 8760) | 1.121.280 (92,8 %) |
+| Erzeuger an/aus (BMHKW, GTOST, HKW, P2H_EXISTING, hp_sb, HWS_BOILER, HWW_BOILER; je 8760) | 61.320 |
+| Flussrichtung HKW→MAN, HKW→OST | 17.520 |
+| `grid_mode` | 8.760 |
+| **gesamt** | **1.208.880** |
+| **nach Presolve** | **293.093** (SB-PIN0: 1.200.133 → 275.788) |
+
+**C1 Zwischenstand (belegt, `_wegab/c1/year.out`):**
+- Monatsfolge: Jahresspitze 0,25 MW, E_ref = E_Ende = 92,08 MWh.
+- Startprüfung: 23.575.515,03 € bei 0 verletzten Bedingungen.
+- Gurobi meldet „Loaded user MIP start with objective 2.35755e+07“, also unverändert angenommen. Die Anzeige hat 6 Stellen (±50 €); eine Abweichung < 1 € lässt sich daran nicht ablesen, die Startprüfung bestätigt aber einen unveränderten Punkt.
+- Wurzel-LP 23.534.230 € (Barrier 863 s).
+- Nach 4.063 s: obere Schranke 23.571.760 €, untere ≈ 23,542 M€, Breite **0,13 %**. Ende ≈ 23:22.
+
+### Parametertest MM (Slot A, gestartet 20:30, Commit b8ae0b6)
+
+- Aufbau: C2-Design, Weg A mit zweistufigem Start aus MM-S0-HK0-PIN0 (Stufe 1: PIN0-Binärvariablen fixiert, ≤ 15 min), 2 h gesamt. Treiber: `scripts/paper_2/v12/mm_wega.py`, Ergebnis `output/v12/_mmparam/c2/wega.json`.
+- **Hinweis zu den Parametern (belegt):** MIPFocus = 3 und Cuts = 2 sind bereits die Einstellungen aller v12-Läufe, auch des Weg-AB-Ganzjahreslaufs von heute (Log: „Set parameter Cuts to value 2“, „MIPFocus to value 3“).
+  - MIPFocus 3 kommt aus `CALION_MIPFOCUS=3` in jedem v12-Starter; Cuts 2, Heuristics 0,1 und NumericFocus 2 kommen aus der Konfig.
+  - Der Konfig-Standard selbst ist MIPFocus 2 (`Memmingen_P2_base.yaml:684-685`).
+  - Der Vergleich der unteren Schranke mit heute misst also den Unterschied zwischen dem Weg-A-Start (aus C0) und dem Weg-AB-Start, nicht zwischen Parametern.
