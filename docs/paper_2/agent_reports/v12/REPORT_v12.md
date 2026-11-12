@@ -901,3 +901,38 @@ Gurobi meldet die Aufteilung nach dem Presolve nicht je Block (nur die Summe).
   - MIPFocus 3 kommt aus `CALION_MIPFOCUS=3` in jedem v12-Starter; Cuts 2, Heuristics 0,1 und NumericFocus 2 kommen aus der Konfig.
   - Der Konfig-Standard selbst ist MIPFocus 2 (`Memmingen_P2_base.yaml:684-685`).
   - Der Vergleich der unteren Schranke mit heute misst also den Unterschied zwischen dem Weg-A-Start (aus C0) und dem Weg-AB-Start, nicht zwischen Parametern.
+
+### Parametertest MM, Ergebnis (2026-11-12 22:31, belegt, `output/v12/_mmparam/c2/wega.json`)
+
+**Start abgelehnt, Ursache und Korrektur (Commit 54086bd):**
+- Stufe 1 (PIN0-Binärvariablen fixiert) lief mit MIPFocus 3. Zeitlimit 15 min, Breite 6,34 %, Ziel 641.025 €.
+- Gurobi verwarf diese Lösung in Stufe 2 („User MIP start did not produce a new incumbent solution“).
+- Startprüfung derselben Lösung im Ganzjahresmodell (`output/v12/_mmparam/seedcheck/run.out`): **66 Verletzungen, alle ≈ 2,0·10⁻⁶**, also knapp über FeasibilityTol 1·10⁻⁶.
+  - Betroffen: `producer_j_9_pump_power_agg` (33) und `J11_TO_J12_pump_power` (33).
+  - Das ist Rundungsrauschen der Stufe-1-Lösung, keine Modellverletzung.
+- Korrektur:
+  - Stufe 1 rechnet mit MIPFocus 1.
+  - Stufe 2 bekommt **nur die Binärvariablen** der Stufe-1-Lösung (534.360 Werte, alle 19 Komponenten). Gurobi vervollständigt den Rest per LP.
+- Test (gleiche Lösung): „User MIP start produced solution with objective 641025 (33.85s)“, danach „Loaded user MIP start“.
+
+**Lauf selbst (ohne angenommenen Start, Stufe 2 mit 4.176 s Zeitlimit):** obere Schranke 639.833 € (Gurobi-Heuristik nach 483 s), untere Schranke 585.742,55 €, **Breite 8,45 %**.
+
+| t | Schranke Parametertest | Schranke Weg AB heute |
+|---|---|---|
+| ≈ 480 s (Wurzel-LP) | 585.503 | 585.503 |
+| ≈ 900 s | 585.722 | 585.721 (636 s) |
+| ≈ 1.900 s | 585.742 | 585.740 (1.878 s) |
+| ≈ 4.150 s | 585.742,5 | 585.755 (4.107 s) |
+
+- Die untere Schranke verläuft gleich. Sie hängt nicht vom Start ab, und MIPFocus 3 mit Cuts 2 war in beiden Läufen eingestellt.
+- ≤ 0,12 % nach 2 h hätte bei dieser Schranke eine obere Schranke ≤ ≈ 586.470 € verlangt. Der Weg-AB-Lauf hatte nach 4 h mit sehr gutem Start 586.789 € (berechnet). Das Kriterium ist mit diesen Parametern unabhängig vom Start nicht erreichbar.
+- **Regel angewandt:** Breite > 0,12 % → Standard. Gewählt ist der Konfig-Standard **MIPFocus 2** (Cuts 2, Heuristics 0,1, NumericFocus 2). Zur Bestätigung bei Lukas offen: Alle v12-Läufe hatten bisher MIPFocus 3 per Umgebungsvariable.
+
+**Zeiten (für die 2,5-h-Grenze):**
+- Stufe 1 gesamt 2.124 s (Build ≈ 5 min, Solve 15 min, Export ≈ 15 min).
+- Stufe 2 Build ≈ 18 min. Overhead also ≈ 40 min. In 2,5 h bleiben ≈ 100 min für die Verzweigung.
+
+**Stufe 1 MM gestartet 22:35** (Warteschlange `scripts/paper_2/v12/stufe1_queue.py`, Log `output/v12/_launch/stufe1_queue.log`, Ergebnisse `output/v12/stufe1/MM/`):
+- Reihenfolge: HK0 (WP0-T0, WP1-T0, WP1-T14-source, WP1-T14-hub, WP0-T14-hub), dann HK2 in derselben Folge.
+- HK0-Punkte starten aus C0. HK2-WP0-T0 läuft ohne Start und ist danach die Saat für HK2.
+- WP0 mit Speicher an der Quelle wird nicht gerechnet (strukturell 0, Entscheidung vom 09.11.).
