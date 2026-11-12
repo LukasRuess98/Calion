@@ -1014,3 +1014,12 @@ In SB-HK0 darf der Speicher nur in 413 h direkt entladen, in MM-HK0 in 8.346 h. 
 - Hinweis: In `output/exports/` liegen weitere 336 Exporte (u. a. die Monatsblöcke `AB-*`). Nicht verschoben, da nicht beauftragt.
 
 **MM-Punkt 1 (HK0-WP0-T0), Zwischenstand 23:27:** Breite 0,10 % nach 1.000 s Solve, also ≤ 0,20 %. Nach der Regel bleibt es bei 2,5 h je Punkt.
+
+### Tor geöffnet, Codefreeze (2026-11-12 23:33, belegt, `output/v12/stufe1/freeze.json`, `output/v12/_launch/stufe1_queue.log`)
+
+- C1-Tor: Breite 0,0791 % ≤ 0,10 %. R(t) der Startlösung `ok` (min R = −5,6·10⁻⁹ MW, max |R| = 5,6·10⁻⁹ MW, 0 h unter −0,05 MW).
+- **Tag `p2-v12-stufe1` auf 2fe873f.**
+- `git diff --stat 74667bc p2-v12-stufe1 -- calion/models configs/paper_2 scripts/paper_2/scenario_runner.py`: **leer**. Keine uncommitteten Änderungen in diesen Pfaden.
+- → **C1 gilt als Punkt SB-HK0-WP8-T146-source** und wird nicht neu gerechnet.
+- Erster SB-Punkt SB-HK0-WP0-T0-none gestartet 23:34 (Slot B, Weg AB, Kappung 0,25 MW, 4 h Ganzjahr).
+- Ab hier nur Fixes an R(t) oder Zulässigkeit, jeweils mit Meldung.
