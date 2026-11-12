@@ -132,9 +132,11 @@ def month_sequence(args, work, refs, design, cpu_group):
         dp = base / "_designs" / f"{d['run_id']}.yaml"
         dp.parent.mkdir(parents=True, exist_ok=True)
         dp.write_text(yaml.safe_dump(d), encoding="utf-8")
-        soc = {}
+        # MIPFocus: run_block sets 3 (bound focus, right for the Weg-B LB); an UB block needs good incumbents. C1 May
+        # 2026-11-12 with 3: 1 h, incumbent 2.20 MEUR vs bound 0.81 MEUR (63 %). job["soc"] is applied last.
+        soc = {"CALION_MIPFOCUS": str(args.block_mipfocus)}
         if m > 1 and tes is not None:
-            soc = {"CALION_SOC_MODE": "handoff", "CALION_SOC_START_MWH": repr(e_prev),
+            soc |= {"CALION_SOC_MODE": "handoff", "CALION_SOC_START_MWH": repr(e_prev),
                    "CALION_SOC_START_VALUE": "0", "CALION_SOC_END_VALUE": "0", "CALION_SOC_END_MWH": repr(e_ref)}
         job = dict(cap=args.cap, month=m, start=start, end=end, out=str(base / f"m{m:02d}"), run_id=d["run_id"],
                    design=str(dp), soc=soc)
@@ -291,6 +293,7 @@ def main():
     ap.add_argument("--cpus", required=True, help="CPU range a-b of the slot")
     ap.add_argument("--block-gap", type=float, default=1e-4)
     ap.add_argument("--block-timelimit", type=int, default=3600)
+    ap.add_argument("--block-mipfocus", type=int, default=1)
     ap.add_argument("--year-gap", type=float, default=5e-4)
     ap.add_argument("--year-timelimit", type=int, default=14400)
     ap.add_argument("--stage", default="ab", choices=("a", "ab"))
