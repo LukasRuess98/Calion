@@ -1023,3 +1023,29 @@ In SB-HK0 darf der Speicher nur in 413 h direkt entladen, in MM-HK0 in 8.346 h. 
 - → **C1 gilt als Punkt SB-HK0-WP8-T146-source** und wird nicht neu gerechnet.
 - Erster SB-Punkt SB-HK0-WP0-T0-none gestartet 23:34 (Slot B, Weg AB, Kappung 0,25 MW, 4 h Ganzjahr).
 - Ab hier nur Fixes an R(t) oder Zulässigkeit, jeweils mit Meldung.
+
+### Stufe 1, Fortschritt 2026-11-13 05:10 (belegt, `output/v12/stufe1/`, `queue_state.json`)
+
+| Punkt | Verfahren | Breite | Status | Zeit |
+|---|---|---|---|---|
+| MM-HK0-WP0-T0 | Weg A | 0,048 % (208 €) | optimal | 1,4 h |
+| MM-HK0-WP1-T0 | Weg A | 0,102 % | ok | 2,5 h |
+| MM-HK0-WP1-T14-source (= C2-Design) | Weg A | **0,276 % (1.624 €)** | **imprecise** | 2,5 h |
+| SB-HK0-WP8-T146-source | = C1, Weg AB | 0,079 % | ok | — |
+| SB-HK0-WP0-T0 | Weg AB | 0,090 % (20.987 €) | ok, R(t) Start ok | 5,0 h (Monatsfolge 0,5 h) |
+
+**MM-HK0-WP0-T0:**
+- Start aus C0: Binärstart, von Gurobi in 59 s auf 428.673 € ergänzt.
+- Ergebnis 428.591,70 €, untere Schranke 428.384,09 €.
+
+**MM-HK0-WP1-T14-source:**
+- Stufe 1 (MIPFocus 1, 15 min): 642.203 € bei 6,5 %. Der Start ist schwach.
+- Endinkumbent 587.360,76 €, untere Schranke 585.737,23 €.
+- Zum Vergleich derselbe Punkt mit Weg AB (C2, 4 h): 586.788,65 € / 585.771,66 €, also 0,173 %. Die Weg-AB-Lösung ist um 572 € besser.
+
+**SB-HK0-WP0-T0:**
+- Der Start wurde von Gurobi **ergänzt**, nicht unverändert geladen: „User MIP start produced solution with objective 2.32454e+07“ in 13 s, dann „Loaded“.
+- Grund (belegt, `year.out` Z. 630–631): Die design-abhängige Auslassung (f7f24ca) lässt die Variablen von hp_sb und tes_sb auch dann frei, wenn Saat und Zieldesign beide Größe 0 haben (14 Komponenten, im Modell auf 0 fixiert).
+- Folge: Die Startprüfung kann den Zielwert nicht auswerten („UNCOMPUTABLE“, 70.087 Bedingungen nicht auswertbar, 0 verletzt). Die Abweichung zur Bewertung ist für Punkte ohne WP und Speicher deshalb nicht prüfbar.
+- Kein Einfluss auf R(t) oder Zulässigkeit, daher keine Änderung (Freeze).
+- Die Wurzel dieses Punkts brauchte > 2 h (C1: ≈ 15 min).
