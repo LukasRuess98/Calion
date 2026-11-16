@@ -1180,3 +1180,65 @@ Ohne SB-HK2 ist Stufe 1 damit **≈ 17.11. 07:00** fertig.
 1. Korrektur in `_coerce_profile_dict`: bei 0-basierten Schlüsseln (Schlüsselmenge = 0 … T−1) über `idx` zuordnen. Ein Zwei-Zeilen-Fix in `calion/models/network_manager.py`.
 2. Wirkung messen, bevor neu gerechnet wird: ein schneller Punkt (MM-HK0-WP0-T0, ≈ 1,4 h) mit und ohne Fix, Differenz von Zielwert und Schranke. Dazu der SB-HK2-Februarblock mit Fix (Zulässigkeit).
 3. Danach entscheiden: Ist die Wirkung kleiner als die Toleranzbreiten, kann Stufe 1 bleiben und der Versatz wird berichtet; sonst werden alle Punkte mit Fix neu gerechnet (Schätzung ≈ 3 Tage auf 2 Slots).
+
+## Stand 2026-11-16 13:20 — Fix des +1-h-Versatzes, Ausrichtungstest (Pflicht), HK2-Prüfung, Stufe 1c gestartet (Tag p2-v12-stufe1c)
+
+**Beendet und archiviert:**
+- Die drei Läufe aus p2-v12-stufe1b (MM-HK2-WP1-T14-source Weg AB, SB-HK0-WP8-T146-hub, SB-HK0-WP0-T146-hub, jeweils mit zweitem Durchgang) sind beendet. Beendet wurde die ganze Prozesskette: `stufe1_rest.py` → 2 × `weg_ab.py` → 2 × `scenario_runner`, 5 PIDs, nur eigene.
+- **Alle v12-Ergebnisse vor dem Fix** liegen in `output/v12_shifted/` (README dort): `stufe1/`, `_wegab/c1,c2`, C0 und Weg-A-Tests. Sie gehen nicht ins Paper.
+
+**Fix (Commit 91df70e), `calion/models/network_manager.py::_coerce_profile_dict`:**
+- Die Schlüsselbasis wird einmal je Dict bestimmt. Ganzzahlige Schlüssel ab 0 werden über die Position zugeordnet, sonst über die Modellzeit t.
+- Die Lösung ist allgemein, nicht auf die Temperaturen beschränkt: Sie gilt für jedes Profil, das über diese Funktion läuft (Vorlauf, Rücklauf, Rücklaufband).
+
+**Schnelltest:** Februarblock SB-HK2-WP0-T0 mit Fix (`output/v12/_febtest/`): **optimal**, 4.868.286,93 €, 93 s. Ohne Fix war derselbe Block unzulässig.
+
+**Ausrichtung aller Zeitreihen**
+
+Belegt per Probe `calion/run/align_probe.py` und Code. Schlüsselbasis = Indexierung der übergebenen Struktur; Zuordnung = Stelle, an der Modellzeit t (Pyomo, 1 … T) auf den Wert trifft.
+
+| Reihe | Pfad ins Modell | Schlüsselbasis → Zuordnung | ausgerichtet |
+|---|---|---|---|
+| Last je Knoten / Verbraucher / gesamt (`heatd_*`, `*_Q_demand(_i)`, `heatd`) | Lader → `system_builder.py:120-193` | Liste → Dict `{i+1}` | ja (Probe) |
+| Netz-Vorlauf (Rohr ein/aus, Knoten) | Runner `T_VL_ts` → `supply_temp_dict` → `_coerce_profile_dict` → `pipe_pair` / `thermal_node` | Dict `{0…T−1}` → **war t (+1 h)**, jetzt Position | ja nach Fix (Probe; vorher Fehler, Gegenprobe s. u.) |
+| Netz-Rücklauf (Rohr ein/aus, Knoten) | wie Vorlauf, `return_temp_dict` | wie Vorlauf | ja nach Fix (Probe) |
+| COP | Runner `precompute_cop` → `cop_series_override` → `heat_pump.py:126` | Liste → `enumerate(times)` | ja (Probe) |
+| COP Heißladen | `cop_charge_series_override` → `heat_pump.py:218` | Liste → `enumerate` | ja (Probe) |
+| Vorheizanteil α | `preheat_alpha_ts` → `component_assembler.py:703` | Liste → `[t−1]` | ja (Probe) |
+| Sperrmaske direkt entladen | `discharge_mask` → `geometric_storage.py:644` | Liste → `[(t−1)]` | ja (Code; nur im Modus `mask`, in v12 nicht aktiv) |
+| WRG-Quelltemperatur | nur im Runner → COP-Vorberechnung (Arrays aus derselben Tabelle, Position i) | — | ja (Code; geht über den COP ein, der COP ist geprüft) |
+| WRG-Kapazität | `component_assembler.py:756/1180` | Liste → `{i+1}` | ja (Probe) |
+| Außentemperatur | `system_builder.py:219/437` → `m.outdoor_temp`; im Runner → Heizkurve | `{i+1}` | ja (Probe) |
+| Strompreis | `system_builder` Param `price`; Zielfunktion über `cost_calculator.py` (`enumerate(time_steps)`) | Liste → `enumerate` | ja (Probe: Param + Koeffizient P_sell) |
+| Netz-CO2-Faktor | `system_builder.py:302` `{i}` + `emissions_calculator.py:113` `[t−1]`; `model_finalizer.py:732` `[t−1]` | 0-basiert, korrekt mit t−1 | ja (Probe: Param + `_co2_grid_expr`) |
+| Leistungspreis | `constraint_builder.py:1193` P_buy_peak ≥ P_buy[t]; keine Zeitreihe. Zonen/dynamisch (`zone_demand_charge_ts`, `cost_resolver.py:146` `timestep−1`) und Monatsspitzen in v12 nicht aktiv | — | nicht zeitabhängig / nicht aktiv |
+| Brennstoffpreise, Brennstoff-Emissionsfaktoren, Wirkungsgrade, Verlustfaktoren | Konstanten | — | Probe listet sie als konstante Params |
+
+Über alle Fälle gilt: **kein zeitabhängiger Modellparameter blieb ungeprüft**. Die Probe listet jeden zeitindizierten Param; ungeprüft blieben nur 1–2 konstante.
+
+**Unit-Test (Pflicht), `scripts/paper_2/v12/align_test.py`:**
+- Eingabe: jede Tabellenspalte und jede eingespeiste Reihe als Kodierung der Jahresstunde h. Preis: 1000 + h; sonst (h+1)·10⁻³; Vor- und Rücklauf, COP, COP_hot und α mit eigenen Kodierungen.
+- Prüfung: Modellparameter[t] trägt h0 + t − 1, für Ganzjahr und Weg-AB-Monatsblöcke (Februar h0 = 744, Dezember h0 = 8016).
+- 4 Fälle: SB-S3-HK0, SB-S1-HK2, MM-S3-HK0, MM-S1-HK2, je Jahr + 2 Blöcke.
+- **Ergebnis 12/12 ok**, 163–237 geprüfte Reihen je Fall (`output/v12/_align/c824a19015e3112f/summary.json`, Schlüssel = Git-Objekte von `calion/`, `configs/paper_2/`, Runner).
+- **Pflicht:** `weg_ab.py` und `mm_wega.py` starten nur mit bestandenem Test für den aktuellen Modellcode-Schlüssel (`align_test.require()`). Uncommittete Änderungen im Modellcode → kein Start.
+- **Gegenprobe** (`output/v12/_align/negative_control/`, alte Zuordnung nur im Prozess eingesetzt, SB-S3-HK0 Februarblock): **179 von 237 Reihen fallen durch**, genau alle Netz-Vor- und Rücklauftemperaturen, jeweils um genau eine Stunde (z. B. 70,745 statt 70,744 °C). Die übrigen 58 bestehen. Der Test findet den Fehler.
+
+**HK2-Untergrenze nur als Prüfung** (`scenario_runner._hk2_hydraulic_check`, ändert die Reihe nicht, Ergebnis im Precompute unter `hk2_hydraulic_check`):
+- Gegenüber dem gesicherten Patch korrigiert: Die Spreizung am Leitungsausgang nutzt die Absenkung des **Anfangs**knotens (wie `network_manager.py:944-960`).
+
+| Netz | Stunden über 97 % m_max | kleinste Reserve | T_hyd max | geprüfte Leitungen / Lastknoten |
+|---|---|---|---|---|
+| SB-HK2 | **0** | 1,03 K | 75,0 °C | 29 / 24 |
+| MM-HK2 | **0** | 7,17 K | 69,0 °C | 14 / 15 |
+
+- Die HK2-Reihen bleiben unverändert: SB 60,0 / 70,2 / 96,4 °C (Min/Mittel/Max), 8.718 h ≤ 92 °C; MM 66,0 / 71,6 / 85,9 °C, 8.760 h ≤ 92 °C.
+- **Aussage für das Paper: HK2 ist im Bestandsnetz hydraulisch fahrbar**: Keine Leitung braucht mehr als 97 % ihres maximalen Massenstroms. In SB ist die Reserve knapp (1 K).
+
+**Tag `p2-v12-stufe1c` (e247469).** Diff der Modellpfade p2-v12-stufe1b → p2-v12-stufe1c: `network_manager.py` (Fix, 15 Zeilen), `align_probe.py` (neu), `solver.py` (+4, Probe-Aufruf im Build-only-Pfad), `scenario_runner.py` (+136: Probe-Hooks, nur mit `CALION_ALIGN_PROBE` aktiv; HK2-Prüfung, nur Meldung).
+
+**Stufe 1c gestartet 12:52** (`scripts/paper_2/v12/stufe1c_queue.py`, Log `output/v12/_launch/stufe1c_queue.log`):
+- Slot A: 10 MM-Punkte. Weg A, Quellpunkte mit Weg AB, Kappung = Weg-A-Spitze desselben Designs aus `v12_shifted`. C0 ohne Start, die übrigen aus dem neuen C0.
+- Slot B: SB-HK0-Ecken am hub, dann SB-HK0-WP8-T146-source, dann SB-HK2 (5 Punkte). Weg AB mit zweitem Durchgang.
+- Slot A übernimmt nach MM SB-Punkte. Analytische Quell-Ecken bleiben analytisch, Basis (0,0) aus diesem Lauf.
+- `runs_v12.csv` erhält je Punkt den alten Wert aus `v12_shifted` und die Differenz (`old_*`, `diff_*`).

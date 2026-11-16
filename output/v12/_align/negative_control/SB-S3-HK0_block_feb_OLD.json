@@ -1,0 +1,1389 @@
+{
+ "status": "fail",
+ "h0": 744,
+ "n": 840,
+ "n_checked": 237,
+ "failed": [
+  "AVA_TO_OST_T_supply_in",
+  "AVA_TO_OST_T_supply_out",
+  "AVA_TO_OST_T_return_in",
+  "AVA_TO_OST_T_return_out",
+  "BMHKW_TO_OST_T_supply_in",
+  "BMHKW_TO_OST_T_supply_out",
+  "BMHKW_TO_OST_T_return_in",
+  "BMHKW_TO_OST_T_return_out",
+  "GTOST_TO_OST_T_supply_in",
+  "GTOST_TO_OST_T_supply_out",
+  "GTOST_TO_OST_T_return_in",
+  "GTOST_TO_OST_T_return_out",
+  "HKW_TO_HOHER_WEG_T_supply_in",
+  "HKW_TO_HOHER_WEG_T_supply_out",
+  "HKW_TO_HOHER_WEG_T_return_in",
+  "HKW_TO_HOHER_WEG_T_return_out",
+  "HKW_TO_HUNOLDSGRABEN_T_supply_in",
+  "HKW_TO_HUNOLDSGRABEN_T_supply_out",
+  "HKW_TO_HUNOLDSGRABEN_T_return_in",
+  "HKW_TO_HUNOLDSGRABEN_T_return_out",
+  "HKW_TO_KREISSPARKASSE_T_supply_in",
+  "HKW_TO_KREISSPARKASSE_T_supply_out",
+  "HKW_TO_KREISSPARKASSE_T_return_in",
+  "HKW_TO_KREISSPARKASSE_T_return_out",
+  "HKW_TO_MAN_T_supply_in",
+  "HKW_TO_MAN_T_supply_out",
+  "HKW_TO_MAN_T_return_in",
+  "HKW_TO_MAN_T_return_out",
+  "HKW_TO_OST_T_supply_in",
+  "HKW_TO_OST_T_supply_out",
+  "HKW_TO_OST_T_return_in",
+  "HKW_TO_OST_T_return_out",
+  "HKW_TO_PSS_T_supply_in",
+  "HKW_TO_PSS_T_supply_out",
+  "HKW_TO_PSS_T_return_in",
+  "HKW_TO_PSS_T_return_out",
+  "HKW_TO_PSW_T_supply_in",
+  "HKW_TO_PSW_T_supply_out",
+  "HKW_TO_PSW_T_return_in",
+  "HKW_TO_PSW_T_return_out",
+  "HWS_TO_BEETHOVENPARK_T_supply_in",
+  "HWS_TO_BEETHOVENPARK_T_supply_out",
+  "HWS_TO_BEETHOVENPARK_T_return_in",
+  "HWS_TO_BEETHOVENPARK_T_return_out",
+  "HWS_TO_DON_BOSCO_T_supply_in",
+  "HWS_TO_DON_BOSCO_T_supply_out",
+  "HWS_TO_DON_BOSCO_T_return_in",
+  "HWS_TO_DON_BOSCO_T_return_out",
+  "HWS_TO_FRAUNHOFER_T_supply_in",
+  "HWS_TO_FRAUNHOFER_T_supply_out",
+  "HWS_TO_FRAUNHOFER_T_return_in",
+  "HWS_TO_FRAUNHOFER_T_return_out",
+  "HWS_TO_SIGMA_T_supply_in",
+  "HWS_TO_SIGMA_T_supply_out",
+  "HWS_TO_SIGMA_T_return_in",
+  "HWS_TO_SIGMA_T_return_out",
+  "HWS_TO_UNI_T_supply_in",
+  "HWS_TO_UNI_T_supply_out",
+  "HWS_TO_UNI_T_return_in",
+  "HWS_TO_UNI_T_return_out",
+  "HWW_TO_AUGUST_WESSELS_T_supply_in",
+  "HWW_TO_AUGUST_WESSELS_T_supply_out",
+  "HWW_TO_AUGUST_WESSELS_T_return_in",
+  "HWW_TO_AUGUST_WESSELS_T_return_out",
+  "HWW_TO_GRASIGER_WEG_T_supply_in",
+  "HWW_TO_GRASIGER_WEG_T_supply_out",
+  "HWW_TO_GRASIGER_WEG_T_return_in",
+  "HWW_TO_GRASIGER_WEG_T_return_out",
+  "HWW_TO_HOOVERSTR_T_supply_in",
+  "HWW_TO_HOOVERSTR_T_supply_out",
+  "HWW_TO_HOOVERSTR_T_return_in",
+  "HWW_TO_HOOVERSTR_T_return_out",
+  "HWW_TO_KLINIKUM_T_supply_in",
+  "HWW_TO_KLINIKUM_T_supply_out",
+  "HWW_TO_KLINIKUM_T_return_in",
+  "HWW_TO_KLINIKUM_T_return_out",
+  "HWW_TO_LISE_MEITNER_T_supply_in",
+  "HWW_TO_LISE_MEITNER_T_supply_out",
+  "HWW_TO_LISE_MEITNER_T_return_in",
+  "HWW_TO_LISE_MEITNER_T_return_out",
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_in",
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_out",
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_in",
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_out",
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_in",
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_out",
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_in",
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_out",
+  "OST_TO_HANS_BOECKLER_T_supply_in",
+  "OST_TO_HANS_BOECKLER_T_supply_out",
+  "OST_TO_HANS_BOECKLER_T_return_in",
+  "OST_TO_HANS_BOECKLER_T_return_out",
+  "OST_TO_KUKA_T_supply_in",
+  "OST_TO_KUKA_T_supply_out",
+  "OST_TO_KUKA_T_return_in",
+  "OST_TO_KUKA_T_return_out",
+  "OST_TO_KURT_SCHUMACHER_T_supply_in",
+  "OST_TO_KURT_SCHUMACHER_T_supply_out",
+  "OST_TO_KURT_SCHUMACHER_T_return_in",
+  "OST_TO_KURT_SCHUMACHER_T_return_out",
+  "OST_TO_LECHHAUSER_T_supply_in",
+  "OST_TO_LECHHAUSER_T_supply_out",
+  "OST_TO_LECHHAUSER_T_return_in",
+  "OST_TO_LECHHAUSER_T_return_out",
+  "PSS_TO_FUGGERSTR_T_supply_in",
+  "PSS_TO_FUGGERSTR_T_supply_out",
+  "PSS_TO_FUGGERSTR_T_return_in",
+  "PSS_TO_FUGGERSTR_T_return_out",
+  "PSS_TO_HWS_T_supply_in",
+  "PSS_TO_HWS_T_supply_out",
+  "PSS_TO_HWS_T_return_in",
+  "PSS_TO_HWS_T_return_out",
+  "PSS_TO_THEODOR_HEUSS_T_supply_in",
+  "PSS_TO_THEODOR_HEUSS_T_supply_out",
+  "PSS_TO_THEODOR_HEUSS_T_return_in",
+  "PSS_TO_THEODOR_HEUSS_T_return_out",
+  "PSW_TO_HWW_T_supply_in",
+  "PSW_TO_HWW_T_supply_out",
+  "PSW_TO_HWW_T_return_in",
+  "PSW_TO_HWW_T_return_out",
+  "PSW_TO_JOSEFINUM_T_supply_in",
+  "PSW_TO_JOSEFINUM_T_supply_out",
+  "PSW_TO_JOSEFINUM_T_return_in",
+  "PSW_TO_JOSEFINUM_T_return_out",
+  "PSW_TO_SCHLETTERERSTR_T_supply_in",
+  "PSW_TO_SCHLETTERERSTR_T_supply_out",
+  "PSW_TO_SCHLETTERERSTR_T_return_in",
+  "PSW_TO_SCHLETTERERSTR_T_return_out",
+  "J_AM_MITTLEREN_MOOS_T_supply",
+  "J_AM_MITTLEREN_MOOS_T_return",
+  "J_AUGUST_WESSELS_STR_T_supply",
+  "J_AUGUST_WESSELS_STR_T_return",
+  "J_BEETHOVENPARK_T_supply",
+  "J_BEETHOVENPARK_T_return",
+  "J_DON_BOSCO_T_supply",
+  "J_DON_BOSCO_T_return",
+  "J_FRAUNHOFER_T_supply",
+  "J_FRAUNHOFER_T_return",
+  "J_FUGGERSTR_T_supply",
+  "J_FUGGERSTR_T_return",
+  "J_GRASIGER_WEG_T_supply",
+  "J_GRASIGER_WEG_T_return",
+  "J_HANS_BOECKLER_STR_T_supply",
+  "J_HANS_BOECKLER_STR_T_return",
+  "J_HOHER_WEG_T_supply",
+  "J_HOHER_WEG_T_return",
+  "J_HOOVERSTR_T_supply",
+  "J_HOOVERSTR_T_return",
+  "J_HUNOLDSGRABEN_T_supply",
+  "J_HUNOLDSGRABEN_T_return",
+  "J_HWS_T_supply",
+  "J_HWW_T_supply",
+  "J_JOSEFINUM_T_supply",
+  "J_JOSEFINUM_T_return",
+  "J_KLINIKUM_T_supply",
+  "J_KLINIKUM_T_return",
+  "J_KREISSPARKASSE_T_supply",
+  "J_KREISSPARKASSE_T_return",
+  "J_KUKA_T_supply",
+  "J_KUKA_T_return",
+  "J_KURT_SCHUMACHER_STR_T_supply",
+  "J_KURT_SCHUMACHER_STR_T_return",
+  "J_LECHHAUSER_STR_T_supply",
+  "J_LECHHAUSER_STR_T_return",
+  "J_LISE_MEITNER_STR_T_supply",
+  "J_LISE_MEITNER_STR_T_return",
+  "J_MAN_T_supply",
+  "J_MAN_T_return",
+  "J_OST_T_supply",
+  "J_SCHLETTERERSTR_T_supply",
+  "J_SCHLETTERERSTR_T_return",
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_supply",
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_return",
+  "J_SIGMA_TECHNOPARK_T_supply",
+  "J_SIGMA_TECHNOPARK_T_return",
+  "J_THEODOR_HEUSS_PLATZ_T_supply",
+  "J_THEODOR_HEUSS_PLATZ_T_return",
+  "J_UNI_T_supply",
+  "J_UNI_T_return"
+ ],
+ "series": {
+  "price": {
+   "family": "electricity price (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "grid_co2": {
+   "family": "grid CO2 factor (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_am_mittleren_moos": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_august_wessels_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_beethovenpark": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_don_bosco": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_fraunhofer": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_fuggerstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_grasiger_weg": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hans_boeckler_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hoher_weg": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hooverstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hunoldsgraben": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_josefinum": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_klinikum": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kreissparkasse": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kuka": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kurt_schumacher_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_lechhauser_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_lise_meitner_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_man": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_schlettererstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_siegfried_aufhaeuser_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_sigma_technopark": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_theodor_heuss_platz": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_uni": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "P2H_EXISTING_eff": {
+   "family": "UNCHECKED time-indexed Param",
+   "ok": null,
+   "note": "constant"
+  },
+  "EK_SB_eff": {
+   "family": "UNCHECKED time-indexed Param",
+   "ok": null,
+   "note": "constant"
+  },
+  "hp_sb_COP": {
+   "family": "HP COP",
+   "ok": true,
+   "note": ""
+  },
+  "hp_sb_COP_hot": {
+   "family": "HP COP hot charging",
+   "ok": true,
+   "note": ""
+  },
+  "hp_sb_WRG_cap": {
+   "family": "WRG source capacity",
+   "ok": true,
+   "note": ""
+  },
+  "AVA_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "AVA_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "AVA_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "AVA_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "BMHKW_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "BMHKW_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "BMHKW_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "BMHKW_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "GTOST_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "GTOST_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "GTOST_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "GTOST_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_HOHER_WEG_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_HOHER_WEG_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_HOHER_WEG_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_HOHER_WEG_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_KREISSPARKASSE_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_KREISSPARKASSE_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_KREISSPARKASSE_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_KREISSPARKASSE_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_MAN_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_MAN_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_MAN_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_MAN_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_PSS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_PSS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_PSS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_PSS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_PSW_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_PSW_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.745000 vs 70.744000"
+  },
+  "HKW_TO_PSW_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HKW_TO_PSW_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_BEETHOVENPARK_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_BEETHOVENPARK_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_BEETHOVENPARK_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_BEETHOVENPARK_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_DON_BOSCO_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_DON_BOSCO_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_DON_BOSCO_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_DON_BOSCO_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_FRAUNHOFER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_FRAUNHOFER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_FRAUNHOFER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_FRAUNHOFER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_SIGMA_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_SIGMA_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_SIGMA_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_SIGMA_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_UNI_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_UNI_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "HWS_TO_UNI_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWS_TO_UNI_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_AUGUST_WESSELS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_AUGUST_WESSELS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_AUGUST_WESSELS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_AUGUST_WESSELS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_GRASIGER_WEG_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_GRASIGER_WEG_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_GRASIGER_WEG_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_GRASIGER_WEG_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_HOOVERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_HOOVERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_HOOVERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_HOOVERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_KLINIKUM_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_KLINIKUM_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_KLINIKUM_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_KLINIKUM_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_LISE_MEITNER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_LISE_MEITNER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_LISE_MEITNER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_LISE_MEITNER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_HANS_BOECKLER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_HANS_BOECKLER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_HANS_BOECKLER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_HANS_BOECKLER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_KUKA_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_KUKA_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_KUKA_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_KUKA_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_KURT_SCHUMACHER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_KURT_SCHUMACHER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_KURT_SCHUMACHER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_KURT_SCHUMACHER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_LECHHAUSER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_LECHHAUSER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "OST_TO_LECHHAUSER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "OST_TO_LECHHAUSER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_FUGGERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_FUGGERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_FUGGERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_FUGGERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_HWS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_HWS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_HWS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_HWS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_THEODOR_HEUSS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_THEODOR_HEUSS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.549000 vs 70.548000"
+  },
+  "PSS_TO_THEODOR_HEUSS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSS_TO_THEODOR_HEUSS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_HWW_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_HWW_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_HWW_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_HWW_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_JOSEFINUM_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_JOSEFINUM_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_JOSEFINUM_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_JOSEFINUM_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_SCHLETTERERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_SCHLETTERERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.671000 vs 70.670000"
+  },
+  "PSW_TO_SCHLETTERERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "PSW_TO_SCHLETTERERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_AM_MITTLEREN_MOOS_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.496000 vs 70.495000"
+  },
+  "J_AM_MITTLEREN_MOOS_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_AM_MITTLEREN_MOOS_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AUGUST_WESSELS_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 69.921000 vs 69.920000"
+  },
+  "J_AUGUST_WESSELS_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_AUGUST_WESSELS_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_BEETHOVENPARK_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 69.793000 vs 69.792000"
+  },
+  "J_BEETHOVENPARK_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_BEETHOVENPARK_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_DON_BOSCO_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 69.348000 vs 69.347000"
+  },
+  "J_DON_BOSCO_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_DON_BOSCO_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FRAUNHOFER_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.003000 vs 70.002000"
+  },
+  "J_FRAUNHOFER_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_FRAUNHOFER_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FUGGERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.245000 vs 70.244000"
+  },
+  "J_FUGGERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_FUGGERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_GRASIGER_WEG_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.407000 vs 70.406000"
+  },
+  "J_GRASIGER_WEG_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_GRASIGER_WEG_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HANS_BOECKLER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.545000 vs 70.544000"
+  },
+  "J_HANS_BOECKLER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_HANS_BOECKLER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOHER_WEG_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.708000 vs 70.707000"
+  },
+  "J_HOHER_WEG_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_HOHER_WEG_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOOVERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.539000 vs 70.538000"
+  },
+  "J_HOOVERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_HOOVERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HUNOLDSGRABEN_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.566000 vs 70.565000"
+  },
+  "J_HUNOLDSGRABEN_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_HUNOLDSGRABEN_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HWS_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.522000 vs 70.521000"
+  },
+  "J_HWW_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.644000 vs 70.643000"
+  },
+  "J_JOSEFINUM_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 69.975000 vs 69.974000"
+  },
+  "J_JOSEFINUM_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_JOSEFINUM_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KLINIKUM_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.312000 vs 70.311000"
+  },
+  "J_KLINIKUM_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_KLINIKUM_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KREISSPARKASSE_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.159000 vs 70.158000"
+  },
+  "J_KREISSPARKASSE_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_KREISSPARKASSE_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KUKA_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.447000 vs 70.446000"
+  },
+  "J_KUKA_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_KUKA_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KURT_SCHUMACHER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.485000 vs 70.484000"
+  },
+  "J_KURT_SCHUMACHER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_KURT_SCHUMACHER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LECHHAUSER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.558000 vs 70.557000"
+  },
+  "J_LECHHAUSER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_LECHHAUSER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LISE_MEITNER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 69.880000 vs 69.879000"
+  },
+  "J_LISE_MEITNER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_LISE_MEITNER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_MAN_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.708000 vs 70.707000"
+  },
+  "J_MAN_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_MAN_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_OST_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.630000 vs 70.629000"
+  },
+  "J_SCHLETTERERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.514000 vs 70.513000"
+  },
+  "J_SCHLETTERERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_SCHLETTERERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.272000 vs 70.271000"
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIGMA_TECHNOPARK_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.408000 vs 70.407000"
+  },
+  "J_SIGMA_TECHNOPARK_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_SIGMA_TECHNOPARK_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_THEODOR_HEUSS_PLATZ_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.189000 vs 70.188000"
+  },
+  "J_THEODOR_HEUSS_PLATZ_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_THEODOR_HEUSS_PLATZ_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_UNI_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 70.452000 vs 70.451000"
+  },
+  "J_UNI_T_return": {
+   "family": "network return temperature (node)",
+   "ok": false,
+   "note": "839 hours off, first t=1: 40.074500 vs 40.074400"
+  },
+  "J_UNI_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "outdoor_temp": {
+   "family": "outdoor temperature",
+   "ok": true,
+   "note": ""
+  },
+  "tes_sb_preheat_topping": {
+   "family": "preheat alpha",
+   "ok": true,
+   "note": ""
+  },
+  "_co2_grid_expr": {
+   "family": "grid CO2 factor",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_sell": {
+   "family": "electricity price (sell side)",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_buy": {
+   "family": "electricity price (buy side, incl. grid CO2 term)",
+   "ok": null,
+   "note": "affine in h: slope 1"
+  }
+ }
+}
