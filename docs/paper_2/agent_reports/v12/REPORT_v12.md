@@ -1150,3 +1150,33 @@ Aus dem C1-Log (Abschnitt 2026-11-12 23:35):
 
 Ohne SB-HK2 ist Stufe 1 damit **≈ 17.11. 07:00** fertig.
 - SB-HK2 nach einer Entscheidung, 5 Punkte, beide Slots: WP0-T0 und WP8-T0 je ≈ 5 h, drei Speicherpunkte je ≈ 14–16 h. Zusammen ≈ 55 Slot-Stunden ≈ **1,2 Tage** zusätzlich.
+
+## STOPP 2026-11-16 11:30 — HK2-Regel nicht umgesetzt: Ursache der SB-HK2-Unzulässigkeit ist ein Indexfehler (+1 h) in der Netzphysik
+
+**Befund (belegt):** Die Netzphysik liest die Vor- und Rücklauftemperatur **um eine Stunde versetzt** gegenüber Last, COP und Vorheizanteil.
+
+- `scripts/paper_2/scenario_runner.py:705-710` (v9-E1) übergibt `supply_temp_dict` / `return_temp_dict` mit Schlüsseln **0 … T−1** (`enumerate(T_VL_ts)`).
+- `calion/models/network_manager.py:531-536` (`_coerce_profile_dict`) sucht für Modellzeit t (Pyomo, **1 … T**) zuerst den Schlüssel `t`, erst danach `idx = t−1`. Bei 0-basierten Schlüsseln trifft `t` immer → Modellstunde t bekommt `T_VL_ts[t]`, also die **nächste** Stunde. Die letzte Stunde fällt auf `idx` zurück und wiederholt den letzten Wert.
+- Richtig ausgerichtet sind dagegen: Last `heatd_*` (`system_builder.py`, Schlüssel i+1), COP (`heat_pump.py:126`, `enumerate(times)`), Vorheizanteil α (`component_assembler.py:703`, `t−1`).
+- Beleg am Fall: LP des SB-HK2-Februarblocks, Zeile `HKW_TO_HOHER_WEG_no_delay(492)`.
+  - Koeffizient 0,0829758 = c_p · ΔT → ΔT = 19,82 K → Vorlauf 64,82 °C. Das ist der Wert von Daten-Index 492 (21.02. 12:00).
+  - Die Last derselben Zeile ist 22,365 MW, der Wert von Index 491 (11:00).
+  - Richtig wäre Vorlauf 72,40 °C (11:00). Dann braucht die Leitung 22.365/(4,186 · 27,37) ≈ 195 kg/s < 255 kg/s, also zulässig.
+  - Die Tabelle hält Last und Außentemperatur im 3-h-Raster (Lader). Deshalb trifft der Versatz an Rastergrenzen volle 3-h-Sprünge: 72,4 → 64,8 °C.
+- **Folgerung:** Die IIS von 11:00 entsteht aus der Kombination „Last 11:00 mit Vorlauf 12:00“. Ohne den Versatz ist SB-HK2 in diesem Punkt zulässig.
+- Die HK2-Regel T_hyd (im Runner implementiert, nicht committet, gesichert als `output/v12/_hk2_hyd/hk2_hydraulic_floor_UNCOMMITTED.patch`) ergibt mit richtig ausgerichteten Daten in **beiden Netzen 0 Stunden Anhebung**. Die Reihe bleibt byte-identisch (SHA-256 vor = nach; Precompute 11:18/11:21). Die Regel wäre also wirkungslos; das Problem ist der Versatz.
+
+**Tragweite:** Der Versatz besteht seit v9-E1 (2026-10-23) in **allen** Läufen mit eingespeister Temperaturreihe: SB-HK0 (Messreihe), MM-HK0, beide HK2, C0, C1, C2, alle Stufe-1-Punkte.
+- In der Netzphysik (Massenstrom aus Q/(c_p·ΔT), Rohrverluste, Druckverluste über den Durchfluss) wird jede Stunde mit der Temperaturspreizung der Folgestunde gerechnet.
+- Bilanz R(t) und Zulässigkeit der bisherigen Lösungen sind davon nicht berührt (innerhalb des Modells konsistent). Es ist ein Eingangsversatz.
+- Die Wirkung auf die Zielwerte ist nicht gemessen. Vermutet: klein bei stündlich glatten Reihen, an 3-h-Rastergrenzen größer.
+- Die Aussage „HK0-Punkte bleiben gültig“ trägt nach einer Korrektur nicht mehr. Jede Korrektur ändert die Netzphysik aller Punkte.
+
+**Nicht geändert, kein Tag p2-v12-stufe1c.** Arbeitsstand sauber (der Patch ist zurückgenommen; kein laufender Block hat ihn geladen, geprüft per grep auf „HK2 hydraulic floor“ in den Block-Logs).
+
+**Laufend unverändert (Tag p2-v12-stufe1b):** MM-HK2-WP1-T14-source mit Weg AB (Slot A), SB-HK0-WP8-T146-hub mit 2. Durchgang (Slot B), danach SB-HK0-WP0-T146-hub. Diese Läufe haben denselben Versatz wie alle bisherigen und sind damit untereinander vergleichbar.
+
+**Entscheidung nötig (Vorschlag):**
+1. Korrektur in `_coerce_profile_dict`: bei 0-basierten Schlüsseln (Schlüsselmenge = 0 … T−1) über `idx` zuordnen. Ein Zwei-Zeilen-Fix in `calion/models/network_manager.py`.
+2. Wirkung messen, bevor neu gerechnet wird: ein schneller Punkt (MM-HK0-WP0-T0, ≈ 1,4 h) mit und ohne Fix, Differenz von Zielwert und Schranke. Dazu der SB-HK2-Februarblock mit Fix (Zulässigkeit).
+3. Danach entscheiden: Ist die Wirkung kleiner als die Toleranzbreiten, kann Stufe 1 bleiben und der Versatz wird berichtet; sonst werden alle Punkte mit Fix neu gerechnet (Schätzung ≈ 3 Tage auf 2 Slots).
