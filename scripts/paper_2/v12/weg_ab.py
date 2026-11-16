@@ -26,6 +26,7 @@ import calendar
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -127,6 +128,14 @@ def month_sequence(args, work, refs, design, cpu_group):
                             threads=args.threads, ref_trl=refs["T_RL_ref_C"], ref_tvl=refs["T_VL_mean_C"])
     tes = None
     rows, e_ref, e_prev, t0 = [], None, None, time.time()
+    # v12 (b), author 2026-11-13: SECOND PASS for weak blocks. A block whose MIP gap exceeds --weak-gap after the first
+    # pass (1 h) is re-solved once with --second-pass-timelimit (2 h). SB-HK0-WP8-T146-hub: May 38.9 %, Aug 36.1 %
+    # (~530 kEUR in the stitched start). A re-solved block hands a different SOC to the next month, so every LATER
+    # block that already exists from an earlier run is moved aside (months/_superseded_pass1/) and re-solved
+    # ("dirty"); a later block known to be weak from that earlier run goes straight to the second-pass time limit.
+    dirty = False
+    sup = base / "_superseded_pass1"
+    weak = args.weak_gap if args.second_pass == "on" else None
     for m, start, end, n, off in windows(args.lookahead_days):
         d = dict(design, run_id=f"AB-{args.cap:.4f}-m{m:02d}")
         dp = base / "_designs" / f"{d['run_id']}.yaml"
@@ -141,7 +150,30 @@ def month_sequence(args, work, refs, design, cpu_group):
         job = dict(cap=args.cap, month=m, start=start, end=end, out=str(base / f"m{m:02d}"), run_id=d["run_id"],
                    design=str(dp), soc=soc)
         tb = time.time()
-        r = run_block(job, bargs, [cpu_group])
+        mdir = Path(job["out"])
+        known_weak = False
+        if dirty and mdir.exists():
+            prev = _block_gap(mdir / d["run_id"])
+            known_weak = weak is not None and prev is not None and prev > weak
+            sup.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(mdir), str(sup / f"m{m:02d}_{datetime.now():%Y%m%d%H%M%S}"))
+        first_gap = None
+        if known_weak:
+            r = run_block(job, SimpleNamespace(**dict(vars(bargs), timelimit=args.second_pass_timelimit)), [cpu_group])
+            r["second_pass"], r["first_pass_gap"] = True, prev
+            dirty = True
+        else:
+            r = run_block(job, bargs, [cpu_group])
+            if weak is not None and r["obj"] is not None and r["gap"] is not None and r["gap"] > weak:
+                first_gap = r["gap"]
+                (base / "_first_pass").mkdir(parents=True, exist_ok=True)
+                shutil.move(str(mdir), str(base / "_first_pass" / f"m{m:02d}_{datetime.now():%Y%m%d%H%M%S}"))
+                print(f"month {m:2d}: gap {100 * first_gap:.2f} % > {100 * weak:.2f} % -> second pass with "
+                      f"{args.second_pass_timelimit} s", flush=True)
+                r = run_block(job, SimpleNamespace(**dict(vars(bargs), timelimit=args.second_pass_timelimit)),
+                              [cpu_group])
+                r["second_pass"], r["first_pass_gap"] = True, first_gap
+                dirty = True
         r["wall_s"] = round(time.time() - tb, 1)
         rows.append(dict(r, n_month_h=n, year_offset=off))
         print(f"month {m:2d} [{start} .. {end}] status={r['status']} obj={r['obj']} gap={r['gap']} "
@@ -157,6 +189,14 @@ def month_sequence(args, work, refs, design, cpu_group):
         if tes is not None:
             e_prev = float(v[f"{tes}_E"][str(n)])
     return rows, e_ref, tes, round(time.time() - t0, 1)
+
+
+def _block_gap(run_dir):
+    f = Path(run_dir) / "meta.json"
+    if not f.exists():
+        return None
+    g = json.loads(f.read_text(encoding="utf-8")).get("mip_gap")
+    return float(g) if g is not None else None
 
 
 def stitch(rows, e_ref, tes, work):
@@ -297,6 +337,10 @@ def main():
     ap.add_argument("--year-gap", type=float, default=5e-4)
     ap.add_argument("--year-timelimit", type=int, default=14400)
     ap.add_argument("--stage", default="ab", choices=("a", "ab"))
+    ap.add_argument("--second-pass", default="on", choices=("on", "off"),
+                    help="v12 (b) 2026-11-13: re-solve blocks with gap > --weak-gap once with --second-pass-timelimit")
+    ap.add_argument("--weak-gap", type=float, default=0.01)
+    ap.add_argument("--second-pass-timelimit", type=int, default=7200)
     ap.add_argument("--start-mode", default="full", choices=("full", "binaries"),
                     help="binaries: start from the stitched BINARIES only (names from the January block's "
                          "binary_census.json), Gurobi completes the continuous part by one LP. Fallback when the full "
@@ -322,7 +366,10 @@ def main():
     rows, e_ref, tes, t_months = month_sequence(args, work, res["refs"], design, cpu_group)
     res["timing_s"]["month_sequence"] = t_months
     res["blocks"] = [{k: r.get(k) for k in ("month", "start", "end", "status", "obj", "gap", "solve_s", "wall_s",
-                                             "n_month_h", "year_offset")} for r in rows]
+                                             "n_month_h", "year_offset", "second_pass", "first_pass_gap")}
+                     for r in rows]
+    res["second_pass"] = {"mode": args.second_pass, "weak_gap": args.weak_gap,
+                          "timelimit_s": args.second_pass_timelimit}
     stitched, info = stitch(rows, e_ref, tes, work)
     res["stitched"] = dict(info, path=str(stitched))
     (work / "weg_ab.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
@@ -330,6 +377,7 @@ def main():
     if args.stage == "a":
         return
     res["start_mode"] = args.start_mode
+    stitched_full = stitched          # R(t) of the start is always evaluated on the FULL stitched solution
     if args.start_mode == "binaries":
         cen = sorted((work / "months" / "m01").glob("*/binary_census.json"))
         if not cen:
@@ -370,7 +418,7 @@ def main():
         res["year_final"] = {"incumbent_EUR": float(mb.group(1)), "bound_EUR": float(mb.group(2)),
                              "width_EUR": float(mb.group(1)) - float(mb.group(2)),
                              "width_pct": 100 * (float(mb.group(1)) - float(mb.group(2))) / float(mb.group(1))}
-    res["start_balance"] = start_balance(stitched, ydir)
+    res["start_balance"] = start_balance(stitched_full, ydir)
     res["finished"] = datetime.now().strftime("%F %T")
     (work / "weg_ab.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     print(json.dumps({k: res.get(k) for k in ("start_loaded_obj_EUR", "start_obj_minus_eval_EUR", "year_meta",

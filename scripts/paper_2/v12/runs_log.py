@@ -95,12 +95,86 @@ def row(run: Path) -> dict:
     return out
 
 
+# Stufe 1 points (2026-11-16): a point is output/v12/stufe1/<NET>/<point>/ with its driver result (wega.json for
+# Weg A, weg_ab.json for Weg AB) and its full-year run in year/<run_id>/. Two points are adopted from tests with an
+# empty model diff to the tag (REPORT): SB-HK0-WP8-T146-source = C1, MM-HK0-WP1-T14-source = C2 (Weg AB).
+ADOPTED = {"SB-HK0-WP8-T146-source": "output/v12/_wegab/c1", "MM-HK0-WP1-T14-source": "output/v12/_wegab/c2"}
+TOL = {"stadtbach": 0.10, "memmingen": 0.20}
+
+
+def point_row(work: Path, name: str) -> dict | None:
+    res_f = next((work / f for f in ("weg_ab.json", "wega.json") if (work / f).exists()), None)
+    if res_f is None:
+        return None
+    res = json.loads(res_f.read_text(encoding="utf-8"))
+    rid = (res.get("design") or {}).get("run_id")
+    ydir = work / "year" / str(rid)
+    if not (ydir / "meta.json").exists():
+        return None
+    out = row(ydir)
+    out["scenario_id"] = name
+    method = "Weg AB" if res_f.name == "weg_ab.json" else "Weg A"
+    yf = res.get("year_final")
+    if yf is None and method == "Weg AB":      # C1/C2 ran before the year_final parser: Gurobi's final line
+        import re
+        m = re.findall(r"Best objective ([\d.e+\-]+), best bound ([\d.e+\-]+)",
+                       (work / "year.out").read_text(encoding="utf-8", errors="replace"))
+        if m:
+            inc, bd = map(float, m[-1])
+            yf = {"incumbent_EUR": inc, "bound_EUR": bd, "width_EUR": inc - bd, "width_pct": 100 * (inc - bd) / inc}
+    if yf:
+        out.update({"UB_EUR": yf["incumbent_EUR"], "LB_EUR": yf["bound_EUR"], "width_EUR": yf["width_EUR"],
+                    "width_pct": yf["width_pct"]})
+    out["interval_source"] = f"gurobi_bound ({method})"
+    out["method"] = method
+    out["source_dir"] = str(work.relative_to(ROOT)).replace("\\", "/")
+    tol = TOL.get(out["network"], 0.10)
+    w = out.get("width_pct")
+    out["tolerance_pct"] = tol
+    out["point_status"] = "ok" if (w is not None and w == w and w <= tol) else "imprecise"
+    out["runtime_s"] = sum(v for v in (res.get("timing_s") or {}).values() if isinstance(v, (int, float)))
+    for b in res.get("blocks") or []:      # Weg AB: width of every month block, weak months stay visible
+        k = f"block_m{int(b['month']):02d}"
+        out[f"{k}_gap_pct"] = None if b.get("gap") is None else 100 * float(b["gap"])
+        out[f"{k}_status"] = b.get("status")
+        out[f"{k}_second_pass"] = bool(b.get("second_pass"))
+        out[f"{k}_first_pass_gap_pct"] = None if b.get("first_pass_gap") is None else 100 * float(b["first_pass_gap"])
+    return out
+
+
+def stufe1_rows(out_base: Path) -> list[dict]:
+    rows = []
+    s1 = out_base / "stufe1"
+    for net_dir in sorted(p for p in s1.iterdir() if p.is_dir()) if s1.exists() else []:
+        for work in sorted(p for p in net_dir.iterdir() if p.is_dir()):
+            if "_rerun_" in work.name:      # identical re-solves of imprecise points (same method), not separate rows
+                continue
+            r = point_row(work, work.name)
+            if r:
+                rows.append(r)
+    # a Weg-AB re-solve "<point>_wegab" (author 2026-11-13 (c): MM storage at the source) supersedes the Weg-A point
+    ab = {r["scenario_id"][: -len("_wegab")]: r for r in rows if r["scenario_id"].endswith("_wegab")}
+    for base, r in ab.items():
+        r["scenario_id"] = base
+        r["supersedes"] = "Weg A point " + base
+    rows = [r for r in rows if r["scenario_id"] not in ab or r.get("supersedes")]
+    for name, src in ADOPTED.items():
+        r = point_row(ROOT / src, name)
+        if r:
+            r["adopted_from"] = src
+            rows = [x for x in rows if x["scenario_id"] != name] + [r]
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-base", default=str(ROOT / "output" / "v12"))
     ap.add_argument("--csv", default=str(ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "runs_v12.csv"))
     a = ap.parse_args()
     rows = [row(d) for d in sorted(Path(a.out_base).iterdir()) if (d / "meta.json").exists()]
+    for r in rows:
+        r["method"] = "Weg A (test)"
+    rows += stufe1_rows(Path(a.out_base))
     cols = list(dict.fromkeys(k for r in rows for k in r))
     Path(a.csv).parent.mkdir(parents=True, exist_ok=True)
     with open(a.csv, "w", newline="", encoding="utf-8") as f:
