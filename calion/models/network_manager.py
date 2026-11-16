@@ -527,10 +527,23 @@ class NetworkManager:
         if not isinstance(profile, dict):
             return {t: float(default_value) for t in time_set}
 
+        # v12 (2026-11-16, tag p2-v12-stufe1c): decide the KEY BASE once for the whole dict. Before, every model
+        # time t (Pyomo, 1..T) tried the key `t` first, so a 0-based dict ({0: x0, 1: x1, ...}, as the runner
+        # injects supply/return_temp_dict) gave hour t the value of hour t+1 (index offset +1 h in the network
+        # physics since v9-E1). Integer-like keys starting at 0 -> position idx; otherwise -> the time label t.
+        def _as_int(k):
+            try:
+                return int(k)
+            except (TypeError, ValueError):
+                return None
+
+        _ints = [i for i in (_as_int(k) for k in profile) if i is not None]
+        zero_based = bool(_ints) and min(_ints) == 0
         out: dict[Any, float] = {}
         for idx, t in enumerate(time_set):
             value = None
-            for cand in (t, str(t), idx, str(idx), idx + 1, str(idx + 1)):
+            cands = (idx, str(idx)) if zero_based else (t, str(t))
+            for cand in cands:
                 if cand in profile:
                     value = profile[cand]
                     break

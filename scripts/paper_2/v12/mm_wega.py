@@ -82,6 +82,9 @@ def main():
     ap.add_argument("--build-allowance", type=float, default=900.0, help="s reserved for the stage-2 build")
     ap.add_argument("--imprecise-pct", type=float, default=0.20)
     args = ap.parse_args()
+    # v12 (author 2026-11-16): the time-alignment unit test must have passed for the current model code
+    from scripts.paper_2.v12.align_test import require as _require_alignment
+    print(f"alignment test ok (model-code key {_require_alignment()})", flush=True)
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     design = yaml.safe_load(Path(args.design).read_text(encoding="utf-8"))

@@ -346,6 +346,9 @@ def main():
                          "binary_census.json), Gurobi completes the continuous part by one LP. Fallback when the full "
                          "start is rejected for tolerance noise (MM parameter test 2026-11-12: 66 rows at ~2e-6)")
     args = ap.parse_args()
+    # v12 (author 2026-11-16): the time-alignment unit test must have passed for the current model code
+    from scripts.paper_2.v12.align_test import require as _require_alignment
+    print(f"alignment test ok (model-code key {_require_alignment()})", flush=True)
 
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)

@@ -538,6 +538,11 @@ def run_single_scenario(
         cfg.setdefault("scenario", {})["horizon"] = {"start": _hs0, "end": _he0}
         logger.info("[%s] HORIZON override -> %s .. %s (before precompute)", scen_id, _hs0, _he0)
 
+    # v12 (2026-11-16): time-alignment probe -- encode every table column with its hour of the year (loader hook)
+    from calion.run import align_probe as _align_probe
+    if _align_probe.active():
+        _align_probe.install_loader_hook()
+
     # 5. Load data table (needed for outdoor temps and waste heat)
     from calion.run.workflow import _build_workflow_inputs
     try:
@@ -612,6 +617,13 @@ def run_single_scenario(
                 scen_id, T_VL_min_effective, return_temp_c,
                 T_VL_min_effective - return_temp_c,
             )
+
+        # v12 (author 2026-11-16): HK2 hydraulic CHECK (no change of the series): hours in which a load-flow pipe
+        # would need more than 97 % of its maximum mass flow at the HK2 supply temperature.
+        global _HK2_HYD_STATS
+        _HK2_HYD_STATS = None
+        if scen.get("heat_curve_stage") == "HK2" and not tvl_fix:
+            _HK2_HYD_STATS = _hk2_hydraulic_check(cfg, table, T_VL_ts, return_temp_c, scen_id)
 
         # Consumer minimum temperature check: warn if T_VL(t) drops below
         # the per-network substation minimum at any timestep.
@@ -702,6 +714,9 @@ def run_single_scenario(
                     scen_id, float(np.mean(T_VL_ts)), return_temp_c,
                 )
             cfg.setdefault("network", {}).setdefault("parameters", {})
+            if _align_probe.active():   # v12 probe: plant supply/return encoded by the hour of the year
+                _hh = _align_probe.table_hours(table)
+                T_VL_ts, T_RL_ts = _align_probe.enc_tvl(_hh), _align_probe.enc_trl(_hh)
             cfg["network"]["parameters"]["supply_temp_dict"] = {
                 i: float(v) for i, v in enumerate(T_VL_ts)
             }
@@ -936,6 +951,9 @@ def run_single_scenario(
                                     for tvl, trl in zip(T_VL_ts, _t_rl_for_alpha)
                                 ]
                                 _asset_cfg["preheat_alpha_ts"] = _alpha_ts
+                                if _align_probe.active():
+                                    _asset_cfg["preheat_alpha_ts"] = [
+                                        float(a) for a in _align_probe.enc_alpha(_align_probe.table_hours(table))]
                                 _n_pos = sum(1 for a in _alpha_ts if a > 1e-9)
                                 logger.info(
                                     "[%s] %s: v9 E3b preheat mode -- alpha>0 in %d/%d hours "
@@ -987,6 +1005,8 @@ def run_single_scenario(
         logger.info("[%s] Precomputed COP: mean=%.2f, min=%.2f, max=%.2f",
                     scen_id, float(np.mean(cop_ts)), float(np.min(cop_ts)), float(np.max(cop_ts)))
         # Inject COP series into config for the heat pump block
+        if _align_probe.active():
+            cop_ts = _align_probe.enc_cop(_align_probe.table_hours(table))
         _inject_cop_series(cfg, cop_ts)
 
         # F2: hot charging — HP charges the TES at T_charge = min(T_VL,max, ceiling)
@@ -1022,6 +1042,9 @@ def run_single_scenario(
                     _acfg["cop_charge_series_override"] = [
                         round(float(c), 4) for c in cop_hot_ts
                     ]
+                    if _align_probe.active():
+                        _acfg["cop_charge_series_override"] = [
+                            round(float(c), 4) for c in _align_probe.enc_cop_hot(_align_probe.table_hours(table))]
                     _hp_key = _ak
                     break
             _rt = float(cfg.get("network", {}).get("return_temp_c", 60.0))
@@ -1070,6 +1093,8 @@ def run_single_scenario(
                            "h_lt_88": int((_tv < 88.0).sum()), "h_ge_100": int((_tv >= 100.0).sum()),
                            "hist_88_100": {f"{b}-{b + 1}": int(((_tv >= b) & (_tv < b + 1)).sum())
                                            for b in range(88, 100)}}
+        if _HK2_HYD_STATS is not None:
+            _pc["hk2_hydraulic_check"] = _HK2_HYD_STATS
         _pc["_refs"] = {"T_RL_ref_C": locals().get("_t_rl_ref"),
                         "T_VL_mean_C": None if T_VL_ts is None else float(np.mean(T_VL_ts))}
         logger.info("[%s] PRECOMPUTE-ONLY: %s", scen_id, json.dumps(_pc))
@@ -1085,6 +1110,8 @@ def run_single_scenario(
     # solvable L3 size, and applies identically to both networks.
     if T_VL_ts is not None:
         _apply_spatial_temperature_offsets(cfg, T_VL_ts, scen_id)
+    if _align_probe.active():
+        _align_probe.write_expect(table, cfg)
 
     # 8. Write final config to temp file and solve
     # Inject per-scenario Gurobi log path and any parallel-runner solver overrides
@@ -1573,6 +1600,115 @@ def _apply_hp_location(cfg: dict, scen: dict, scen_cfg: dict) -> None:
                 logger.info("[%s] Removed %s from node %s", scen["id"], akey, nid)
         nodes[node_id].setdefault("assets", []).append(akey)
     logger.info("[%s] Placed %s at node %s (%s)", scen["id"], asset_keys, node_id, key)
+
+
+_HK2_HYD_STATS: dict | None = None
+
+
+def _hk2_hydraulic_check(cfg: dict, table, T_VL_ts, T_RL_c: float, scen_id: str, reserve: float = 0.97) -> dict:
+    """v12 (author 2026-11-16): HK2 hydraulic feasibility CHECK -- reports, never changes the supply series.
+
+    T_hyd(t) = the lowest plant supply temperature at which every pipe with load flow (reachable from
+    network.primary_producer along from->to) carries <= reserve * m_dot_max. A pipe's flow = sum over its downstream
+    consumer nodes j of Q_j / (cp * (T_VL - drop_f(j) - T_RL)), f(j) = from-node of the pipe that feeds j (the model
+    gives a pipe the supply offset of its FROM node, network_manager.py T_OFFSET). m_dot_max as in pipe_pair
+    (rho 1000 * v_max * pi/4 * (0.94 d)^2, capped by max_flow_kg_s); node drops as _apply_spatial_temperature_offsets
+    (T_avg = mean of the series, or CALION_REF_TVL_AVG_C in a decomposition block). Generation downstream is not
+    credited. Reported: hours with T_hyd > T_VL (a pipe above 97 %), the excess in K, the binding pipes.
+    """
+    from collections import deque
+    net = cfg.get("network", {})
+    T0 = np.asarray(T_VL_ts, dtype=float)
+    pipes, nodes = net.get("pipes") or {}, net.get("nodes") or {}
+    prim = net.get("primary_producer")
+    if net.get("temperature_propagation") or not pipes or prim not in nodes:
+        return {"applied": False}
+    n_t = len(T0)
+    q_node = {}
+    for nid, ncfg in nodes.items():
+        cols = [c.get("column") for c in ((ncfg or {}).get("consumers") or []) if c.get("column")]
+        cols = [c for c in cols if hasattr(table, "columns") and c in table.columns]
+        if cols:
+            q_node[nid] = np.sum([np.array([float(table[c][i]) for i in range(n_t)]) for c in cols], axis=0)
+    adj, parent = {}, {}
+    for pid, pc in pipes.items():
+        fr, to = pc.get("from") or pc.get("from_node"), pc.get("to") or pc.get("to_node")
+        adj.setdefault(fr, []).append((to, pid))
+        parent.setdefault(to, fr)
+
+    def _sub(n0):
+        out, dq = [n0], deque([n0])
+        while dq:
+            for v, _ in adj.get(dq.popleft(), []):
+                out.append(v)
+                dq.append(v)
+        return out
+
+    reach = set(_sub(prim))
+    load_pipes = [pid for pid, pc in pipes.items() if (pc.get("from") or pc.get("from_node")) in reach]
+    v_max = float((net.get("parameters") or {}).get("max_velocity_m_s", net.get("max_velocity_m_s", 2.5)))
+    T_ground = float(net.get("ground_temp_c", 10.0))
+    ref = os.environ.get("CALION_REF_TVL_AVG_C")
+    T_avg = float(ref) if ref else float(T0.mean())
+    cum, dq, seen = {prim: 0.0}, deque([prim]), {prim}
+    while dq:
+        u = dq.popleft()
+        for v, pid in adj.get(u, []):
+            pc = pipes[pid]
+            L, d_mm = float(pc.get("length_m", 0.0) or 0.0), float(pc.get("diameter_mm", 0.0) or 0.0)
+            dk = 0.0
+            if L > 0 and d_mm > 0:
+                m_d = max(971.8 * np.pi / 4.0 * (d_mm / 1000.0) ** 2 * 1.0, 0.5)
+                dk = float(pc.get("u_value_supply_w_per_m_k", 0.32) or 0.32) * L * max(T_avg - T_ground, 0.0) \
+                    / (m_d * 4186.0)
+            if v not in cum or cum[u] + dk < cum[v]:
+                cum[v] = cum[u] + dk
+            if v not in seen:
+                seen.add(v)
+                dq.append(v)
+    drop = {}
+    for nid, ncfg in nodes.items():
+        if isinstance(ncfg, dict) and "T_supply_offset_c" in ncfg:
+            drop[nid] = -float(ncfg["T_supply_offset_c"])
+        else:
+            c0 = cum.get(nid, 0.0)
+            drop[nid] = round(c0, 3) if c0 > 0.01 else 0.0
+    th, who = np.full(n_t, -np.inf), np.array([""] * n_t, dtype=object)
+    for pid in load_pipes:
+        pc = pipes[pid]
+        d_mm = float(pc.get("diameter_mm", 0.0) or 0.0)
+        if d_mm <= 0:
+            continue
+        m_max = 1000.0 * float(pc.get("max_velocity_m_s", v_max)) * np.pi / 4.0 * (0.94 * d_mm / 1000.0) ** 2
+        if pc.get("max_flow_kg_s"):
+            m_max = min(m_max, float(pc["max_flow_kg_s"]))
+        loads = [(q_node[j], drop.get(parent.get(j), 0.0)) for j in _sub(pc.get("to") or pc.get("to_node"))
+                 if j in q_node and np.any(q_node[j] > 0)]
+        if not loads:
+            continue
+        lo = np.full(n_t, T_RL_c + max(d for _, d in loads) + 1e-3)
+        hi = np.full(n_t, 250.0)
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            m = sum(q * 1000.0 / (4.186 * np.maximum(mid - d - T_RL_c, 1e-9)) for q, d in loads)
+            ok = m <= reserve * m_max
+            hi, lo = np.where(ok, mid, hi), np.where(ok, lo, mid)
+        upd = hi > th
+        th, who = np.where(upd, hi, th), np.where(upd, pid, who)
+    over = th > T0 + 1e-9
+    ex = (th - T0)[over]
+    names, counts = np.unique(who[over], return_counts=True) if over.any() else ([], [])
+    stats = {"applied": True, "changes_series": False, "reserve": reserve, "T_avg_for_drops": T_avg,
+             "hours_over_reserve": int(over.sum()), "max_excess_K": float(ex.max()) if ex.size else 0.0,
+             "mean_excess_K": float(ex.mean()) if ex.size else 0.0,
+             "binding_pipes": {str(k): int(v) for k, v in zip(names, counts)},
+             "hours_1based": [int(i) + 1 for i in np.where(over)[0][:50]],
+             "T_hyd_max_C": float(np.max(th)), "min_margin_K": float(np.min(T0 - th)),
+             "n_load_pipes": len(load_pipes), "n_consumer_nodes": len(q_node)}
+    logger.info("[%s] v12 HK2 hydraulic check (series unchanged): %d h above %.0f %% of m_dot_max (max excess "
+                "%.3f K), pipes %s, min margin %.2f K", scen_id, stats["hours_over_reserve"], 100 * reserve,
+                stats["max_excess_K"], stats["binding_pipes"], stats["min_margin_K"])
+    return stats
 
 
 def _apply_spatial_temperature_offsets(cfg: dict, T_VL_ts, scen_id: str) -> None:
