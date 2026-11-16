@@ -1049,3 +1049,104 @@ In SB-HK0 darf der Speicher nur in 413 h direkt entladen, in MM-HK0 in 8.346 h. 
 - Folge: Die Startprüfung kann den Zielwert nicht auswerten („UNCOMPUTABLE“, 70.087 Bedingungen nicht auswertbar, 0 verletzt). Die Abweichung zur Bewertung ist für Punkte ohne WP und Speicher deshalb nicht prüfbar.
 - Kein Einfluss auf R(t) oder Zulässigkeit, daher keine Änderung (Freeze).
 - Die Wurzel dieses Punkts brauchte > 2 h (C1: ≈ 15 min).
+
+## Stand 2026-11-16 10:15 — Stufe 1: Ergebnis der Warteschlange, SB-HK2 unzulässig, Stufe 1b
+
+Die Anweisung des Autors vom 13.11. (b/c) wurde erst am 16.11. umgesetzt. Die Warteschlange war schon am **14.11. 17:31 durch**; die Slots standen seitdem leer. Stand bei Umsetzung (belegt, `output/v12/_launch/stufe1_queue.log`):
+
+| Punkt | Verfahren | Breite | Status |
+|---|---|---|---|
+| MM-HK0-WP0-T0 | Weg A | 0,048 % | ok |
+| MM-HK0-WP1-T0 | Weg A | 0,102 % | ok |
+| MM-HK0-WP1-T14-source | Weg A 0,276 % → **übernommen: C2, Weg AB 0,173 %** | 0,173 % | ok |
+| MM-HK0-WP1-T14-hub | Weg A | 0,180 % | ok |
+| MM-HK0-WP0-T14-hub | Weg A | 0,043 % | ok |
+| MM-HK2-WP0-T0 | Weg A (ohne Start) | 0,050 % | ok |
+| MM-HK2-WP1-T0 | Weg A | 0,152 % | ok |
+| MM-HK2-WP1-T14-source | Weg A | 1,069 % | imprecise → **Weg AB läuft** |
+| MM-HK2-WP1-T14-hub | Weg A | 0,186 % | ok |
+| MM-HK2-WP0-T14-hub | Weg A | 0,063 % | ok |
+| SB-HK0-WP0-T0 | Weg AB | 0,090 % | ok |
+| SB-HK0-WP8-T0 | Weg AB | 0,090 % | ok |
+| SB-HK0-WP8-T146-source | = C1, Weg AB | 0,079 % | ok |
+| SB-HK0-WP8-T146-hub | Weg AB, Start abgelehnt → Binärstart | 1,753 % | → **Neurechnung mit 2. Durchgang** |
+| SB-HK0-WP0-T146-hub | Weg AB | 0,319 % | → **Neurechnung mit 2. Durchgang** |
+| SB-HK2 (alle 5 Punkte) | Weg AB | — | **Februarblock unzulässig** (s. u.) |
+
+- Das einmalige Nachrechnen der beiden imprecise MM-Punkte mit derselben Methode (14.11. 12:27–17:31) ergab erwartungsgemäß **identische** Breiten (0,276 % / 1,069 %). Rechenzeit ohne Nutzen.
+
+### SB-HK2: Februarblock unzulässig (belegt), Entscheidung nötig
+
+- Alle fünf SB-HK2-Punkte brechen im Monatsblock 2 ab (1.2.–7.3.): Presolve „infeasible“, unabhängig vom Design (auch WP0-T0).
+- IIS (`gurobipy.computeIIS` auf `output/exports/AB-0.2500-m02/26fb6d77/solver/infeasible_model.lp`; die eingebaute IIS scheiterte an `'GUROBIFILE' object has no attribute '_solver_model'`): **2 Bedingungen, 1 Schranke**, Blockstunde 492 (21.02.).
+  - `link_heat_demand_j_hoher_weg_to_pipe_hkw_to_hoher_weg(492)`
+  - `HKW_TO_HOHER_WEG_no_delay(492)`
+  - `HKW_TO_HOHER_WEG_m_dot(492) ≤ 255,04 kg/s` (Geschwindigkeitsgrenze der Leitung)
+- Ursache (berechnet): Unter HK2 (Vorlauf aus der Außentemperatur, k = 0,6, Rücklauf 45 °C) braucht Hoher Weg in einzelnen Stunden mehr Massenstrom, als die Leitung zulässt. Das sind milde Tage mit hoher Last, z. B. Jahresstunde 1236: 10,4 °C außen, 22,4 MW, Vorlauf 66 °C.
+  - Nachrechnung mit c_p = 4,186: m_max ≈ 262 kg/s, ≈ 2 Stunden über 255 kg/s (Stunden 1239, 7596). Der Knotenvorlauf liegt im Modell durch den räumlichen Temperaturabfall etwas tiefer, daher die Unzulässigkeit schon in Stunde 1236.
+  - Unter HK0 (gemessen) höchstens 143 kg/s.
+- Das ist eine Modellannahme von HK2, kein Codefehler. **Keine Änderung ohne Autor.** Möglichkeiten:
+  1. HK2-Vorlauf in diesen Stunden lastabhängig anheben (minimaler Vorlauf, der die Rohrgrenze einhält).
+  2. Geschwindigkeitsgrenze für HK2 anheben.
+  3. SB-HK2 aus Stufe 1 nehmen.
+- Die fünf Punkte sind bis zur Entscheidung nicht in der Warteschlange.
+
+### SB-HK0-WP8-T146-hub: Start abgelehnt, Bilanz-Meldung war ein Auswertungsfehler
+
+- Voller Start: Startprüfung 0 Verletzungen (Pyomo, > 1·10⁻⁶), Gurobi aber: „User MIP start violates constraint c_u_x520909_ by 0.000903“ → abgelehnt. Vermutet: Genauigkeitsverlust beim Schreiben der Startwerte.
+- Die Warteschlange hat wie vorgesehen mit Binärstart neu gerechnet: 1,753 %.
+- Die Meldung `start_R = balance_fail` war ein **Auswertungsfehler** in `weg_ab.py`: Im Binärmodus wurde R(t) auf dem Nur-Binär-Start ausgewertet (108 Bilanzterme fehlen, Erzeugung = 0).
+  - R(t) des vollen Starts: `ok`. Endlösung: validation `ok`, |R| ≤ 3,2·10⁻⁷ MW.
+  - Korrigiert in 24d7a18: R(t) des Starts immer auf dem vollen zusammengesetzten Punkt. Das betrifft die Bilanz-Auswertung, daher als Fix nach dem Freeze gemeldet.
+
+### Umsetzung (b) und (c), Tag `p2-v12-stufe1b` (24d7a18)
+
+**(b) Zweiter Durchgang** (`weg_ab.py --second-pass on`, Standard):
+- Monatsblöcke mit Breite > 1 % nach dem ersten Durchgang (1 h) werden einmal mit 2 h neu gerechnet.
+- Weil der neu gerechnete Block einen anderen Füllstand übergibt, werden alle späteren, schon vorhandenen Blöcke beiseitegelegt (`months/_superseded_pass1/`) und neu gerechnet. Ein aus dem ersten Lauf als schwach bekannter Block bekommt direkt 2 h. Erste Durchgänge liegen in `months/_first_pass/`.
+- Angewandt auf die beiden SB-Punkte über 0,10 %:
+  - WP8-T146-hub: schwach April 1,02 %, Mai 38,9 %, August 36,1 %.
+  - WP0-T146-hub: schwach April 1,95 %, Mai 4,69 %.
+- Ergebnisse des ersten Laufs in `<punkt>/pass1_result/`.
+- Hinweis: C1 hatte im Juli 3,95 % und hätte unter der neuen Regel einen zweiten Durchgang bekommen. C1 bleibt unverändert (0,079 %), weil die Regel erst ab dem laufenden Punkt gilt.
+
+**(c)**
+- MM-HK0-WP1-T14-source = **C2** (Weg AB, 0,173 %). Belege:
+  - `git diff --stat bc3cb29 p2-v12-stufe1b -- calion/models configs/paper_2 scripts/paper_2/scenario_runner.py`: **leer**.
+  - `fixed_design.yaml` von C2 byte-gleich mit `output/v12/_designs/MM-HK0-WP1-T14-source.yaml`.
+  - `scenario_meta.json` C2 vs. Stufe-1-Lauf: keine Abweichung.
+  - C2 validation `ok`.
+  - Unterschied nur in den Solver-Einstellungen: C2-Ganzjahr MIPFocus 3, Stufe-1-MM MIPFocus 2.
+- MM-HK2-WP1-T14-source mit **Weg AB**: Kappung = tatsächliche Spitze des Weg-A-Laufs desselben Designs, 0,07089 MW → 0,0709 MW. Arbeitsordner `…/MM-HK2-WP1-T14-source_wegab`.
+
+**diff-Belege zum Tag:**
+- `git diff --stat 74667bc p2-v12-stufe1b -- <Modellpfade>`: **leer**. C1 gilt weiter.
+- `git diff --stat p2-v12-stufe1 p2-v12-stufe1b`: nur `weg_ab.py`, `runs_log.py`, `stufe1_rest.py`, `runs_v12.csv`, `REPORT_v12.md`.
+
+**runs_v12.csv** (`scripts/paper_2/v12/runs_log.py`): enthält jetzt alle Stufe-1-Punkte mit `method`, `point_status` (Toleranz SB 0,10 % / MM 0,20 %), `source_dir`, `adopted_from` / `supersedes` und je Weg-AB-Punkt die Breite jedes Monatsblocks (`block_mXX_gap_pct`, `_status`, `_second_pass`, `_first_pass_gap_pct`). Wird nach jedem Punkt neu geschrieben.
+
+### Zeitlimit-Prüfung des Ganzjahresmodells (Antwort auf die Rückfrage)
+
+Aus dem C1-Log (Abschnitt 2026-11-12 23:35):
+
+| t | Breite |
+|---|---|
+| 1 h | 0,13 % |
+| 1,5 h | 0,109 % |
+| 2 h | 0,110 % |
+| 3 h | 0,102 % |
+| 4 h | 0,079 % |
+
+- Verbesserung zwischen 1,5 h und 4 h: 0,030 Prozentpunkte ≥ 0,005. **Die Regel hat das kürzere Limit nicht gestützt.** Deshalb lief der Punkt mit 4 h bis 02:30.
+- Mit 1,5 h hätte C1 die 0,10 % verfehlt.
+
+### Laufzeitschätzung Rest Stufe 1 (berechnet, Start 16.11. 10:10)
+
+| Slot | Inhalt | Zeit | Ende |
+|---|---|---|---|
+| A | MM-HK2-WP1-T14-source Weg AB | ≈ 6 h (Monatsfolge 1,6 h wie C2, Ganzjahr 4,3 h) | ≈ 16:15 |
+| A, danach | SB-HK0-WP0-T146-hub (2. Durchgang ab April, ≈ 10 h, + Ganzjahr 4,3 h) | ≈ 14,5 h | ≈ 17.11. 07:00 |
+| B | SB-HK0-WP8-T146-hub (2. Durchgang ab April, ≈ 11 h, + Ganzjahr 4,3 h) | ≈ 15,5 h; + 4,3 h, falls der volle Start wieder abgelehnt wird | ≈ 17.11. 02:00–06:00 |
+
+Ohne SB-HK2 ist Stufe 1 damit **≈ 17.11. 07:00** fertig.
+- SB-HK2 nach einer Entscheidung, 5 Punkte, beide Slots: WP0-T0 und WP8-T0 je ≈ 5 h, drei Speicherpunkte je ≈ 14–16 h. Zusammen ≈ 55 Slot-Stunden ≈ **1,2 Tage** zusätzlich.
