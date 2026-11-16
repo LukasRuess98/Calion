@@ -1,0 +1,839 @@
+{
+ "status": "ok",
+ "h0": 0,
+ "n": 8760,
+ "n_checked": 164,
+ "failed": [],
+ "series": {
+  "price": {
+   "family": "electricity price (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "grid_co2": {
+   "family": "grid CO2 factor (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_10": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_11": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_12_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_12_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_12_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_12": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_13_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_13_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_13_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_13": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_14_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_14_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_14": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_15": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_3": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_4_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_4_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_4_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_4_3": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_4": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_5_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_5_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_5": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_6_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_6_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_6_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_6": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_7": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_8": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_9_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_9_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_9": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "hp_main_COP": {
+   "family": "HP COP",
+   "ok": true,
+   "note": ""
+  },
+  "hp_main_COP_hot": {
+   "family": "HP COP hot charging",
+   "ok": true,
+   "note": ""
+  },
+  "hp_main_WRG_cap": {
+   "family": "WRG source capacity",
+   "ok": true,
+   "note": ""
+  },
+  "EBOILER_MAIN_eff": {
+   "family": "UNCHECKED time-indexed Param",
+   "ok": null,
+   "note": "constant"
+  },
+  "J10_TO_J11_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J10_TO_J11_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J10_TO_J11_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J10_TO_J11_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J12_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J12_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J12_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J12_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J13_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J13_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J13_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J11_TO_J13_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J12_TO_J4_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J12_TO_J4_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J12_TO_J4_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J12_TO_J4_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J14_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J14_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J14_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J14_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J15_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J15_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J15_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J13_TO_J15_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J2_TO_J1_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J2_TO_J1_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J2_TO_J1_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J2_TO_J1_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J3_TO_J2_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J3_TO_J2_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J3_TO_J2_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J3_TO_J2_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J4_TO_J5_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J4_TO_J5_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J4_TO_J5_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J4_TO_J5_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J6_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J6_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J6_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J6_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J7_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J7_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J7_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J5_TO_J7_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J7_TO_J8_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J7_TO_J8_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J7_TO_J8_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J7_TO_J8_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J10_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J10_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J10_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J10_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J3_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J3_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J3_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "J9_TO_J3_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J_1_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_1_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_1_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_10_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_10_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_10_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_11_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_11_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_11_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_Q_demand_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_12_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_Q_demand_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_13_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_14_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_14_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_14_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_14_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_14_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_15_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_15_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_15_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_2_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_2_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_2_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_3_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_3_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_3_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_Q_demand_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_Q_demand_3": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_4_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_5_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_5_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_5_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_5_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_5_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_Q_demand_2": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_6_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_7_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_7_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_7_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_8_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_8_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_8_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_9_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_9_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_9_Q_demand_0": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_9_Q_demand_1": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_9_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "outdoor_temp": {
+   "family": "outdoor temperature",
+   "ok": true,
+   "note": ""
+  },
+  "tes_main_preheat_topping": {
+   "family": "preheat alpha",
+   "ok": true,
+   "note": ""
+  },
+  "_co2_grid_expr": {
+   "family": "grid CO2 factor",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_sell": {
+   "family": "electricity price (sell side)",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_buy": {
+   "family": "electricity price (buy side, incl. grid CO2 term)",
+   "ok": null,
+   "note": "affine in h: slope 1"
+  }
+ }
+}

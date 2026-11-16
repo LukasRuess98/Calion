@@ -1,0 +1,91 @@
+{
+ "key": "c824a19015e3112f",
+ "head": "91df70e",
+ "status": "ok",
+ "cases": {
+  "SB-S3-HK0_year": {
+   "status": "ok",
+   "h0": 0,
+   "n": 8760,
+   "n_checked": 237,
+   "failed": []
+  },
+  "SB-S3-HK0_block_feb": {
+   "status": "ok",
+   "h0": 744,
+   "n": 840,
+   "n_checked": 237,
+   "failed": []
+  },
+  "SB-S3-HK0_block_dec": {
+   "status": "ok",
+   "h0": 8016,
+   "n": 744,
+   "n_checked": 237,
+   "failed": []
+  },
+  "SB-S1-HK2_year": {
+   "status": "ok",
+   "h0": 0,
+   "n": 8760,
+   "n_checked": 236,
+   "failed": []
+  },
+  "SB-S1-HK2_block_feb": {
+   "status": "ok",
+   "h0": 744,
+   "n": 840,
+   "n_checked": 236,
+   "failed": []
+  },
+  "SB-S1-HK2_block_dec": {
+   "status": "ok",
+   "h0": 8016,
+   "n": 744,
+   "n_checked": 236,
+   "failed": []
+  },
+  "MM-S3-HK0_year": {
+   "status": "ok",
+   "h0": 0,
+   "n": 8760,
+   "n_checked": 164,
+   "failed": []
+  },
+  "MM-S3-HK0_block_feb": {
+   "status": "ok",
+   "h0": 744,
+   "n": 840,
+   "n_checked": 164,
+   "failed": []
+  },
+  "MM-S3-HK0_block_dec": {
+   "status": "ok",
+   "h0": 8016,
+   "n": 744,
+   "n_checked": 164,
+   "failed": []
+  },
+  "MM-S1-HK2_year": {
+   "status": "ok",
+   "h0": 0,
+   "n": 8760,
+   "n_checked": 163,
+   "failed": []
+  },
+  "MM-S1-HK2_block_feb": {
+   "status": "ok",
+   "h0": 744,
+   "n": 840,
+   "n_checked": 163,
+   "failed": []
+  },
+  "MM-S1-HK2_block_dec": {
+   "status": "ok",
+   "h0": 8016,
+   "n": 744,
+   "n_checked": 163,
+   "failed": []
+  }
+ }
+}

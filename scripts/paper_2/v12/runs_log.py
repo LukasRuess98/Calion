@@ -98,7 +98,12 @@ def row(run: Path) -> dict:
 # Stufe 1 points (2026-11-16): a point is output/v12/stufe1/<NET>/<point>/ with its driver result (wega.json for
 # Weg A, weg_ab.json for Weg AB) and its full-year run in year/<run_id>/. Two points are adopted from tests with an
 # empty model diff to the tag (REPORT): SB-HK0-WP8-T146-source = C1, MM-HK0-WP1-T14-source = C2 (Weg AB).
-ADOPTED = {"SB-HK0-WP8-T146-source": "output/v12/_wegab/c1", "MM-HK0-WP1-T14-source": "output/v12/_wegab/c2"}
+ADOPTED: dict = {}   # Stufe 1c (2026-11-16): every point recomputed after the +1 h fix, no adopted test points
+# old value of each point in the v12_shifted archive (effect measurement of the fix, author 2026-11-16)
+SHIFTED_SRC = {"MM-HK0-WP1-T14-source": "output/v12_shifted/_wegab/c2",            # adopted C2 (Weg AB)
+               "SB-HK0-WP8-T146-source": "output/v12_shifted/_wegab/c1",           # adopted C1 (Weg AB)
+               "SB-HK0-WP8-T146-hub": "output/v12_shifted/stufe1/SB/SB-HK0-WP8-T146-hub/pass1_result",
+               "SB-HK0-WP0-T146-hub": "output/v12_shifted/stufe1/SB/SB-HK0-WP0-T146-hub/pass1_result"}
 TOL = {"stadtbach": 0.10, "memmingen": 0.20}
 
 
@@ -158,6 +163,18 @@ def stufe1_rows(out_base: Path) -> list[dict]:
         r["scenario_id"] = base
         r["supersedes"] = "Weg A point " + base
     rows = [r for r in rows if r["scenario_id"] not in ab or r.get("supersedes")]
+    for r in rows:                         # effect measurement: old value from v12_shifted + difference
+        name = r["scenario_id"]
+        net = "MM" if name.startswith("MM") else "SB"
+        src = ROOT / SHIFTED_SRC.get(name, f"output/v12_shifted/stufe1/{net}/{name}")
+        old = point_row(src, name) if src.exists() else None
+        if old:
+            r.update({"old_UB_EUR": old["UB_EUR"], "old_LB_EUR": old["LB_EUR"], "old_width_pct": old["width_pct"],
+                      "old_method": old["method"], "old_source": str(src.relative_to(ROOT)).replace(chr(92), "/"),
+                      "diff_UB_EUR": r["UB_EUR"] - old["UB_EUR"], "diff_LB_EUR": r["LB_EUR"] - old["LB_EUR"],
+                      "diff_UB_pct": 100 * (r["UB_EUR"] - old["UB_EUR"]) / old["UB_EUR"]})
+        else:
+            r["old_source"] = "none (no shifted result)"
     for name, src in ADOPTED.items():
         r = point_row(ROOT / src, name)
         if r:

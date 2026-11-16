@@ -1,0 +1,1204 @@
+{
+ "status": "ok",
+ "h0": 8016,
+ "n": 744,
+ "n_checked": 236,
+ "failed": [],
+ "series": {
+  "price": {
+   "family": "electricity price (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "grid_co2": {
+   "family": "grid CO2 factor (Param)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_am_mittleren_moos": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_august_wessels_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_beethovenpark": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_don_bosco": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_fraunhofer": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_fuggerstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_grasiger_weg": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hans_boeckler_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hoher_weg": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hooverstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_hunoldsgraben": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_josefinum": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_klinikum": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kreissparkasse": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kuka": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_kurt_schumacher_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_lechhauser_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_lise_meitner_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_man": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_schlettererstr": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_siegfried_aufhaeuser_str": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_sigma_technopark": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_theodor_heuss_platz": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd_j_uni": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "heatd": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "P2H_EXISTING_eff": {
+   "family": "UNCHECKED time-indexed Param",
+   "ok": null,
+   "note": "constant"
+  },
+  "EK_SB_eff": {
+   "family": "UNCHECKED time-indexed Param",
+   "ok": null,
+   "note": "constant"
+  },
+  "hp_sb_COP": {
+   "family": "HP COP",
+   "ok": true,
+   "note": ""
+  },
+  "hp_sb_WRG_cap": {
+   "family": "WRG source capacity",
+   "ok": true,
+   "note": ""
+  },
+  "AVA_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "AVA_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "AVA_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "AVA_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "BMHKW_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "BMHKW_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "BMHKW_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "BMHKW_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "GTOST_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "GTOST_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "GTOST_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "GTOST_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HOHER_WEG_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HOHER_WEG_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HOHER_WEG_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HOHER_WEG_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_HUNOLDSGRABEN_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_KREISSPARKASSE_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_KREISSPARKASSE_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_KREISSPARKASSE_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_KREISSPARKASSE_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_MAN_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_MAN_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_MAN_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_MAN_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_OST_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_OST_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_OST_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_OST_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSW_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSW_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSW_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HKW_TO_PSW_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_BEETHOVENPARK_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_BEETHOVENPARK_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_BEETHOVENPARK_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_BEETHOVENPARK_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_DON_BOSCO_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_DON_BOSCO_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_DON_BOSCO_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_DON_BOSCO_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_FRAUNHOFER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_FRAUNHOFER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_FRAUNHOFER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_FRAUNHOFER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_SIGMA_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_SIGMA_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_SIGMA_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_SIGMA_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_UNI_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_UNI_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_UNI_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWS_TO_UNI_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_AUGUST_WESSELS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_AUGUST_WESSELS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_AUGUST_WESSELS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_AUGUST_WESSELS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_GRASIGER_WEG_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_GRASIGER_WEG_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_GRASIGER_WEG_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_GRASIGER_WEG_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_HOOVERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_HOOVERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_HOOVERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_HOOVERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_KLINIKUM_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_KLINIKUM_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_KLINIKUM_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_KLINIKUM_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_LISE_MEITNER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_LISE_MEITNER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_LISE_MEITNER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_LISE_MEITNER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "HWW_TO_SIEGFRIED_AUFHAEUSER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_AM_MITTLEREN_MOOS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_HANS_BOECKLER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_HANS_BOECKLER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_HANS_BOECKLER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_HANS_BOECKLER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KUKA_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KUKA_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KUKA_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KUKA_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KURT_SCHUMACHER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KURT_SCHUMACHER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KURT_SCHUMACHER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_KURT_SCHUMACHER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_LECHHAUSER_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_LECHHAUSER_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_LECHHAUSER_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "OST_TO_LECHHAUSER_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_FUGGERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_FUGGERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_FUGGERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_FUGGERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_HWS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_HWS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_HWS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_HWS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_THEODOR_HEUSS_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_THEODOR_HEUSS_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_THEODOR_HEUSS_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSS_TO_THEODOR_HEUSS_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_HWW_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_HWW_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_HWW_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_HWW_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_JOSEFINUM_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_JOSEFINUM_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_JOSEFINUM_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_JOSEFINUM_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_SCHLETTERERSTR_T_supply_in": {
+   "family": "network supply temperature (pipe inlet)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_SCHLETTERERSTR_T_supply_out": {
+   "family": "network supply temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_SCHLETTERERSTR_T_return_in": {
+   "family": "network return temperature (pipe)",
+   "ok": true,
+   "note": ""
+  },
+  "PSW_TO_SCHLETTERERSTR_T_return_out": {
+   "family": "network return temperature (pipe outlet)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AM_MITTLEREN_MOOS_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AM_MITTLEREN_MOOS_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AM_MITTLEREN_MOOS_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AUGUST_WESSELS_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AUGUST_WESSELS_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_AUGUST_WESSELS_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_BEETHOVENPARK_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_BEETHOVENPARK_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_BEETHOVENPARK_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_DON_BOSCO_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_DON_BOSCO_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_DON_BOSCO_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FRAUNHOFER_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FRAUNHOFER_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FRAUNHOFER_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FUGGERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FUGGERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_FUGGERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_GRASIGER_WEG_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_GRASIGER_WEG_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_GRASIGER_WEG_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HANS_BOECKLER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HANS_BOECKLER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HANS_BOECKLER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOHER_WEG_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOHER_WEG_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOHER_WEG_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOOVERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOOVERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HOOVERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HUNOLDSGRABEN_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HUNOLDSGRABEN_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HUNOLDSGRABEN_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HWS_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_HWW_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_JOSEFINUM_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_JOSEFINUM_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_JOSEFINUM_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KLINIKUM_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KLINIKUM_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KLINIKUM_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KREISSPARKASSE_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KREISSPARKASSE_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KREISSPARKASSE_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KUKA_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KUKA_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KUKA_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KURT_SCHUMACHER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KURT_SCHUMACHER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_KURT_SCHUMACHER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LECHHAUSER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LECHHAUSER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LECHHAUSER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LISE_MEITNER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LISE_MEITNER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_LISE_MEITNER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_MAN_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_MAN_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_MAN_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_OST_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SCHLETTERERSTR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SCHLETTERERSTR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SCHLETTERERSTR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIEGFRIED_AUFHAEUSER_STR_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIGMA_TECHNOPARK_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIGMA_TECHNOPARK_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_SIGMA_TECHNOPARK_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_THEODOR_HEUSS_PLATZ_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_THEODOR_HEUSS_PLATZ_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_THEODOR_HEUSS_PLATZ_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "J_UNI_T_supply": {
+   "family": "network supply temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_UNI_T_return": {
+   "family": "network return temperature (node)",
+   "ok": true,
+   "note": ""
+  },
+  "J_UNI_Q_demand": {
+   "family": "demand (node / consumer / total)",
+   "ok": true,
+   "note": ""
+  },
+  "outdoor_temp": {
+   "family": "outdoor temperature",
+   "ok": true,
+   "note": ""
+  },
+  "tes_sb_preheat_topping": {
+   "family": "preheat alpha",
+   "ok": true,
+   "note": ""
+  },
+  "_co2_grid_expr": {
+   "family": "grid CO2 factor",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_sell": {
+   "family": "electricity price (sell side)",
+   "ok": true,
+   "note": ""
+  },
+  "objective P_buy": {
+   "family": "electricity price (buy side, incl. grid CO2 term)",
+   "ok": null,
+   "note": "affine in h: slope 1"
+  }
+ }
+}
