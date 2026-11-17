@@ -16,9 +16,12 @@ import csv
 import json
 import os
 import queue
+import re
+import shutil
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -75,6 +78,40 @@ def _done(work: Path) -> bool:
     return False
 
 
+# 2026-11-17: a Gurobi WLS licence refusal ("Overage for too long, 3 active sessions and over the baseline for 31
+# minutes", SB-HK0-WP8-T146-hub m04 second pass, 03:23) made a point fail with rc=1 and the lane moved on. A licence
+# refusal says nothing about the point: wait and retry the same point (finished month blocks are re-used by run_block).
+LIC_PAT = re.compile(r"Overage for too long|No Gurobi license|license (?:has )?expired|WLS.*(?:error|refused)|"
+                     r"Failed to (?:connect|obtain).*licen[cs]e", re.I)
+LIC_WAIT_S, LIC_TRIES = 900, 8
+
+
+def _licence_refused(work: Path, since: float) -> bool:
+    for f in work.rglob("*.out"):
+        try:
+            if f.stat().st_mtime >= since and LIC_PAT.search(f.read_text(encoding="utf-8", errors="replace")):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _restore_first_pass(work: Path):
+    """A month block whose SECOND pass was refused a licence has no result, its first pass sits in months/_first_pass.
+    Put the first pass back (failed attempt -> months/_failed_licence/) so the retry re-uses it and goes straight to the
+    second pass instead of re-solving the first pass (1 h)."""
+    base = work / "months"
+    for mdir in sorted(base.glob("m[0-9][0-9]")):
+        if any(mdir.rglob("meta.json")):
+            continue
+        fp = sorted((base / "_first_pass").glob(f"{mdir.name}_*"))
+        if fp:
+            (base / "_failed_licence").mkdir(exist_ok=True)
+            shutil.move(str(mdir), str(base / "_failed_licence" / f"{mdir.name}_{datetime.now():%Y%m%d%H%M%S}"))
+            shutil.move(str(fp[-1]), str(mdir))
+            log(f"{work.name}: {mdir.name} first pass restored from {fp[-1].name} (second pass is retried)")
+
+
 def _shifted_peak(p):
     """Actual annual peak of the Weg-A run of the same design in the v12_shifted archive (MM Weg AB cap)."""
     f = SHIFTED / "MM" / p["run_id"] / "year" / p["run_id"] / "economics.csv"
@@ -102,9 +139,16 @@ def run_mm(p, cpus):
         if not p["run_id"].endswith("WP0-T0-none") and seed.exists():
             cmd += ["--seed", str(seed.relative_to(ROOT))]
         log(f"MM {p['run_id']} start Weg A (seed {'new C0' if '--seed' in cmd else 'none'})")
-    with open(work / "driver.out", "a", encoding="utf-8") as fh:
-        rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
-                            env=dict(os.environ, PYTHONIOENCODING="utf-8")).returncode
+    for k in range(LIC_TRIES):
+        t0 = time.time()
+        with open(work / "driver.out", "a", encoding="utf-8") as fh:
+            rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
+                                env=dict(os.environ, PYTHONIOENCODING="utf-8")).returncode
+        if rc == 0 or not _licence_refused(work, t0):
+            break
+        log(f"MM {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
+        _restore_first_pass(work)
+        time.sleep(LIC_WAIT_S)
     r = {}
     for f in ("wega.json", "weg_ab.json"):
         if (work / f).exists():
@@ -124,10 +168,18 @@ def run_sb(p, cpus):
     for mode in ("full", "binaries"):
         cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
                "--work", p["work"], "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", mode]
-        log(f"SB {p['run_id']} start Weg AB (cap 0.25 MW, second pass on, start {mode})")
-        with open(work / "driver.out", "a", encoding="utf-8") as fh:
-            rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
-                                env=dict(os.environ, PYTHONIOENCODING="utf-8")).returncode
+        _restore_first_pass(work)
+        for k in range(LIC_TRIES):
+            log(f"SB {p['run_id']} start Weg AB (cap 0.25 MW, second pass on, start {mode})")
+            t0 = time.time()
+            with open(work / "driver.out", "a", encoding="utf-8") as fh:
+                rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, PYTHONIOENCODING="utf-8")).returncode
+            if rc == 0 or not _licence_refused(work, t0):
+                break
+            log(f"SB {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
+            _restore_first_pass(work)
+            time.sleep(LIC_WAIT_S)
         r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         if mode == "full" and r.get("start_rejected"):
             for n in ("year", "year.out", "weg_ab.json", "seed_check.json"):
@@ -157,7 +209,19 @@ def sb_worker(cpus, lane):
         run_sb(p, cpus)
 
 
+WAIT_PID: int | None = None
+
+
 def lane_a():
+    # restart 2026-11-17: the MM point of the killed queue keeps running as an orphan; wait for it, log it, go on
+    if WAIT_PID:
+        try:
+            import psutil
+            log(f"lane A: waiting for running MM process {WAIT_PID}")
+            psutil.Process(WAIT_PID).wait()
+        except Exception:
+            pass
+        runs_log()
     for p in mm_points():
         run_mm(p, "0-15")
     log("lane A: MM through, taking SB points")
@@ -172,4 +236,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--wait-pid" in sys.argv:
+        WAIT_PID = int(sys.argv[sys.argv.index("--wait-pid") + 1])
     main()
