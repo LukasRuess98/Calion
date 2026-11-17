@@ -158,7 +158,15 @@ def month_sequence(args, work, refs, design, cpu_group):
             sup.mkdir(parents=True, exist_ok=True)
             shutil.move(str(mdir), str(sup / f"m{m:02d}_{datetime.now():%Y%m%d%H%M%S}"))
         first_gap = None
-        if known_weak:
+        # restart fix 2026-11-17: a finished block that is re-used on restart while its first pass sits in
+        # months/_first_pass IS the second-pass result -- accept it (before: treated as a first pass -> third pass on
+        # SB-HK0-WP8-T146-hub May, and the later months would have been re-solved)
+        prev_fp = sorted((base / "_first_pass").glob(f"m{m:02d}_*")) if (base / "_first_pass").exists() else []
+        reused_second = not known_weak and bool(prev_fp) and (mdir / d["run_id"] / "meta.json").exists()
+        if reused_second:
+            r = run_block(job, bargs, [cpu_group])
+            r["second_pass"], r["first_pass_gap"] = True, _block_gap(prev_fp[-1] / d["run_id"])
+        elif known_weak:
             r = run_block(job, SimpleNamespace(**dict(vars(bargs), timelimit=args.second_pass_timelimit)), [cpu_group])
             r["second_pass"], r["first_pass_gap"] = True, prev
             dirty = True
