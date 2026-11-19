@@ -105,6 +105,32 @@ SHIFTED_SRC = {"MM-HK0-WP1-T14-source": "output/v12_shifted/_wegab/c2",         
                "SB-HK0-WP8-T146-hub": "output/v12_shifted/stufe1/SB/SB-HK0-WP8-T146-hub/pass1_result",
                "SB-HK0-WP0-T146-hub": "output/v12_shifted/stufe1/SB/SB-HK0-WP0-T146-hub/pass1_result"}
 TOL = {"stadtbach": 0.10, "memmingen": 0.20}
+# author 2026-11-19: both SB-HK0 hub points stay imprecise (method and tolerances closed), with this note
+NOTES = {"SB-HK0-WP8-T146-hub": "Breite aus der unteren Schranke, Startlösung LP-optimal "
+                                "(LP mit fixierten Binärwerten = alte obere Schranke)",
+         "SB-HK0-WP0-T146-hub": "Breite aus der unteren Schranke, Startlösung LP-optimal "
+                                "(LP mit fixierten Binärwerten 136 EUR unter der alten oberen Schranke)"}
+
+
+def _extra_bounds(work: Path) -> list[tuple[float, float | None, str]]:
+    """Other valid full-year runs of the SAME model and point (2026-11-19): the year solve after a rejected full
+    start (Gurobi's own incumbent and bound) and the repaired-start LP (fixed binaries -> feasible, UB only).
+    The point's interval = best UB and best LB over all of them."""
+    import re
+    out = []
+    for f in ("rejected_full_start_year.out", "rejected_full_start_interrupted_year.out"):
+        p = work / f
+        if p.exists():
+            m = re.findall(r"Best objective ([\d.e+\-]+), best bound ([\d.e+\-]+)",
+                           p.read_text(encoding="utf-8", errors="replace"))
+            if m:
+                out.append((float(m[-1][0]), float(m[-1][1]), f))
+    p = work / "_rerun_repaired" / "stageA.out"
+    if p.exists():
+        m = re.findall(r"Optimal objective\s+([\d.e+\-]+)", p.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            out.append((float(m[-1]), None, "_rerun_repaired/stageA (LP, fixed binaries)"))
+    return out
 
 
 def point_row(work: Path, name: str) -> dict | None:
@@ -131,6 +157,19 @@ def point_row(work: Path, name: str) -> dict | None:
         out.update({"UB_EUR": yf["incumbent_EUR"], "LB_EUR": yf["bound_EUR"], "width_EUR": yf["width_EUR"],
                     "width_pct": yf["width_pct"]})
     out["interval_source"] = f"gurobi_bound ({method})"
+    extra = _extra_bounds(work) if yf else []
+    if extra:
+        ub0, lb0 = out["UB_EUR"], out["LB_EUR"]
+        # the log prints 10 significant digits: only a gain above 1 EUR counts as a better run
+        ub = min([ub0] + [u for u, _, _ in extra if u < ub0 - 1.0])
+        lb = max([lb0] + [l for _, l, _ in extra if l is not None and l > lb0 + 1.0])
+        out.update({"UB_main_run_EUR": ub0, "LB_main_run_EUR": lb0, "UB_EUR": ub, "LB_EUR": lb, "width_EUR": ub - lb,
+                    "width_pct": 100 * (ub - lb) / ub,
+                    "UB_from": "main" if ub == ub0 else next(s for u, _, s in extra if u == ub),
+                    "LB_from": "main" if lb == lb0 else next(s for _, l, s in extra if l == lb)})
+        out["interval_source"] += " + best over " + ", ".join(s for _, _, s in extra)
+    if name in NOTES:
+        out["note"] = NOTES[name]
     out["method"] = method
     out["source_dir"] = str(work.relative_to(ROOT)).replace("\\", "/")
     tol = TOL.get(out["network"], 0.10)
