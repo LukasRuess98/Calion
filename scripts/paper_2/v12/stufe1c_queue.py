@@ -165,7 +165,19 @@ def run_sb(p, cpus):
         return
     work.mkdir(parents=True, exist_ok=True)
     f = work / "weg_ab.json"
-    for mode in ("full", "binaries"):
+    modes = ("full", "binaries")
+    # 2026-11-19: a year solve interrupted AFTER Gurobi rejected the full start (log "User MIP start did not produce")
+    # resumes directly with the approved binaries-only fallback instead of repeating the rejected full start (4 h);
+    # the interrupted attempt is moved aside like a finished rejected one.
+    yo = work / "year.out"
+    if yo.exists() and not _done(work) and \
+            "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
+        for n in ("year", "year.out", "seed_check.json"):
+            if (work / n).exists():
+                os.replace(work / n, work / f"rejected_full_start_interrupted_{n}")
+        log(f"SB {p['run_id']}: full start was REJECTED in the interrupted year solve -> binaries only")
+        modes = ("binaries",)
+    for mode in modes:
         cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
                "--work", p["work"], "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", mode]
         _restore_first_pass(work)
