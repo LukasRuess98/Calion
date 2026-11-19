@@ -40,6 +40,7 @@ from typing import Any, Optional
 
 import matplotlib
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 import yaml
@@ -332,105 +333,62 @@ data_audit_md = write_data_audit(SITES)
 print("data_audit.md geschrieben.")
 
 # %% [markdown]
-# ### Day-Ahead-Preisreihen (2023 relabelt aus 2019, 2024 vom Datenhalter als
-# 15-min geliefert - Rohwerte sind aber je Stunde konstant, s. Review-Befund:
-# effektiv Stundenpreise im 15-min-Zeilenraster, keine echte 15-min-Variation)
+# ### Day-Ahead-Preisreihen (reale SMARD/Bundesnetzagentur DE-LU-Stundenpreise,
+# 2023 + 2024, kein Remapping; je 4x auf 15-min repliziert, s. §5.3 -
+# s. config.yaml:prices.provenance_note)
 
 # %%
 PRICE_QUALITY: dict[str, Any] = {}
 
 
 def load_price_series() -> dict[int, pd.Series]:
-    """Liefert je Preisjahr eine 15-min-Reihe (EUR/MWh, UTC-Index)."""
+    """Liefert je Preisjahr eine 15-min-Reihe (EUR/MWh, UTC-Index), aus realen
+    SMARD-DE-LU-Day-Ahead-Stundenpreisen (kein Jahres-Remapping mehr, beide
+    Jahre identisch verarbeitet). Ein volles Berlin-lokales Kalenderjahr
+    entspricht unabhaengig von der Zeitumstellung immer exakt 365*24 bzw.
+    366*24 (Schaltjahr) realen Stunden (Fruehjahrs-/Herbstumstellung heben
+    sich innerhalb des Jahres auf)."""
     pcfg = CONFIG["prices"]
     prices: dict[int, pd.Series] = {}
+    expected_hours = {2023: 8760, 2024: 8784}
 
-    # --- 2023 (Rohdatei 2019, per Datenhalter-Bestätigung als 2023-Werte
-    #     genutzt; 1:1-Remapping da beide Jahre 8760 h, kein Schaltjahr) ---
-    p23_path = BASE_DIR / pcfg["file_2023"]
-    raw23 = pd.read_csv(p23_path, sep=None, engine="python")
-    raw23.columns = [c.strip().lstrip("﻿") for c in raw23.columns]
-    col = pcfg["col_2023_raw"]
-    if col not in raw23.columns:
-        raise MissingParameterError(f"Preisspalte '{col}' fehlt in {p23_path.name}")
-    ts_src = pd.to_datetime(raw23["Start date"], format="%d.%m.%Y %H:%M", errors="raise")
-    src_local = pd.DatetimeIndex(ts_src).tz_localize(
-        "Europe/Berlin", ambiguous="infer", nonexistent="shift_forward")
-    vals = pd.to_numeric(raw23[col].astype(str).str.replace(",", "."), errors="raise")
-    s19 = pd.Series(vals.to_numpy(), index=src_local).sort_index()
-    s19 = s19[~s19.index.duplicated(keep="first")]
-    n19 = len(s19)
-    if n19 != 8760:
-        raise MissingParameterError(
-            f"strompreis_2023.csv: erwartet 8760 Stundenwerte (Jahr ohne Schalttag), "
-            f"gefunden {n19} -> kontrollierter Abbruch statt stiller Weiterverarbeitung.")
-    # 1:1 Remapping Stunde-des-Jahres 2019 -> 2023 (beide 365 Tage, kein Wochentag-Offset erzwungen)
-    idx_2023 = pd.date_range("2023-01-01 00:00", periods=8760, freq="h", tz="Europe/Berlin")
-    s2023_h = pd.Series(s19.to_numpy(), index=idx_2023).tz_convert("UTC")
-    # §5.3: Stundenpreise werden 4x wiederholt (kein Interpolieren) auf 15-min.
-    s2023 = s2023_h.reindex(s2023_h.index.repeat(4))
-    step = pd.Timedelta(minutes=15)
-    offsets = np.tile(np.arange(4) * step, len(s2023_h))
-    s2023.index = s2023_h.index.repeat(4) + pd.to_timedelta(offsets)
-    prices[2023] = s2023
+    for year, file_key, col_key in ((2023, "file_2023", "col_2023_raw"),
+                                     (2024, "file_2024", "col_2024_raw")):
+        path = BASE_DIR / pcfg[file_key]
+        raw = pd.read_csv(path, sep=None, engine="python")
+        raw.columns = [c.strip().lstrip("﻿") for c in raw.columns]
+        col = pcfg[col_key]
+        if col not in raw.columns:
+            raise MissingParameterError(f"Preisspalte '{col}' fehlt in {path.name}")
+        ts_src = pd.to_datetime(raw["Start date"], format="%d.%m.%Y %H:%M", errors="raise")
+        src_local = pd.DatetimeIndex(ts_src).tz_localize(
+            "Europe/Berlin", ambiguous="infer", nonexistent="shift_forward")
+        vals = pd.to_numeric(raw[col].astype(str).str.replace(",", "."), errors="raise")
+        s_h = pd.Series(vals.to_numpy(), index=src_local).sort_index()
+        s_h = s_h[~s_h.index.duplicated(keep="first")]
+        n_h = len(s_h)
+        exp_n = expected_hours[year]
+        if n_h != exp_n:
+            raise MissingParameterError(
+                f"{path.name}: erwartet {exp_n} Stundenwerte ({year}"
+                f"{' Schaltjahr' if year == 2024 else ''}), gefunden {n_h} -> "
+                "kontrollierter Abbruch statt stiller Weiterverarbeitung.")
+        n_negative = int((s_h < 0).sum())
+        PRICE_QUALITY[year] = {
+            "source": "SMARD (Bundesnetzagentur), Marktdatenmarktplatz, "
+                      "Grosshandelspreise Day-Ahead DE-LU (filter 4169)",
+            "n_hours": n_h, "n_missing": 0, "n_negative": n_negative,
+            "min_eur_mwh": float(s_h.min()), "max_eur_mwh": float(s_h.max()),
+            "mean_eur_mwh": float(s_h.mean()),
+        }
+        s_utc_h = s_h.tz_convert("UTC")
+        # §5.3: Stundenpreise werden 4x wiederholt (kein Interpolieren) auf 15-min.
+        s_15 = s_utc_h.reindex(s_utc_h.index.repeat(4))
+        step = pd.Timedelta(minutes=15)
+        offsets = np.tile(np.arange(4) * step, len(s_utc_h))
+        s_15.index = s_utc_h.index.repeat(4) + pd.to_timedelta(offsets)
+        prices[year] = s_15
 
-    # --- 2024 (vom Datenhalter im 15-min-Zeilenraster geliefert; die vier
-    # Werte je Stunde sind im Rohfile identisch -> effektiv Stundenpreise,
-    # s. Kommentar oben) ---
-    p24_path = BASE_DIR / pcfg["file_2024"]
-    raw24 = pd.read_csv(p24_path, sep=None, engine="python")
-    raw24.columns = [c.strip().lstrip("﻿") for c in raw24.columns]
-    ts24 = pd.to_datetime(raw24["Start date"] + " " + raw24["End date"], errors="raise")
-    # 15-min-Granularität: 'infer' scheitert am DST-Rückstellblock (pytz-
-    # Limitation bei Sub-Stunden-Frequenz). Ambige Stunde (2024-10-27
-    # 02:00-03:00 lokal) wird als NaT markiert und verworfen (dokumentierter
-    # Verlust von 4 Viertelstunden-Preisen von 35.136, < 0.02 %).
-    ts24_local = pd.DatetimeIndex(ts24).tz_localize(
-        "Europe/Berlin", ambiguous="NaT", nonexistent="shift_forward")
-    vals24 = pd.to_numeric(raw24["strompreis"].astype(str).str.replace(",", "."), errors="raise")
-    vals24_eur_mwh = vals24.to_numpy() * pcfg["col_2024_unit_scale_to_eur_mwh"]
-    s2024_raw = pd.Series(vals24_eur_mwh, index=ts24_local)
-    n_nat = int(s2024_raw.index.isna().sum())
-    s2024_raw = s2024_raw[s2024_raw.index.notna()]
-    s2024 = s2024_raw.tz_convert("UTC").sort_index()
-    s2024 = s2024[~s2024.index.duplicated(keep="first")]
-    n_missing = EXPECTED_INTERVALS[2024] - len(s2024)
-    if n_missing > 8:   # mehr als die erwarteten ~4 DST-Werte -> echter Fehler
-        raise MissingParameterError(
-            f"strompreis_2024.csv: erwartet {EXPECTED_INTERVALS[2024]} 15-min-Werte, "
-            f"gefunden {len(s2024)} (NaT-Drop={n_nat}).")
-    # Lücke (DST-Rückstellung) offen als NaT im Kalenderraster sichtbar machen,
-    # dann deterministisch mit dem unmittelbar vorherigen verfügbaren 15-min-
-    # Preis fortschreiben (Forward Fill). Das ist für Day-Ahead-Preisreihen
-    # die konventionellere Imputation als ein Jahresmittel-Sentinel; betrifft
-    # < 0,02% der Zeitschritte, dokumentiert in PRICE_QUALITY/open_issues.md.
-    full_idx = pd.date_range(s2024.index.min(), s2024.index.max(), freq="15min", tz="UTC")
-    s2024 = s2024.reindex(full_idx)
-    n_gap_before_ffill = int(s2024.isna().sum())
-    if n_gap_before_ffill > 8:
-        raise MissingParameterError(
-            f"strompreis_2024.csv: mehr fehlende Viertelstundenpreise als im "
-            f"erwarteten DST-Block zulässig: {n_gap_before_ffill}.")
-    n_imputed_total = n_nat + n_gap_before_ffill
-    pct_imputed = 100.0 * n_imputed_total / EXPECTED_INTERVALS[2024]
-    PRICE_QUALITY[2024] = {
-        "n_nat_localize_dropped": n_nat,
-        "n_gap_before_ffill": n_gap_before_ffill,
-        "n_imputed_total": n_imputed_total,
-        "imputation_method": "forward_fill_previous_15min_price",
-        "note": f"DST-Umstellungen 2024 (Frühjahr: {n_nat} beim Lokalisieren verworfene "
-                f"mehrdeutige Zeitstempel; Herbst: {n_gap_before_ffill} beim Reindexieren "
-                f"entstandene Lücken); zusammen {n_imputed_total} von "
-                f"{EXPECTED_INTERVALS[2024]} 15-min-Werten ({pct_imputed:.3f}%) werden mit "
-                "dem unmittelbar vorherigen verfügbaren 15-min-Preis fortgeschrieben, s. "
-                "open_issues.md.",
-    }
-    s2024 = s2024.ffill()
-    if s2024.isna().any():
-        raise MissingParameterError(
-            "strompreis_2024.csv: fehlende Preise am Reihenbeginn, Forward Fill "
-            "nicht möglich.")
-    prices[2024] = s2024
     return prices
 
 
@@ -1455,20 +1413,38 @@ _report("T11a", "Objective-Rekonstruktion aus Komponenten = Solverwert", recon_e
         f"max rel. Fehler={recon_err:.2e}")
 
 # %%
-# --- T11b: P_max_15min >= P_max_60min (kleine Validierungsteilmenge) -------
-# 15-min-Auflösung ist unabhängig vom Standort inhärent langsam (s. "Modell-
-# Zeitauflösung"-Notiz in §1 - das war genau der Befund, der zur 1h-Primär-
-# auflösung geführt hat). Im DRY_RUN wird dieser Solve daher komplett
-# übersprungen statt nur verkleinert (ein einzelner 15-min-Solve dauert auch
-# für den kleinsten Standort mehrere Minuten).
+# --- T11b: 15-min-vs-1h-Konsistenzpruefung (umgebaut 2026-10-27) -----------
+# Die fruehere Fassung verlangte P_max(15min, OPTIMIERT) >= P_max(60min,
+# OPTIMIERT) als harte Invariante. Das gilt nur fuer exogene Lastgaenge
+# (Grundlast), NICHT fuer den optimierten Netzbezug: im 15-min-Modell kann
+# die Waermepumpe/EK innerhalb der Stunde flexibel um Grundlastspitzen herum
+# dispatcht werden, der optimierte P_max DARF daher sinken (das ist
+# erwuenschte, physikalisch sinnvolle Flexibilitaet, kein Fehler). Mit den
+# echten, volatileren SMARD-Preisen (2026-10-27-Umstellung) wird diese
+# Flexibilitaet fuer Chemie tatsaechlich genutzt, was die alte Invariante
+# faelschlich als FAIL meldete. Neue, methodisch korrekte Pruefung (4 Teile,
+# Nutzervorgabe 2026-10-27):
+#   1) harte Invariante NUR auf die exogene Grundlast: max(P_base_15) >=
+#      max(P_base_60) (reine Datenaggregation, muss immer gelten).
+#   2) Konsistenz-Check ohne Re-Optimierung: der optimale 1h-Dispatch
+#      (HP+EK-Anteil, aus P_1h - P_base_1h) wird 4x auf 15-min repliziert,
+#      zur ECHTEN 15-min-Grundlast addiert; der resultierende Peak muss
+#      >= P_max(60min) sein (folgt mathematisch aus (1), dient als
+#      Konsistenz-/Regressionstest auf die Replikationslogik).
+#   3) der tatsaechlich OPTIMIERTE 15-min-P_max wird nur berichtet (Wert +
+#      % Differenz zu 60min), fliesst NICHT ins Pass/Fail-Kriterium ein.
+#   4) LCOH_inc-Abweichung 15min vs 60min bleibt hartes Kriterium (<2%,
+#      bisher beobachtet < 0.1%).
 if DRY_RUN:
     VALIDATION_15MIN_SITES = []
     df_val15 = pd.DataFrame(columns=["run_id", "site_id", "is_optimal", "P_max_kw",
                                       "totex_eur", "q_useful_mwh"])
-    t11b_df = pd.DataFrame(columns=["site", "P_max_60_kw", "P_max_15_kw", "P_max_15_ge_60",
-                                     "LCOH_inc_delta_pct"])
+    t11b_df = pd.DataFrame(columns=["site", "P_base_max_60_kw", "P_base_max_15_kw",
+                                     "P_base_15_ge_60", "P_max_crosscheck_15_kw",
+                                     "P_max_crosscheck_ge_60", "P_max_60_kw", "P_max_15_kw",
+                                     "P_max_15_vs_60_pct", "LCOH_inc_delta_pct"])
     print("[DRY_RUN] T11b (15-min-Validierung) übersprungen (s. Kommentar oben).")
-    _report("T11b", "P_max(15min) >= P_max(60min) - im DRY_RUN übersprungen", True, "DRY_RUN")
+    _report("T11b", "15-min-Konsistenzpruefung - im DRY_RUN übersprungen", True, "DRY_RUN")
 else:
     # BASE + ELEC bei beiden Auflösungen, damit die tatsächlich im Paper
     # berichtete Kennzahl LCOH_inc=(K_ELEC-K_BASE)/Q_useful verglichen wird
@@ -1486,6 +1462,9 @@ else:
     df_val15.to_parquet(OUT_DIR / "kpi_validation_15min.parquet", index=False)
     assert bool(df_val15["is_optimal"].all()), "T11b FAIL: mind. ein 15-min-Validierungslauf nicht optimal."
 
+    LCOH_DELTA_TOL_PCT = 2.0  # neu eingefuehrter expliziter Schwellwert (Nutzervorgabe 2026-10-27);
+    # bisher beobachtete Abweichungen lagen bei < 0.1%, 2% ist grosszuegig bemessen.
+
     t11b_rows = []
     for site in VALIDATION_15MIN_SITES:
         elec_1h = df_s1_s4[(df_s1_s4["site_id"] == site) & (df_s1_s4["config_name"] == "ELEC")
@@ -1497,18 +1476,52 @@ else:
 
         lcoh_inc_1h = (elec_1h["totex_eur"] - base_1h["totex_eur"]) / max(elec_1h["q_useful_mwh"], 1e-9)
         lcoh_inc_15 = (elec_15["totex_eur"] - base_15["totex_eur"]) / max(elec_15["q_useful_mwh"], 1e-9)
+        lcoh_delta_pct = 100.0 * (lcoh_inc_15 - lcoh_inc_1h) / max(abs(lcoh_inc_1h), 1e-9)
+
+        # (1) harte Invariante auf die exogene Grundlast (reine Rohdaten, kein Solve).
+        p_base_60 = SITES_1H[site].df["p_base_kw"].to_numpy()
+        p_base_15 = SITES[site].df["p_base_kw"].to_numpy()
+        p_base_max_60 = float(p_base_60.max())
+        p_base_max_15 = float(p_base_15.max())
+
+        # (2) Konsistenz-Check: 1h-Dispatch (HP+EK-Anteil) unveraendert 4x auf
+        #     15-min repliziert + ECHTE 15-min-Grundlast -> Peak muss >= 60min sein.
+        run_id_1h = make_run_id(site, "ELEC", "agnes", None, "dayahead", "optimize", "1h")
+        ts_1h = TS_STORE[run_id_1h]
+        dispatch_1h = ts_1h["P"].to_numpy() - p_base_60
+        assert len(p_base_15) == 4 * len(dispatch_1h), (
+            f"T11b: 15-min-Grundlast ({len(p_base_15)}) ist kein exaktes 4x von "
+            f"1h-Dispatch ({len(dispatch_1h)}) fuer {site}.")
+        p_crosscheck_15 = p_base_15 + np.repeat(dispatch_1h, 4)
+        p_max_crosscheck_15 = float(p_crosscheck_15.max())
+
         t11b_rows.append({
-            "site": site, "P_max_60_kw": float(elec_1h["P_max_kw"]), "P_max_15_kw": float(elec_15["P_max_kw"]),
-            "P_max_15_ge_60": bool(elec_15["P_max_kw"] >= elec_1h["P_max_kw"] - 1e-3),
+            "site": site,
+            "P_base_max_60_kw": p_base_max_60, "P_base_max_15_kw": p_base_max_15,
+            "P_base_15_ge_60": bool(p_base_max_15 >= p_base_max_60 - 1e-6),
+            "P_max_crosscheck_15_kw": p_max_crosscheck_15,
+            "P_max_crosscheck_ge_60": bool(p_max_crosscheck_15 >= float(elec_1h["P_max_kw"]) - 1e-3),
+            # (3) nur Berichtsgroesse, kein Pass/Fail-Kriterium.
+            "P_max_60_kw": float(elec_1h["P_max_kw"]), "P_max_15_kw": float(elec_15["P_max_kw"]),
+            "P_max_15_vs_60_pct": 100.0 * (float(elec_15["P_max_kw"]) - float(elec_1h["P_max_kw"]))
+                                   / max(float(elec_1h["P_max_kw"]), 1e-9),
+            # (4) hartes Kriterium (unveraendert, Toleranz neu explizit gemacht).
             "LCOH_inc_1h_eur_mwh": lcoh_inc_1h, "LCOH_inc_15min_eur_mwh": lcoh_inc_15,
-            "LCOH_inc_delta_pct": 100.0 * (lcoh_inc_15 - lcoh_inc_1h) / max(abs(lcoh_inc_1h), 1e-9),
+            "LCOH_inc_delta_pct": lcoh_delta_pct,
+            "LCOH_delta_within_tol": bool(abs(lcoh_delta_pct) < LCOH_DELTA_TOL_PCT),
         })
     t11b_df = pd.DataFrame(t11b_rows)
     t11b_df.to_csv(OUT_DIR / "validation_15min_lcoh_inc.csv", index=False)
     print(t11b_df.to_string(index=False))
-    _report("T11b", "P_max(15min) >= P_max(60min); LCOH_inc konsistent (BASE+ELEC) verglichen",
-            bool(t11b_df["P_max_15_ge_60"].all()),
-            t11b_df[["site", "P_max_60_kw", "P_max_15_kw", "LCOH_inc_delta_pct"]].to_string(index=False))
+    t11b_pass = bool(t11b_df["P_base_15_ge_60"].all() and t11b_df["P_max_crosscheck_ge_60"].all()
+                      and t11b_df["LCOH_delta_within_tol"].all())
+    _report("T11b", "Grundlast-Invariante (hart) + Dispatch-Konsistenz-Crosscheck (hart) + "
+                     f"LCOH_inc-Abweichung < {LCOH_DELTA_TOL_PCT:.0f}% (hart); "
+                     "optimierter P_max(15min) vs. P_max(60min) nur berichtet, nicht bewertet",
+            t11b_pass,
+            t11b_df[["site", "P_base_15_ge_60", "P_max_crosscheck_ge_60",
+                     "P_max_60_kw", "P_max_15_kw", "P_max_15_vs_60_pct",
+                     "LCOH_inc_delta_pct"]].to_string(index=False))
 
 # %%
 # --- T12: Determinismus + Solververgleich (HiGHS Dual-Simplex vs. IPM) -----
@@ -1955,16 +1968,58 @@ BLUE_SHADES = ["#08306B", "#2171B5", "#4292C6", "#9ECAE1"]
 BLUE_DARK, BLUE_MED, BLUE_MED2, BLUE_LIGHT = BLUE_SHADES
 
 SITE_LABEL_DE = {sid: CONFIG["sites"][sid]["label_de"].split(" (")[0] for sid in SITE_IDS}
+# Kurzform wie in Tab. 2 (ZWF-Druckvorgabe: Standortnamen kurz in Abbildungen)
+SITE_LABEL_SHORT = {"food": "Lebensmittel", "chemistry": "Chemie", "metal": "Metall", "paper": "Papier"}
 SITE_COLOR = dict(zip(("food", "chemistry", "metal", "paper"), BLUE_SHADES))
 SITE_ORDER = [s for s in ("food", "chemistry", "metal", "paper") if s in SITE_IDS]  # kanonische Reihenfolge, gefiltert auf SITE_IDS (DRY_RUN)
-TECH_COLOR = dict(zip(("hp", "ek", "gb", "tes"), BLUE_SHADES))
-TECH_LABEL = {"hp": "Wärmepumpe", "ek": "Elektrodenkessel", "gb": "Gaskessel", "tes": "Wärmespeicher"}
+# Eigene Blau-Rampe für Technologien (ColorBrewer "PuBu", getrennt von
+# SITE_COLOR/"Blues"): Standorte und Technologien teilen sich sonst dieselben
+# 4 Töne, was in Abb. 2 (Standort- und Tech-Legende im selben Bild) zu
+# Verwechslungen führt (Nutzerfeedback 2026-10-27).
+TECH_SHADES = ["#045A8D", "#2B8CBE", "#74A9CF", "#BDC9E1"]
+TECH_COLOR = dict(zip(("hp", "ek", "gb", "tes"), TECH_SHADES))
+TECH_LABEL = {"hp": "Wärmepumpe (HP)", "ek": "Elektrodenkessel (EK)", "gb": "Gaskessel (GB)", "tes": "Wärmespeicher (TES)"}
 REGIME_COLOR = {"stromnev": BLUE_MED2, "agnes": BLUE_DARK}
 REGIME_LS = {"stromnev": "--", "agnes": "-"}
 
+# --- ZWF-Druckqualität (Nutzervorgabe 2026-10-26) ---------------------------
+# Breite 16 cm, serifenlose Schrift 8 pt (Ticks >=7 pt), Linien 0,8-1 pt,
+# PDF (Vektor) + PNG 600 dpi, KEIN Titel im Bild (Abb.-Nummer steht in Word),
+# Dezimalkomma, "€" statt "EUR".
+FIG_WIDTH_CM = 16.0
+FIG_WIDTH_IN = FIG_WIDTH_CM / 2.54
+
+
+def fig_size(height_cm: float) -> tuple[float, float]:
+    return (FIG_WIDTH_IN, height_cm / 2.54)
+
+
+def _de_fmt(x: float, pos=None) -> str:
+    """Dezimalkomma-Tick-Formatter (Tausenderpunkt nur bei Bedarf weggelassen,
+    ZWF-Konvention: schlicht Komma statt Punkt). Nullpunkt immer als "0" ohne
+    Nachkommastellen, unabhängig vom Wertebereich der übrigen Ticks (sonst
+    "0,00" neben ganzzahligen Nachbar-Ticks wie 10, 20, ...)."""
+    if x == 0:
+        return "0"
+    s = f"{x:,.0f}" if abs(x) >= 1 else f"{x:.2f}"
+    return s.replace(",", "§").replace(".", ",").replace("§", ".")
+
+
+DE_FORMATTER = mticker.FuncFormatter(_de_fmt)
+
+
+def apply_de_format(ax, axis: str = "y"):
+    if axis in ("y", "both"):
+        ax.yaxis.set_major_formatter(DE_FORMATTER)
+    if axis in ("x", "both"):
+        ax.xaxis.set_major_formatter(DE_FORMATTER)
+
+
 plt.rcParams.update({
-    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
-    "figure.dpi": 150, "savefig.dpi": 300, "axes.spines.top": False, "axes.spines.right": False,
+    "font.family": "sans-serif", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+    "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7.5,
+    "lines.linewidth": 0.9, "axes.linewidth": 0.8,
+    "figure.dpi": 150, "savefig.dpi": 600, "axes.spines.top": False, "axes.spines.right": False,
 })
 
 
@@ -1976,40 +2031,113 @@ def save_fig(fig, name: str):
 
 # %%
 # --- Abbildung 1: Systemgrenze/Superstruktur (statisch) ---------------------
+# ZWF-Druckvorgabe: Kürzel wie im Text (HP/EK/GB/TES), Entladepfeil
+# TES->Prozesswärme explizit beschriftet, kein Titel im Bild, Breite 16 cm.
 def fig01_superstructure():
-    fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    ax.axis("off")
-    boxes = {
-        "grid": (0.02, 0.4, 0.14, 0.2, "Netz\n(StromNEV/AgNes)"),
-        "base": (0.30, 0.72, 0.16, 0.16, "Grundlast\n$P^{base}_t$"),
-        "hp": (0.30, 0.50, 0.16, 0.14, "Wärmepumpe\n(COP)"),
-        "ek": (0.30, 0.32, 0.16, 0.14, "Elektroden-\nkessel"),
-        "gb": (0.30, 0.14, 0.16, 0.14, "Gaskessel\n(Erdgas)"),
-        "tes": (0.58, 0.32, 0.16, 0.14, "Wärme-\nspeicher"),
-        "heat": (0.80, 0.32, 0.16, 0.14, "Prozesswärme\n$Q_{PW,t}$ (1 Band)"),
+    # Layout in echten Zoll berechnet (gemessen über fig.dpi, unabhängig vom
+    # Achsen-Datenkoordinatensystem): 1 Karton = genau 1 Zoll, Boxgrößen aus
+    # dem tatsächlich gerenderten Textbedarf je Label (statt geschätzter
+    # 0..1-Koordinaten) - verhindert Text-Box-Kollisionen bei 8pt-Schrift.
+    labels = {
+        "grid": "Netz\n(StromNEV/AgNes)",
+        "base": "Grundlast\n$P^{base}_t$",
+        "hp": "Wärmepumpe (HP)\n(COP)",
+        "ek": "Elektroden-\nkessel (EK)",
+        "gb": "Gaskessel (GB)\n$\\eta_{GB}$",
+        "tes": "Wärme-\nspeicher (TES)",
+        "heat": "Prozesswärme\n$Q_{PW,t}$",
     }
+
+    fig_meas = plt.figure(figsize=fig_size(9.5))
+    ax_meas = fig_meas.add_axes([0, 0, 1, 1])
+    ax_meas.axis("off")
+    fig_meas.canvas.draw()
+    renderer = fig_meas.canvas.get_renderer()
+    sizes = {}
+    for key, label in labels.items():
+        t = ax_meas.text(0.5, 0.5, label, ha="center", va="center", fontsize=8)
+        bbox = t.get_window_extent(renderer=renderer)
+        sizes[key] = (bbox.width / fig_meas.dpi, bbox.height / fig_meas.dpi)
+    plt.close(fig_meas)
+
+    PAD_X, PAD_Y = 0.10, 0.08  # Zoll
+    GAP_X = 0.45
+    GAP_Y_MID = 0.12
+
+    w_grid, h_grid = sizes["grid"][0] + 2 * PAD_X, sizes["grid"][1] + 2 * PAD_Y
+    w_mid = max(sizes[k][0] for k in ("base", "hp", "ek", "gb")) + 2 * PAD_X
+    h_mid = max(sizes[k][1] for k in ("base", "hp", "ek", "gb")) + 2 * PAD_Y
+    w_tes, h_tes = sizes["tes"][0] + 2 * PAD_X, sizes["tes"][1] + 2 * PAD_Y
+    w_heat, h_heat = sizes["heat"][0] + 2 * PAD_X, sizes["heat"][1] + 2 * PAD_Y
+
+    mid_total_h = 4 * h_mid + 3 * GAP_Y_MID
+    content_h = max(h_grid, mid_total_h, h_tes, h_heat)
+    eq_h = 0.35
+    erdgas_h = 0.30
+    W_IN = FIG_WIDTH_IN
+    H_IN = content_h + eq_h + erdgas_h + 0.25
+
+    content_w = w_grid + GAP_X + w_mid + GAP_X + w_tes + GAP_X + w_heat
+    x0 = max(0.08, (W_IN - content_w) / 2)
+
+    y_mid_center = erdgas_h + 0.15 + content_h / 2
+    x = x0
+    grid_box = (x, y_mid_center - h_grid / 2, w_grid, h_grid)
+    x += w_grid + GAP_X
+
+    y0 = y_mid_center + mid_total_h / 2 - h_mid
+    base_box = (x, y0, w_mid, h_mid)
+    hp_box = (x, y0 - (h_mid + GAP_Y_MID), w_mid, h_mid)
+    ek_box = (x, y0 - 2 * (h_mid + GAP_Y_MID), w_mid, h_mid)
+    gb_box = (x, y0 - 3 * (h_mid + GAP_Y_MID), w_mid, h_mid)
+    x += w_mid + GAP_X
+
+    tes_box = (x, y_mid_center - h_tes / 2, w_tes, h_tes)
+    x += w_tes + GAP_X
+
+    heat_box = (x, y_mid_center - h_heat / 2, w_heat, h_heat)
+
+    boxes = {"grid": (*grid_box, labels["grid"]), "base": (*base_box, labels["base"]),
+             "hp": (*hp_box, labels["hp"]), "ek": (*ek_box, labels["ek"]),
+             "gb": (*gb_box, labels["gb"]), "tes": (*tes_box, labels["tes"]),
+             "heat": (*heat_box, labels["heat"])}
+
+    fig, ax = plt.subplots(figsize=(W_IN, H_IN))
+    ax.set_position([0, 0, 1, 1])
+    ax.axis("off")
+    ax.set_xlim(0, W_IN)
+    ax.set_ylim(0, H_IN)
+
     for key, (x, y, w, h, label) in boxes.items():
-        fc = "#ffffff"
-        ax.add_patch(plt.Rectangle((x, y), w, h, fill=True, facecolor=fc,
-                                    edgecolor=OKABE_ITO["schwarz"], linewidth=1.2))
+        ax.add_patch(plt.Rectangle((x, y), w, h, fill=True, facecolor="#ffffff",
+                                    edgecolor=OKABE_ITO["schwarz"], linewidth=1.0))
         ax.text(x + w / 2, y + h / 2, label, ha="center", va="center", fontsize=8)
-    arrow_kw = dict(arrowstyle="-|>", color=OKABE_ITO["schwarz"], linewidth=1.1, mutation_scale=12)
+
+    arrow_kw = dict(arrowstyle="-|>", color=OKABE_ITO["schwarz"], linewidth=0.9, mutation_scale=10)
+    gx, gy, gw, gh, _ = boxes["grid"]
     for tgt in ("base", "hp", "ek"):
         x, y, w, h, _ = boxes[tgt]
-        ax.annotate("", xy=(x, y + h / 2), xytext=(0.16, 0.5), arrowprops=arrow_kw)
+        ax.annotate("", xy=(x, y + h / 2), xytext=(gx + gw, gy + gh / 2), arrowprops=arrow_kw)
     x, y, w, h, _ = boxes["gb"]
-    ax.text(0.16, 0.10, "Erdgas", fontsize=7, ha="center")
-    ax.annotate("", xy=(x, y + h / 2), xytext=(0.16, 0.14), arrowprops=arrow_kw)
+    ax.text(gx + gw / 2, y - erdgas_h / 2 - 0.05, "Erdgas", fontsize=7, ha="center")
+    ax.annotate("", xy=(x, y + h / 2), xytext=(gx + gw / 2, y - erdgas_h / 2 + 0.07), arrowprops=arrow_kw)
+
+    tx, ty, tw, th, _ = boxes["tes"]
     for src in ("hp", "ek", "gb"):
         x, y, w, h, _ = boxes[src]
-        ax.annotate("", xy=(0.58, 0.39), xytext=(x + w, y + h / 2), arrowprops=arrow_kw)
-    x, y, w, h, _ = boxes["tes"]
-    ax.annotate("", xy=(0.80, 0.39), xytext=(x + w, y + h / 2), arrowprops=arrow_kw)
-    ax.text(0.02, 0.62, "$P_t=P^{base}_t+q^{HP}_t/COP+q^{EK}_t/\\eta_{EK}$\n"
-                        "Netzentgelt auf GESAMTBEZUG $P_t$ (G-04)", fontsize=7.2,
-            ha="left", va="center", style="italic")
-    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    ax.set_title("Abb. 1: Systemgrenze / Superstruktur (ein Prozesswärme-Band)")
+        ax.annotate("", xy=(tx, ty + th / 2), xytext=(x + w, y + h / 2), arrowprops=arrow_kw)
+
+    # Entladepfeil TES -> Prozesswärme: eigener, beschrifteter Pfeil (Nutzeranforderung)
+    hx, hy, hw, hh, _ = boxes["heat"]
+    ax.annotate("", xy=(hx, hy + hh / 2), xytext=(tx + tw, ty + th / 2),
+                arrowprops=dict(arrow_kw, color=BLUE_DARK, linewidth=1.2))
+    ax.text((tx + tw + hx) / 2, ty + th / 2 + 0.22, "Entladung", fontsize=7, ha="center",
+            color=BLUE_DARK, style="italic")
+
+    ax.text(W_IN / 2, H_IN - 0.08, "$P_t=P^{base}_t+q^{HP}_t/COP+q^{EK}_t/\\eta_{EK}$    "
+                                    "Netzentgelt auf GESAMTBEZUG $P_t$", fontsize=7,
+            ha="center", va="top", style="italic")
+
     save_fig(fig, "fig01_superstructure")
 
 
@@ -2059,50 +2187,75 @@ def fig02_analytics():
 fig02_analytics()
 
 # %%
-# --- Abbildung 3: LCOH_inc 4 Regime; Erzeugerkapazitäten; TES ---------------
+# --- Abbildung 3 (Haupttext: Abb. 2): LCOH_inc 4 Regime; Erzeugerkapazitäten;
+#     TES. ZWF-Druckvorgabe: kein Bildtitel, EINE gemeinsame Legende unten,
+#     Dezimalkomma, "€", Kurz-Standortnamen (Tab. 2), Breite 16 cm. ----------
 def fig03_core_results():
-    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.0))
+    fig, axes = plt.subplots(1, 3, figsize=fig_size(6.2),
+                              gridspec_kw={"width_ratios": [1.3, 1.0, 1.0]})
 
     ax = axes[0]
     kenn_order = ["00", "01", "10", "11"]
-    kenn_label = {"00": "StromNEV\nFixpreis", "01": "StromNEV\nDay-Ahead",
-                  "10": "AgNes\nFixpreis", "11": "AgNes\nDay-Ahead"}
+    kenn_label = {"00": "StromNEV Fix", "01": "StromNEV DA",
+                  "10": "AgNes Fix", "11": "AgNes DA"}
     width = 0.2
     xpos = np.arange(len(kenn_order))
+    site_handles = []
     for i, site in enumerate(SITE_ORDER):
         vals = [df_lcoh[(df_lcoh["site"] == site) & (df_lcoh["kennung"] == k)]["LCOH_inc_eur_mwh"].iloc[0]
                 for k in kenn_order]
-        ax.bar(xpos + (i - 1.5) * width, vals, width=width, color=SITE_COLOR[site],
-               label=SITE_LABEL_DE[site])
+        bars = ax.bar(xpos + (i - 1.5) * width, vals, width=width, color=SITE_COLOR[site],
+                       label=SITE_LABEL_SHORT[site])
+        site_handles.append(bars)
     ax.set_xticks(xpos)
-    ax.set_xticklabels([kenn_label[k] for k in kenn_order], fontsize=7.5)
-    ax.set_ylabel("$LCOH^{inc}$ [EUR/MWh$_{th}$]")
-    ax.set_title("(a) Inkrementelle Wärmekosten je Regime")
-    ax.legend(frameon=False, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.08), ncol=2)
+    ax.set_xticklabels([kenn_label[k] for k in kenn_order], fontsize=7, rotation=20, ha="right")
+    ax.set_ylabel("$LCOH_{inc}$ [€/MWh$_{th}$]")
+    apply_de_format(ax, "y")
+    ax.set_title("(a) $LCOH_{inc}$ je Netzentgeltmodell\nund Beschaffung", fontsize=7.5, pad=4)
 
     ax = axes[1]
     caps = df_s1_s4[(df_s1_s4["config_name"] == "ELEC") & (df_s1_s4["netz_regime"] == "agnes")
                      & (df_s1_s4["procurement"] == "dayahead")].set_index("site_id")
     bottom = np.zeros(len(SITE_ORDER))
+    tech_handles = []
     for tech in ("hp", "ek", "gb"):
         vals = np.array([caps.loc[s, f"x_{tech}_kw"] / 1000.0 for s in SITE_ORDER])
-        ax.bar(SITE_ORDER, vals, bottom=bottom, color=TECH_COLOR[tech], label=TECH_LABEL[tech])
+        bars = ax.bar([SITE_LABEL_SHORT[s] for s in SITE_ORDER], vals, bottom=bottom,
+                      color=TECH_COLOR[tech], label=TECH_LABEL[tech])
+        tech_handles.append(bars)
         bottom += vals
-    ax.set_xticklabels([SITE_LABEL_DE[s] for s in SITE_ORDER], rotation=20, ha="right", fontsize=7.5)
+    plt.setp(ax.get_xticklabels(), rotation=40, ha="right", fontsize=7)
     ax.set_ylabel("Erzeugerkapazität [MW$_{th}$]")
-    ax.set_title("(b) Anlagenauslegung (AgNes, Day-Ahead)")
-    ax.legend(frameon=False, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.08), ncol=3)
+    apply_de_format(ax, "y")
+    ax.set_title("(b) Anlagenauslegung", fontsize=8, pad=4)
 
     ax = axes[2]
     vals_tes = np.array([caps.loc[s, "x_tes_kwh"] / 1000.0 for s in SITE_ORDER])
-    ax.bar(SITE_ORDER, vals_tes, color=TECH_COLOR["tes"])
-    ax.set_xticklabels([SITE_LABEL_DE[s] for s in SITE_ORDER], rotation=20, ha="right", fontsize=7.5)
+    tes_bars = ax.bar([SITE_LABEL_SHORT[s] for s in SITE_ORDER], vals_tes, color=TECH_COLOR["tes"],
+                      label=TECH_LABEL["tes"])
+    plt.setp(ax.get_xticklabels(), rotation=40, ha="right", fontsize=7)
     ax.set_ylabel("Speicherkapazität [MWh$_{th}$]")
-    ax.set_title("(c) Wärmespeicher (1 Band, AgNes/Day-Ahead)")
+    apply_de_format(ax, "y")
+    ax.set_title("(c) Wärmespeicher", fontsize=8, pad=4)
 
     fig.tight_layout()
-    fig.subplots_adjust(top=0.78)
-    fig.suptitle("Abb. 2: Kernergebnisse – Kosten, Auslegung, Speicher", y=1.08)
+    # Hoehe/Rand knapper als zunaechst (Nutzerfeedback 2026-10-27, 2. Runde):
+    # zu viel Leerraum zwischen den Panels und den Legenden.
+    fig.subplots_adjust(bottom=0.37, wspace=0.45, top=0.85)
+    # Zwei getrennte Legenden (statt einer gemeinsamen Zeile): Standorte
+    # (Panel a) und Technologien (Panel b/c) teilten sich zuvor dieselben
+    # 4 Blautöne, was zu Verwechslungen führte (Nutzerfeedback 2026-10-27).
+    # Jetzt eigene Farbrampe je Gruppe UND räumlich getrennte Legendenzeilen.
+    site_leg_handles = [h[0] for h in site_handles]
+    site_leg_labels = [SITE_LABEL_SHORT[s] for s in SITE_ORDER]
+    fig.legend(site_leg_handles, site_leg_labels, loc="lower center", ncol=2,
+               bbox_to_anchor=(0.19, -0.09), frameon=False, fontsize=7.5,
+               title="Standorte (a)", title_fontsize=7.5)
+    tech_leg_handles = [h[0] for h in tech_handles] + [tes_bars[0]]
+    tech_leg_labels = [TECH_LABEL[t] for t in ("hp", "ek", "gb")] + [TECH_LABEL["tes"]]
+    fig.legend(tech_leg_handles, tech_leg_labels, loc="lower center", ncol=2,
+               bbox_to_anchor=(0.70, -0.09), frameon=False, fontsize=7.5,
+               title="Technologien (b, c)", title_fontsize=7.5)
     save_fig(fig, "fig03_core_results")
     caps.reset_index()[["site_id", "x_hp_kw", "x_ek_kw", "x_gb_kw", "x_tes_kwh"]].to_csv(
         OUT_DIR / "fig03_core_results.csv", index=False)
@@ -2112,9 +2265,13 @@ fig03_core_results()
 df_lcoh.to_csv(OUT_DIR / "fig03a_lcoh.csv", index=False)
 
 # %%
-# --- Abbildung 4: Lastdauerlinien, 4 Panels, C/P_max/E2, h*-Marker ---------
+# --- Abbildung 4 (Haupttext: Abb. 3): Lastdauerlinien, 4 Panels, C/P_max/E2,
+#     h*-Marker. ZWF-Druckvorgabe: kein Bildtitel, x-Achse 0-8760 h/a,
+#     zusätzlich Jahresdauerlinie OHNE Elektrifizierungs-Rückwirkung (grau)
+#     sowie C nach Regel (gestrichelt) vs. C optimal, damit die
+#     Regelabweichung (s. "offene Punkte" Q4) sichtbar wird. -----------------
 def fig04_load_duration():
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 8.5))
+    fig, axes = plt.subplots(2, 2, figsize=fig_size(14.0))
     legend_handles = None
     for ax, site in zip(axes.flat, SITE_ORDER):
         run_id = make_run_id(site, "ELEC", "agnes", None, "dayahead", "optimize", "1h")
@@ -2126,26 +2283,38 @@ def fig04_load_duration():
         C = kpi_row["C_kw"]
         p_sorted = np.sort(ts["P"].to_numpy())[::-1]
         hours = np.arange(1, len(p_sorted) + 1)
-        ax.plot(hours, p_sorted / 1000.0, color=OKABE_ITO["schwarz"], lw=1.4,
-                label="Jahresdauerlinie $P_t$")
-        ax.axhline(C / 1000.0, color=BLUE_DARK, lw=1.4, ls="-", label="C (bestellt)")
-        ax.axhline(kpi_row["P_max_kw"] / 1000.0, color=BLUE_MED2, lw=1.2, ls="--",
+
+        # Jahresdauerlinie OHNE Elektrifizierungs-Rückwirkung: reiner,
+        # vor Elektrifizierung beobachteter Grundlastgang (grau, s. Q4).
+        p_base_sorted = np.sort(SITES_1H[site].df["p_base_kw"].to_numpy())[::-1]
+        hours_base = np.arange(1, len(p_base_sorted) + 1)
+        ax.plot(hours_base, p_base_sorted / 1000.0, color="#999999", lw=0.9, ls="-",
+                label="Jahresdauerlinie Grundlast (vor Elektrifizierung)")
+
+        ax.plot(hours, p_sorted / 1000.0, color=OKABE_ITO["schwarz"], lw=1.0,
+                label="Jahresdauerlinie $P_t$ (gekoppelt)")
+        ax.axhline(C / 1000.0, color=BLUE_DARK, lw=1.0, ls="-", label="C optimal (bestellt)")
+        c_regel = rule_capacity_1h(site)
+        ax.axhline(c_regel / 1000.0, color=BLUE_DARK, lw=1.0, ls="--", label="C nach Regel")
+        ax.axhline(kpi_row["P_max_kw"] / 1000.0, color=BLUE_MED2, lw=0.9, ls="--",
                    label="$P_{max}$")
         rt = TARIFFS[SITES[site].voltage_level]
-        ax.axvline(rt.h_star_h, color=BLUE_MED, lw=1.0, ls=":", label="h*")
+        ax.axvline(rt.h_star_h, color=BLUE_MED, lw=0.8, ls=":", label="h*")
         above = p_sorted > C
         ax.fill_between(hours, C / 1000.0, p_sorted / 1000.0, where=above,
                          color=BLUE_LIGHT, alpha=0.5, label="$E_2$-Fläche")
-        ax.set_title(SITE_LABEL_DE[site])
+        ax.set_title(SITE_LABEL_SHORT[site])
+        ax.set_xlim(0, 8760)
         ax.set_xlabel("Dauer [h/a]")
         ax.set_ylabel("Leistung [MW]")
+        apply_de_format(ax, "y")
         if legend_handles is None:
             legend_handles, legend_labels = ax.get_legend_handles_labels()
-    fig.suptitle("Abb. 3: Jahresdauerlinien (ELEC, AgNes, Day-Ahead) – C, $P_{max}$, $E_2$, h*", y=1.02)
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.16)
     # EINE zentrale Legende für alle 4 Panels, außerhalb der Achsen (unterhalb).
-    fig.legend(legend_handles, legend_labels, loc="lower center", ncol=5,
-               bbox_to_anchor=(0.5, -0.04), frameon=False, fontsize=9)
+    fig.legend(legend_handles, legend_labels, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, -0.07), frameon=False, fontsize=7.5)
     save_fig(fig, "fig04_load_duration")
 
     rows = []

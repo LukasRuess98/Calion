@@ -1,0 +1,41 @@
+{
+  "title": "ZWF AgNes-Reform: Code und Ergebnisse (Bestellkapazitaets-Modell, StromNEV vs. AgNes, vier Industriestandorte)",
+  "upload_type": "software",
+  "description": "Linopy/HiGHS-basiertes Bestellkapazitaets-Modell (Heat-Pump/Elektrodenkessel/Gaskessel/Waermespeicher) zum Vergleich der geltenden StromNEV-Netzentgeltsystematik mit dem AgNes-Festlegungsentwurf der Bundesnetzagentur (geplant ab 2029), angewandt auf vier anonymisierte deutsche Industriestandorte (Lebensmittel, Chemie, Metallerzeugung, Papier) mit realen DE-LU-Day-Ahead-Strompreisen (SMARD/Bundesnetzagentur) fuer 2023/2024. Enthaelt Modellcode, Konfiguration, oeffentliche Preisdaten und vollstaendige abgeleitete Ergebnisse (KPI-Tabellen als CSV/parquet, Abbildungen als PDF/PNG 600dpi, Selbsttest-Report) eines validierten Kampagnenlaufs: 13 Selbsttests bestanden, 0 nicht-optimale Loesungen ueber alle Phasen. Standort-Rohdaten (Lastgaenge) sind aus Vertraulichkeitsgruenden NICHT enthalten.",
+  "creators": [
+    {
+      "name": "[PLATZHALTER - Nachname, Vorname]",
+      "affiliation": "[PLATZHALTER]",
+      "orcid": "[PLATZHALTER]"
+    }
+  ],
+  "keywords": [
+    "Netzentgelte",
+    "AgNes",
+    "StromNEV",
+    "Bestellkapazitaet",
+    "Industrielle Waermepumpe",
+    "Elektrifizierung",
+    "Day-Ahead-Preise",
+    "Energiesystemmodellierung",
+    "linopy",
+    "HiGHS"
+  ],
+  "license": "[PLATZHALTER - z.B. CC-BY-4.0 oder MIT]",
+  "version": "[PLATZHALTER - z.B. v1.1.0]",
+  "language": "deu",
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "[PLATZHALTER - DOI/Link des Papers, sobald verfuegbar]"
+    }
+  ],
+  "run_id": "20261027T101549",
+  "config_sha256_short": "4ad306d425a8fd6c",
+  "excluded_content": [
+    "Standort-Rohdaten (vier Excel-Lastgangdateien, vertraulich)",
+    "Alte Preisreihen strompreis_2023.csv/strompreis_2024.csv (Primaerquelle nicht gesichert, superseded)",
+    "Manuskripttext, interne Review-/QA-Protokolle",
+    "Referenzlauf outputs/20260922T203807 (alte, korrigierte Preisdaten)"
+  ]
+}

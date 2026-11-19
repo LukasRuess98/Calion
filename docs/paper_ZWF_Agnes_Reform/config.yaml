@@ -93,28 +93,36 @@ sites:
 # Preiszeitreihen (Day-Ahead)
 # ---------------------------------------------------------------------
 prices:
-  file_2023: "Strompreise/strompreis_2023.csv"
-  file_2024: "Strompreise/strompreis_2024.csv"
+  file_2023: "Strompreise/strompreis_2023_smard.csv"
+  file_2024: "Strompreise/strompreis_2024_smard.csv"
   provenance_note: >
-    Datenhalter-Klärung (2026-09-15): Die Zeitstempel in
-    strompreis_2023.csv sind fälschlich auf 2019 datiert
-    ("Start date" 01.01.2019-31.12.2019, stündlich, Mittelwert
-    37,67 EUR/MWh der Spalte "Germany/Luxembourg [EUR/MWh] Original
-    resolutions" -- deckungsgleich mit dem bekannten DE/LU-Day-Ahead-
-    Mittel 2019). Datenhalter bestätigt: die Werte SIND die
-    vorgesehene 2023-Preisreihe, nur das Datumslabel ist falsch
-    ("scale/Beschriftung falsch"). Da 2019 und 2023 beide keine
-    Schaltjahre sind (je 8760 h), werden die 8760 Stundenwerte 1:1 auf
-    den Kalender 2023 umgemappt (gleicher Wochentag-Offset wird NICHT
-    erzwungen, reine Stunde-des-Jahres-Abbildung). Diese Korrektur ist
-    in data_audit.md und open_issues.md ausgewiesen.
+    AKTUALISIERT 2026-10-27 (ersetzt die bisherige Datenhalter-Reihe): reale
+    DE-LU-Day-Ahead-Stundenpreise von SMARD (Bundesnetzagentur,
+    Marktdatenmarktplatz), oeffentliche Chart-API, filter 4169
+    ("Grosshandelspreise" Day-Ahead), Region DE-LU. Abgerufen am 2026-10-27
+    ueber https://www.smard.de/app/chart_data/4169/DE-LU/index_hour.json
+    (Index) und https://www.smard.de/app/chart_data/4169/DE-LU/4169_DE-LU_hour_<timestamp_ms>.json
+    (Wochenbloecke, 106 Bloecke fuer 2023-2024). Kein Remapping mehr: die
+    Zeitstempel sind die tatsaechlichen Kalenderjahre 2023 (8760 h) und 2024
+    (8784 h, Schaltjahr). Qualitaet (direkt aus den Rohdaten, s. auch
+    PRICE_QUALITY zur Laufzeit): 2023 n=8760, 0 fehlend, 301 negative Stunden,
+    Mittel 95,18 EUR/MWh, Min -500,00, Max 524,27; 2024 n=8784, 0 fehlend,
+    457 negative Stunden, Mittel 78,51 EUR/MWh (deckungsgleich mit dem
+    offiziellen SMARD-Jahresmittel 2024), Min -135,45, Max 936,28.
+    Ersetzt zwei fruehere Probleme: (1) die alte "2023"-Datei war real 2019
+    (Datenhalter-Klaerung 2026-09-15, damals per 1:1-Remapping korrigiert,
+    jetzt obsolet); (2) die alte "2024"-Datei (Datenhalter-Lieferung,
+    Mittel 92,35 EUR/MWh) lag ca. 18% ueber dem echten SMARD-Mittel 2024 und
+    war vermutlich kein reiner Spotpreis. Alte Rohdateien bleiben als
+    strompreis_2023.csv/strompreis_2024.csv im Repo erhalten (Referenz/Audit),
+    werden aber nicht mehr geladen.
   col_2023_raw: "Germany/Luxembourg [€/MWh] Original resolutions"   # EUR/MWh, stündlich
-  col_2024_raw: "strompreis"                                        # EUR/kWh, 15-min
-  col_2024_unit_scale_to_eur_mwh: 1000.0
+  col_2024_raw: "Germany/Luxembourg [€/MWh] Original resolutions"   # EUR/MWh, stündlich (identisches Format wie 2023, seit SMARD-Umstellung)
   resample_note: >
-    2023-Stundenpreise werden gemäß Draft §5.3 viermal wiederholt
-    (kein Interpolieren) auf 15-min-Raster gebracht (Limitation:
-    unterschätzt Intraday-Arbitrage).
+    Stundenpreise (2023 UND 2024, beide seit SMARD-Umstellung gleich
+    behandelt) werden gemäß Draft §5.3 viermal wiederholt (kein
+    Interpolieren) auf 15-min-Raster gebracht (Limitation: unterschätzt
+    Intraday-Arbitrage).
 
 # ---------------------------------------------------------------------
 # Festpreis (FIXED-Beschaffung)

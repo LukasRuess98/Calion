@@ -13,6 +13,7 @@ from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 import yaml
@@ -38,6 +39,7 @@ with open(BASE_DIR / "config.yaml", "r", encoding="utf-8") as fh:
 DT_H = CONFIG["study"]["timestep_min"] / 60.0
 SITE_IDS = list(CONFIG["sites"].keys())
 SITE_LABEL_DE = {sid: CONFIG["sites"][sid]["label_de"].split(" (")[0] for sid in SITE_IDS}
+SITE_LABEL_SHORT = {"food": "Lebensmittel", "chemistry": "Chemie", "metal": "Metall", "paper": "Papier"}
 SITE_ORDER = [s for s in ("food", "chemistry", "metal", "paper") if s in SITE_IDS]
 
 # --- Palette (identisch zu agnes_p2h.py) -----------------------------------
@@ -45,14 +47,43 @@ OKABE_ITO = {"schwarz": "#000000", "blau": "#0072B2"}
 BLUE_SHADES = ["#08306B", "#2171B5", "#4292C6", "#9ECAE1"]
 BLUE_DARK, BLUE_MED, BLUE_MED2, BLUE_LIGHT = BLUE_SHADES
 SITE_COLOR = dict(zip(("food", "chemistry", "metal", "paper"), BLUE_SHADES))
-TECH_COLOR = dict(zip(("hp", "ek", "gb", "tes"), BLUE_SHADES))
-TECH_LABEL = {"hp": "Wärmepumpe", "ek": "Elektrodenkessel", "gb": "Gaskessel", "tes": "Wärmespeicher"}
+TECH_SHADES = ["#045A8D", "#2B8CBE", "#74A9CF", "#BDC9E1"]
+TECH_COLOR = dict(zip(("hp", "ek", "gb", "tes"), TECH_SHADES))
+TECH_LABEL = {"hp": "Wärmepumpe (HP)", "ek": "Elektrodenkessel (EK)", "gb": "Gaskessel (GB)", "tes": "Wärmespeicher (TES)"}
 REGIME_COLOR = {"stromnev": BLUE_MED2, "agnes": BLUE_DARK}
 REGIME_LS = {"stromnev": "--", "agnes": "-"}
 
+# --- ZWF-Druckqualität (identisch zu agnes_p2h.py, 2026-10-26) -------------
+FIG_WIDTH_CM = 16.0
+FIG_WIDTH_IN = FIG_WIDTH_CM / 2.54
+
+
+def fig_size(height_cm: float) -> tuple[float, float]:
+    return (FIG_WIDTH_IN, height_cm / 2.54)
+
+
+def _de_fmt(x: float, pos=None) -> str:
+    if x == 0:
+        return "0"
+    s = f"{x:,.0f}" if abs(x) >= 1 else f"{x:.2f}"
+    return s.replace(",", "§").replace(".", ",").replace("§", ".")
+
+
+DE_FORMATTER = mticker.FuncFormatter(_de_fmt)
+
+
+def apply_de_format(ax, axis: str = "y"):
+    if axis in ("y", "both"):
+        ax.yaxis.set_major_formatter(DE_FORMATTER)
+    if axis in ("x", "both"):
+        ax.xaxis.set_major_formatter(DE_FORMATTER)
+
+
 plt.rcParams.update({
-    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
-    "figure.dpi": 150, "savefig.dpi": 300, "axes.spines.top": False, "axes.spines.right": False,
+    "font.family": "sans-serif", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+    "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7.5,
+    "lines.linewidth": 0.9, "axes.linewidth": 0.8,
+    "figure.dpi": 150, "savefig.dpi": 600, "axes.spines.top": False, "axes.spines.right": False,
 })
 
 
@@ -174,45 +205,63 @@ def fig03_core_results():
     df_lcoh["kennung"] = df_lcoh["kennung"].str.zfill(2)  # CSV-Rundreise verliert führende Null (0 statt "00")
     caps_df = pd.read_csv(RUN_DIR / "fig03_core_results.csv").set_index("site_id")
 
-    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.0))
+    fig, axes = plt.subplots(1, 3, figsize=fig_size(6.2),
+                              gridspec_kw={"width_ratios": [1.3, 1.0, 1.0]})
 
     ax = axes[0]
     kenn_order = ["00", "01", "10", "11"]
-    kenn_label = {"00": "StromNEV\nFixpreis", "01": "StromNEV\nDay-Ahead",
-                  "10": "AgNes\nFixpreis", "11": "AgNes\nDay-Ahead"}
+    kenn_label = {"00": "StromNEV Fix", "01": "StromNEV DA",
+                  "10": "AgNes Fix", "11": "AgNes DA"}
     width = 0.2
     xpos = np.arange(len(kenn_order))
+    site_handles = []
     for i, site in enumerate(SITE_ORDER):
         vals = [df_lcoh[(df_lcoh["site"] == site) & (df_lcoh["kennung"] == k)]["LCOH_inc_eur_mwh"].iloc[0]
                 for k in kenn_order]
-        ax.bar(xpos + (i - 1.5) * width, vals, width=width, color=SITE_COLOR[site], label=SITE_LABEL_DE[site])
+        bars = ax.bar(xpos + (i - 1.5) * width, vals, width=width, color=SITE_COLOR[site],
+                       label=SITE_LABEL_SHORT[site])
+        site_handles.append(bars)
     ax.set_xticks(xpos)
-    ax.set_xticklabels([kenn_label[k] for k in kenn_order], fontsize=7.5)
-    ax.set_ylabel("$LCOH^{inc}$ [EUR/MWh$_{th}$]")
-    ax.set_title("(a) Inkrementelle Wärmekosten je Regime")
-    ax.legend(frameon=False, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.08), ncol=2)
+    ax.set_xticklabels([kenn_label[k] for k in kenn_order], fontsize=7, rotation=20, ha="right")
+    ax.set_ylabel("$LCOH_{inc}$ [€/MWh$_{th}$]")
+    apply_de_format(ax, "y")
+    ax.set_title("(a) $LCOH_{inc}$ je Netzentgeltmodell\nund Beschaffung", fontsize=7.5, pad=4)
 
     ax = axes[1]
     bottom = np.zeros(len(SITE_ORDER))
+    tech_handles = []
     for tech in ("hp", "ek", "gb"):
         vals = np.array([caps_df.loc[s, f"x_{tech}_kw"] / 1000.0 for s in SITE_ORDER])
-        ax.bar(SITE_ORDER, vals, bottom=bottom, color=TECH_COLOR[tech], label=TECH_LABEL[tech])
+        bars = ax.bar([SITE_LABEL_SHORT[s] for s in SITE_ORDER], vals, bottom=bottom,
+                      color=TECH_COLOR[tech], label=TECH_LABEL[tech])
+        tech_handles.append(bars)
         bottom += vals
-    ax.set_xticklabels([SITE_LABEL_DE[s] for s in SITE_ORDER], rotation=20, ha="right", fontsize=7.5)
+    plt.setp(ax.get_xticklabels(), rotation=40, ha="right", fontsize=7)
     ax.set_ylabel("Erzeugerkapazität [MW$_{th}$]")
-    ax.set_title("(b) Anlagenauslegung (AgNes, Day-Ahead)")
-    ax.legend(frameon=False, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.08), ncol=3)
+    apply_de_format(ax, "y")
+    ax.set_title("(b) Anlagenauslegung", fontsize=8, pad=4)
 
     ax = axes[2]
     vals_tes = np.array([caps_df.loc[s, "x_tes_kwh"] / 1000.0 for s in SITE_ORDER])
-    ax.bar(SITE_ORDER, vals_tes, color=TECH_COLOR["tes"])
-    ax.set_xticklabels([SITE_LABEL_DE[s] for s in SITE_ORDER], rotation=20, ha="right", fontsize=7.5)
+    tes_bars = ax.bar([SITE_LABEL_SHORT[s] for s in SITE_ORDER], vals_tes, color=TECH_COLOR["tes"],
+                      label=TECH_LABEL["tes"])
+    plt.setp(ax.get_xticklabels(), rotation=40, ha="right", fontsize=7)
     ax.set_ylabel("Speicherkapazität [MWh$_{th}$]")
-    ax.set_title("(c) Wärmespeicher (1 Band, AgNes/Day-Ahead)")
+    apply_de_format(ax, "y")
+    ax.set_title("(c) Wärmespeicher", fontsize=8, pad=4)
 
     fig.tight_layout()
-    fig.subplots_adjust(top=0.78)
-    fig.suptitle("Abb. 2: Kernergebnisse – Kosten, Auslegung, Speicher", y=1.08)
+    fig.subplots_adjust(bottom=0.37, wspace=0.45, top=0.85)
+    site_leg_handles = [h[0] for h in site_handles]
+    site_leg_labels = [SITE_LABEL_SHORT[s] for s in SITE_ORDER]
+    fig.legend(site_leg_handles, site_leg_labels, loc="lower center", ncol=2,
+               bbox_to_anchor=(0.19, -0.09), frameon=False, fontsize=7.5,
+               title="Standorte (a)", title_fontsize=7.5)
+    tech_leg_handles = [h[0] for h in tech_handles] + [tes_bars[0]]
+    tech_leg_labels = [TECH_LABEL[t] for t in ("hp", "ek", "gb")] + [TECH_LABEL["tes"]]
+    fig.legend(tech_leg_handles, tech_leg_labels, loc="lower center", ncol=2,
+               bbox_to_anchor=(0.70, -0.09), frameon=False, fontsize=7.5,
+               title="Technologien (b, c)", title_fontsize=7.5)
     save_fig(fig, "fig03_core_results")
 
 
@@ -220,13 +269,20 @@ def fig03_core_results():
 # Abbildung 4
 # ==============================================================================
 def fig04_load_duration():
+    # HINWEIS: dieses leichtgewichtige Skript lädt keine rohen Standort-
+    # Lastgänge (nur bereits berechnete CSV/parquet-Outputs) und kann daher
+    # die graue "vor Elektrifizierung"-Jahresdauerlinie + "C nach Regel"
+    # (ZWF-Nutzeranforderung 2026-10-26, s. agnes_p2h.py::fig04_load_duration)
+    # NICHT reproduzieren. Für diese Erweiterung bitte agnes_p2h.py (vollen
+    # Lauf) verwenden - hier nur Stil-/Formatangleichung (Breite, Schrift,
+    # Dezimalkomma, Kurz-Standortnamen, kein Bildtitel, gemeinsame Legende).
     ldc = pd.read_csv(RUN_DIR / "fig04_load_duration.csv")
     kpi = pd.read_parquet(RUN_DIR / "kpi_s1_s4.parquet")
 
     def make_run_id(site):
         return f"{site}__ELEC__agnes__dayahead__optimize__1h"
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 8.5))
+    fig, axes = plt.subplots(2, 2, figsize=fig_size(14.0))
     legend_handles = None
     for ax, site in zip(axes.flat, SITE_ORDER):
         sub = ldc[ldc["site"] == site].sort_values("rank_h")
@@ -242,23 +298,25 @@ def fig04_load_duration():
         C = kpi_row["C_kw"]
         p_sorted = sub["P_kw"].to_numpy()
         hours = sub["rank_h"].to_numpy()
-        ax.plot(hours, p_sorted / 1000.0, color=OKABE_ITO["schwarz"], lw=1.4, label="Jahresdauerlinie $P_t$")
-        ax.axhline(C / 1000.0, color=BLUE_DARK, lw=1.4, ls="-", label="C (bestellt)")
-        ax.axhline(kpi_row["P_max_kw"] / 1000.0, color=BLUE_MED2, lw=1.2, ls="--", label="$P_{max}$")
+        ax.plot(hours, p_sorted / 1000.0, color=OKABE_ITO["schwarz"], lw=1.0, label="Jahresdauerlinie $P_t$ (gekoppelt)")
+        ax.axhline(C / 1000.0, color=BLUE_DARK, lw=1.0, ls="-", label="C optimal (bestellt)")
+        ax.axhline(kpi_row["P_max_kw"] / 1000.0, color=BLUE_MED2, lw=0.9, ls="--", label="$P_{max}$")
         rt = TARIFFS[site_level[site]]
-        ax.axvline(rt.h_star_h, color=BLUE_MED, lw=1.0, ls=":", label="h*")
+        ax.axvline(rt.h_star_h, color=BLUE_MED, lw=0.8, ls=":", label="h*")
         above = p_sorted > C
         ax.fill_between(hours, C / 1000.0, p_sorted / 1000.0, where=above,
                          color=BLUE_LIGHT, alpha=0.5, label="$E_2$-Fläche")
-        ax.set_title(SITE_LABEL_DE[site])
+        ax.set_title(SITE_LABEL_SHORT[site])
+        ax.set_xlim(0, 8760)
         ax.set_xlabel("Dauer [h/a]")
         ax.set_ylabel("Leistung [MW]")
+        apply_de_format(ax, "y")
         if legend_handles is None:
             legend_handles, legend_labels = ax.get_legend_handles_labels()
-    fig.suptitle("Abb. 3: Jahresdauerlinien (ELEC, AgNes, Day-Ahead) – C, $P_{max}$, $E_2$, h*", y=1.02)
     fig.tight_layout()
-    fig.legend(legend_handles, legend_labels, loc="lower center", ncol=5,
-               bbox_to_anchor=(0.5, -0.04), frameon=False, fontsize=9)
+    fig.subplots_adjust(bottom=0.14)
+    fig.legend(legend_handles, legend_labels, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, -0.06), frameon=False, fontsize=7.5)
     save_fig(fig, "fig04_load_duration")
 
 
