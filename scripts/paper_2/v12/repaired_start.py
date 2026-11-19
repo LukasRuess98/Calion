@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--threads", type=int, default=16)
     ap.add_argument("--stage-a-limit", type=int, default=1800)
     ap.add_argument("--stage-b-limit", type=int, default=14400)
+    ap.add_argument("--stage-a-only", action="store_true",
+                    help="stop after the LP (2026-11-19: WP8-T146-hub LP = old incumbent exactly -> stage B = repeat)")
     a = ap.parse_args()
     key = require()
     base = ROOT / "output" / "v12" / "stufe1" / "SB" / a.point
@@ -48,7 +50,7 @@ def main():
     dA = work / "stageA" / a.point / "full_solution_dump.json"
     if not dA.exists():
         res["error"] = "stage A produced no full_solution_dump.json"
-    else:
+    elif not a.stage_a_only:
         rc, dt = run(args, work / "stageB", work / "stageB.out", a.stage_b_limit,
                      {"CALION_WARMSTART_DUMP": str(dA), "CALION_SEED_CHECK": str(work / "seed_check.json")})
         lg = parse_year_log(work / "stageB.out")
