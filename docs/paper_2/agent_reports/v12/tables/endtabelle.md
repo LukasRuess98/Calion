@@ -75,16 +75,18 @@ Break-even Tank = (B − A_conn) / ((ANF + O&M) · V): der Tankpreis, bei dem S_
 
 I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von A_tank und A_conn, solange T-Punkt und WT-Punkt dieselbe Stufe und Anbindung tragen** (die Annuitäten heben sich auf, Test `test_interaction_independent_of_annuities`). Wird die Anbindung je Punkt nach genutzter Spitze bepreist, verschiebt sich I_S um ΔI_S = A_conn(T) − A_conn(WT) (Spalte ΔI_S). **An der Quelle ist I_S strukturell** (Ecke (0,T) analytisch: ohne WP nicht ladbar); dort steht stattdessen der Speicherwert S_T bei vorhandener WP (Hauptvariante ii).
 
-| Netz | HK | Standort | I_S (i) wie gerechnet | I_S (ii) Haupt | ΔI_S (ii)−(i) | I_S (iii) | Urteil | S_T bei WP=w (ii) | Hinweis |
-|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | [-101.1; 25.0] | n/a | n/a | n/a | **nicht aufgelöst** | n/a | ungültig: Spitze über Grenze; nur (i); imprecise beteiligt |
-| SB | HK0 | source | [297.6; 373.5] | [297.6; 373.5] | 0.0 | [297.6; 373.5] | **strukturell** | [154.3; 186.9] | Ecke analytisch |
-| SB | HK2 | hub | [-113.4; -30.2] | [-127.0; -43.7] | -13.5 | [-113.4; -30.2] | **Substitute** | [86.0; 130.5] | imprecise beteiligt |
-| SB | HK2 | source | [300.0; 426.6] | [300.0; 426.6] | 0.0 | [300.0; 426.6] | **strukturell** | [169.4; 223.6] | imprecise beteiligt; Ecke analytisch |
-| MM | HK0 | hub | [-9.0; -7.1] | [-9.0; -7.1] | -0.0 | [-9.0; -7.1] | **Substitute** | [-27.4; -26.0] |  |
-| MM | HK0 | source | [4.5; 6.3] | [4.5; 6.3] | -0.0 | [4.5; 6.3] | **strukturell** | [-21.1; -19.7] | Ecke analytisch |
-| MM | HK2 | hub | [-7.6; -5.5] | [-7.0; -5.0] | 0.5 | [-7.6; -5.5] | **Substitute** | [-21.8; -20.2] |  |
-| MM | HK2 | source | [4.0; 5.6] | [4.0; 5.6] | -0.0 | [4.0; 5.6] | **strukturell** | [-15.6; -14.5] | Ecke analytisch |
+**Regel (v13.2):** I_S wird nur aus Punkten mit **gleicher Anschlussleistung** gebildet (identisches cap_p von T- und WT-Punkt; dann heben sich Tank- und Anschlussannuität exakt auf, also gilt I_S (i) = I_S bei jedem Preis). Ein ungültiger Punkt oder ungleiches cap_p liefert kein I_S; die Spalte „je Punkt bepreist (ii)“ ist nur Information.
+
+| Netz | HK | Standort | cap_p T / WT [MW] | gleiche Anschlussleistung | **I_S (gleiche Anschlussleistung)** | Urteil | I_S je Punkt bepreist (ii) [Info] | ΔI_S (ii)−(i) | S_T bei WP=w (ii) | Hinweis |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SB | HK0 | hub | 146.0 / 146.0 | ja | n/a | **ungültig (Spitze über Grenze)** | n/a | n/a | n/a | ungültig: Spitze über Grenze; (i) nur zur Ansicht; imprecise beteiligt |
+| SB | HK0 | source | 146.0 / 146.0 | ja | [297.6; 373.5] | **strukturell** | [297.6; 373.5] | 0.0 | [154.3; 186.9] | Ecke analytisch |
+| SB | HK2 | hub | 146.0 / 146.0 | ja | [-113.4; -30.2] | **Substitute** | [-127.0; -43.7] | -13.5 | [86.0; 130.5] | imprecise beteiligt |
+| SB | HK2 | source | 146.0 / 146.0 | ja | [300.0; 426.6] | **strukturell** | [300.0; 426.6] | 0.0 | [169.4; 223.6] | imprecise beteiligt; Ecke analytisch |
+| MM | HK0 | hub | 3.5 / 3.5 | ja | [-9.0; -7.1] | **Substitute** | [-9.0; -7.1] | -0.0 | [-27.4; -26.0] |  |
+| MM | HK0 | source | 3.5 / 3.5 | ja | [4.5; 6.3] | **strukturell** | [4.5; 6.3] | -0.0 | [-21.1; -19.7] | Ecke analytisch |
+| MM | HK2 | hub | 3.5 / 3.5 | ja | [-7.6; -5.5] | **Substitute** | [-7.0; -5.0] | 0.5 | [-21.8; -20.2] |  |
+| MM | HK2 | source | 3.5 / 3.5 | ja | [4.0; 5.6] | **strukturell** | [4.0; 5.6] | -0.0 | [-15.6; -14.5] | Ecke analytisch |
 
 ## E6  Genutzte Spitze gegenüber der ΔT-skalierten Grenze (v13.2 B)
 
@@ -113,6 +115,21 @@ Urteil nach Auftrag v13.2 Teil B: überlappen die Intervalle von S_T(Hub) und S_
 |---|---|---|---|---|---|---|---|---|---|
 | SB | HK0 | 8 | ungültig | [154.3; 186.9] |  | **nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1)** | n/a |  | ja |
 | SB | HK2 | 8 | [86.0; 130.5] | [169.4; 223.6] | nein | **Quelle höher** | [-101.9; -74.6] | Quelle höher | ja |
+
+## E8  Rangfolge Hub gegen Quelle bei WP = w als Funktion des Anschlusspreises (v13.2)
+
+Anschlusspreis [k€/MW] aus der dokumentierten Spanne (8,8 / 22,1 Skalenregel; **28,2 angesetzt**; 76,3 obere Verankerung). S_T je Standort mit Tank degressiv und Anschluss an der genutzten Spitze des Standorts (Spitze unverändert, nur der Preis variiert). Urteil: überlappen die Intervalle, „nicht getrennt“. Die letzte Spalte ist die schärfere Differenz über die gemeinsame Referenz.
+
+| Netz | HK | WP | Preis [k€/MW] | Spitze Hub / Quelle [MW] | S_T Hub | S_T Quelle | Urteil | S_T(Hub) − S_T(Quelle) |
+|---|---|---|---|---|---|---|---|---|
+| SB | HK0 | 8 | 8.8 | 131.3 / 24.9 | ungültig | [188.2; 220.8] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
+| SB | HK0 | 8 | 22.1 | 131.3 / 24.9 | ungültig | [164.9; 197.6] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
+| SB | HK0 | 8 | 28.2 | 131.3 / 24.9 | ungültig | [154.3; 186.9] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
+| SB | HK0 | 8 | 76.3 | 131.3 / 24.9 | ungültig | [70.2; 102.9] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
+| SB | HK2 | 8 | 8.8 | 127.0 / 42.3 | [258.6; 303.2] | [226.9; 281.2] | **nicht getrennt** | [13.2; 40.5] |
+| SB | HK2 | 8 | 22.1 | 127.0 / 42.3 | [140.3; 184.8] | [187.5; 241.7] | **Quelle höher** | [-65.7; -38.4] |
+| SB | HK2 | 8 | 28.2 | 127.0 / 42.3 | [86.0; 130.5] | [169.4; 223.6] | **Quelle höher** | [-101.9; -74.6] |
+| SB | HK2 | 8 | 76.3 | 127.0 / 42.3 | [-342.1; -297.5] | [26.8; 81.0] | **Quelle höher** | [-387.4; -360.0] |
 
 ## E5  Zuordnung der Kostenzeilen (`cost_breakdown.json` → Kategorie)
 

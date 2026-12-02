@@ -205,3 +205,39 @@ def test_breakeven_formula_matches_S_zero():
     be = ev.breakeven_tank_price(b, 20.0, 0.07, 100.0)
     # at the break-even price, tank annuity (price * V * f) + A_conn == B  ->  S_T = 0
     assert be.lo * 100.0 * 0.07 + 20.0 == pytest.approx(b.lo) and be.hi * 100.0 * 0.07 + 20.0 == pytest.approx(b.hi)
+
+
+@needs_csv
+def test_interaction_only_from_points_with_equal_connection_power(res):
+    """v13.2 (author): I_S is formed only from points with the same cap_p; with equal cap_p tank and connection annuities cancel
+    (I_S main == I_S (i)); an invalid point or unequal cap_p gives no I_S."""
+    for r in res["I"]:
+        assert r["equal_cap"] == (abs(r["cap_p_T_MW"] - r["cap_p_WT_MW"]) < 1e-6)
+        if r["valid"] and r["equal_cap"]:
+            assert (r["I_S_main_lo"], r["I_S_main_hi"]) == (r["I_S_i_lo"], r["I_S_i_hi"])
+            assert r["verdict"] in ("strukturell", "Komplemente", "Substitute", "nicht aufgelöst")
+        else:
+            assert r["I_S_main_lo"] is None and r["I_S_main_hi"] is None
+            assert r["verdict"].startswith(("ungültig", "nicht gebildet"))
+    hk2 = _row(res, "I", network="SB", HK="HK2", site="hub")
+    assert hk2["equal_cap"] and hk2["cap_p_T_MW"] == pytest.approx(146.0)             # the existing HK2 hubs share the cap of 146 MW
+    assert not _row(res, "I", network="SB", HK="HK0", site="hub")["valid"]            # invalid until the C1 re-solve is in
+
+
+@needs_csv
+def test_site_ranking_vs_connection_price(res):
+    """E8: hub vs source at SB / HK2 / WP8 for the documented price range; at 28.2 kEUR/MW the S_T of the E table is reproduced; the
+    hub value falls with the price faster than the source value (it uses the larger peak)."""
+    rk = {(r["HK"], r["price_EUR_per_MW"]): r for r in res["RANK"] if r["network"] == "SB"}
+    assert {p for (_, p) in rk} == set(ev.CONN_PRICES) and {h for (h, _) in rk} == {"HK0", "HK2"}
+    for p in ev.CONN_PRICES:
+        assert not rk[("HK0", p)]["hub_valid"] and rk[("HK0", p)]["verdict"].startswith("nicht entscheidbar")
+    base = {s: _row(res, "E", network="SB", HK="HK2", site=s, WP_MW=8, variant="ii") for s in ("hub", "source")}
+    at = {s: rk[("HK2", 28200.0)] for s in ("hub", "source")}
+    assert at["hub"]["S_T_hub_lo"] == pytest.approx(base["hub"]["S_T_lo"], abs=1.0)
+    assert at["hub"]["S_T_source_lo"] == pytest.approx(base["source"]["S_T_lo"], abs=1.0)
+    hub = [rk[("HK2", p)] for p in sorted(ev.CONN_PRICES)]
+    assert all(a["S_T_hub_lo"] > b["S_T_hub_lo"] for a, b in zip(hub, hub[1:]))
+    drop_hub = hub[0]["S_T_hub_lo"] - hub[-1]["S_T_hub_lo"]
+    drop_src = hub[0]["S_T_source_lo"] - hub[-1]["S_T_source_lo"]
+    assert drop_hub / drop_src == pytest.approx(hub[0]["P_used_hub_MW"] / hub[0]["P_used_source_MW"], rel=1e-9)

@@ -44,6 +44,9 @@ OUT = ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "tables"
 CFG = {"SB": ROOT / "configs" / "paper_2" / "Stadtbach_topo.yaml", "MM": ROOT / "configs" / "paper_2" / "Memmingen_P2_base.yaml"}
 GEO = ROOT / "configs" / "paper_2" / "storage_geometry.yaml"
 GRID = {"SB": {"w": 8, "e": 146}, "MM": {"w": 1, "e": 14}}      # HP size and TES size of the Stufe-1 grid
+# connection prices [EUR/MW] of the documented range (storage_geometry.yaml power_capex_eur_per_mw header: 8.8 / 22.1 scale-rule values,
+# 28.2 = AE2 bottom-up mid value = the price applied, 76.3 = HIGH anchor; v13.2 order: rank the sites as a function of this price)
+CONN_PRICES = (8800.0, 22100.0, 28200.0, 76300.0)
 SITES = ("hub", "source")
 VARIANTS = ("i", "ii", "iii")
 VARIANT_LABEL = {"i": "(i) wie gerechnet", "ii": "(ii) Tank degr. + Anbindung genutzt [Haupt]", "iii": "(iii) Tank degr. + Anbindung an ΔT-Grenze"}
@@ -243,7 +246,7 @@ def annuities(variant: str, parts: dict, pcx: float, p_used: float, p_lim: float
 # ───────────────────────────── evaluation ─────────────────────────────
 def evaluate() -> dict:
     runs = load_runs()
-    res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": [], "SITE": []}
+    res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": [], "SITE": [], "RANK": []}
     for net in ("SB", "MM"):
         w, e = GRID[net]["w"], GRID[net]["e"]
         for hk in ("HK0", "HK2"):
@@ -360,9 +363,15 @@ def evaluate() -> dict:
             for s in SITES:
                 uT, uWT = use_of(0, s), use_of(w, s)
                 tT, tWT = tacs[(0, e, s)], tacs[(w, e, s)]
+                capT, capWT = info[s]["P"], info[s]["P"]
+                if (0, s) in used:
+                    capT = used[(0, s)]["info"]["P"]
+                if (w, s) in used:
+                    capWT = used[(w, s)]["info"]["P"]
                 row = {"network": net, "HK": hk, "site": s, "WP_MW": w, "TES_MWh": e, "structural": s == "source",
                        "imprecise_point_involved": any(t.imprecise for t in (t00, tw, tT, tWT)),
-                       "analytic_corner_used": tT.source == "analytic", "valid": uT["valid"] and uWT["valid"]}
+                       "analytic_corner_used": tT.source == "analytic", "valid": uT["valid"] and uWT["valid"],
+                       "cap_p_T_MW": capT, "cap_p_WT_MW": capWT, "equal_cap": abs(capT - capWT) < 1e-6}
                 s_w, s_t, s_wt = saving(t00, tw), saving(t00, tT), saving(t00, tWT)
                 row.update({"S_W_lo": s_w.lo, "S_W_hi": s_w.hi, "S_T_lo": s_t.lo, "S_T_hi": s_t.hi, "S_WT_lo": s_wt.lo, "S_WT_hi": s_wt.hi})
                 iv_i = interaction(t00, tw, tT, tWT)
@@ -376,8 +385,16 @@ def evaluate() -> dict:
                                      reprice(tWT, sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])), aWT))
                     row[f"I_S_{v}_lo"], row[f"I_S_{v}_hi"], row[f"dI_S_{v}_EUR"] = iv.lo, iv.hi, iv.lo - iv_i.lo
                     if v == "i":
+                        # v13.2 (author): I_S is formed ONLY from points with the SAME connection power (then tank and connection
+                        # annuities cancel exactly); an invalid point or unequal cap_p gives no I_S
                         row["resolved"] = iv.resolved
-                        row["verdict"] = "strukturell" if s == "source" else iv.verdict("Komplemente", "Substitute")
+                        if not row["valid"]:
+                            row["verdict"] = "ungültig (Spitze über Grenze)"
+                        elif not row["equal_cap"]:
+                            row["verdict"] = "nicht gebildet (ungleiche Anschlussleistung)"
+                        else:
+                            row["verdict"] = "strukturell" if s == "source" else iv.verdict("Komplemente", "Substitute")
+                        row["I_S_main_lo"], row["I_S_main_hi"] = (iv.lo, iv.hi) if (row["valid"] and row["equal_cap"]) else (None, None)
                 row["S_T_at_WP_w_ii_lo"] = next((r["S_T_lo"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
                 row["S_T_at_WP_w_ii_hi"] = next((r["S_T_hi"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
                 res["I"].append(row)
@@ -403,6 +420,33 @@ def evaluate() -> dict:
                                 "verdict": "nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1)" if not vh else "nicht entscheidbar: Quelle ungültig",
                                 "diff_interval_verdict": "", "imprecise_point_involved": True})
                 res["SITE"].append(row)
+            # v13.2 B: rank hub vs source at WP = w as a function of the connection price (documented range)
+            if net == "SB":
+                for pr in CONN_PRICES:
+                    cells = {}
+                    for site in SITES:
+                        uu = use_of(w, site)
+                        a_t_ = parts[site]["tank_degr"] * parts[site]["f"]
+                        a_c_ = pr * uu["qsum_max"] * parts[site]["f"]
+                        ann_ = sum(annuities("i", parts[site], info[site]["pcx"], 0.0, plim[site]))
+                        base_ = tacs[(w, 0, "none")]
+                        cells[site] = {"S": saving(base_, tacs[(w, e, site)]).shift(ann_ - (a_t_ + a_c_)), "valid": uu["valid"], "shift": ann_ - (a_t_ + a_c_),
+                                       "P": uu["qsum_max"]}
+                    ch, cs = cells["hub"], cells["source"]
+                    row = {"network": net, "HK": hk, "WP_MW": w, "price_EUR_per_MW": pr, "P_used_hub_MW": ch["P"], "P_used_source_MW": cs["P"],
+                           "S_T_hub_lo": ch["S"].lo if ch["valid"] else None, "S_T_hub_hi": ch["S"].hi if ch["valid"] else None,
+                           "S_T_source_lo": cs["S"].lo, "S_T_source_hi": cs["S"].hi, "hub_valid": ch["valid"]}
+                    if ch["valid"]:
+                        ov = max(ch["S"].lo, cs["S"].lo) <= min(ch["S"].hi, cs["S"].hi)
+                        dif = Iv(tacs[(w, e, "source")].lb - tacs[(w, e, "hub")].ub + ch["shift"] - cs["shift"],
+                                 tacs[(w, e, "source")].ub - tacs[(w, e, "hub")].lb + ch["shift"] - cs["shift"])
+                        row.update({"intervals_overlap": ov, "verdict": "nicht getrennt" if ov else ("Hub höher" if ch["S"].lo > cs["S"].hi else "Quelle höher"),
+                                    "diff_hub_minus_source_lo": dif.lo, "diff_hub_minus_source_hi": dif.hi,
+                                    "diff_interval_verdict": dif.verdict("Hub höher", "Quelle höher")})
+                    else:
+                        row.update({"intervals_overlap": None, "verdict": "nicht entscheidbar: Hub-Punkt ungültig", "diff_hub_minus_source_lo": None,
+                                    "diff_hub_minus_source_hi": None, "diff_interval_verdict": ""})
+                    res["RANK"].append(row)
             # T4 discharge mode + T5 mechanism top 5 (solved TES points only)
             for (ww, ee, s), t in tacs.items():
                 r = R(ww, ee, s) if ee else None
@@ -550,17 +594,20 @@ def markdown_endtabelle(res: dict) -> str:
     L.append("I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von A_tank und A_conn, solange T-Punkt und WT-Punkt dieselbe Stufe und Anbindung tragen** (die Annuitäten heben sich auf, "
              "Test `test_interaction_independent_of_annuities`). Wird die Anbindung je Punkt nach genutzter Spitze bepreist, verschiebt sich I_S um ΔI_S = A_conn(T) − A_conn(WT) (Spalte ΔI_S). "
              "**An der Quelle ist I_S strukturell** (Ecke (0,T) analytisch: ohne WP nicht ladbar); dort steht stattdessen der Speicherwert S_T bei vorhandener WP (Hauptvariante ii).\n")
-    L.append("| Netz | HK | Standort | I_S (i) wie gerechnet | I_S (ii) Haupt | ΔI_S (ii)−(i) | I_S (iii) | Urteil | S_T bei WP=w (ii) | Hinweis |\n|---|---|---|---|---|---|---|---|---|---|")
+    L.append("**Regel (v13.2):** I_S wird nur aus Punkten mit **gleicher Anschlussleistung** gebildet (identisches cap_p von T- und WT-Punkt; dann heben sich Tank- und Anschlussannuität exakt auf, "
+             "also gilt I_S (i) = I_S bei jedem Preis). Ein ungültiger Punkt oder ungleiches cap_p liefert kein I_S; die Spalte „je Punkt bepreist (ii)“ ist nur Information.\n")
+    L.append("| Netz | HK | Standort | cap_p T / WT [MW] | gleiche Anschlussleistung | **I_S (gleiche Anschlussleistung)** | Urteil | I_S je Punkt bepreist (ii) [Info] | ΔI_S (ii)−(i) | S_T bei WP=w (ii) | Hinweis |\n|---|---|---|---|---|---|---|---|---|---|---|")
     for r in res["I"]:
         note = []
         if not r["valid"]:
-            note.append("ungültig: Spitze über Grenze; nur (i)")
+            note.append("ungültig: Spitze über Grenze; (i) nur zur Ansicht")
         if r["imprecise_point_involved"]:
             note.append("imprecise beteiligt")
         if r["analytic_corner_used"]:
             note.append("Ecke analytisch")
-        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {iv_k(r['I_S_i_lo'], r['I_S_i_hi'])} | {iv_k(r['I_S_ii_lo'], r['I_S_ii_hi'])} | "
-                 f"{'n/a' if r['dI_S_ii_EUR'] is None else k(r['dI_S_ii_EUR'])} | {iv_k(r['I_S_iii_lo'], r['I_S_iii_hi'])} | **{r['verdict']}** | "
+        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['cap_p_T_MW']:.1f} / {r['cap_p_WT_MW']:.1f} | {'ja' if r['equal_cap'] else 'nein'} | "
+                 f"{iv_k(r['I_S_main_lo'], r['I_S_main_hi'])} | **{r['verdict']}** | {iv_k(r['I_S_ii_lo'], r['I_S_ii_hi'])} | "
+                 f"{'n/a' if r['dI_S_ii_EUR'] is None else k(r['dI_S_ii_EUR'])} | "
                  f"{iv_k(r['S_T_at_WP_w_ii_lo'], r['S_T_at_WP_w_ii_hi'])} | {'; '.join(note)} |")
     L.append("\n## E6  Genutzte Spitze gegenüber der ΔT-skalierten Grenze (v13.2 B)\n")
     L.append("Spitze = max_t (Q_lade + Q_entlade) (ein gemeinsamer Anschluss, `Qc + Qd ≤ cap_p`). Leitungsgrenze = 51,8 MW · ΔT_TES / 15 K (nur SB); wirksame Grenze = min(P/E · E, Leitungsgrenze) — "
@@ -579,6 +626,15 @@ def markdown_endtabelle(res: dict) -> str:
         dd = "n/a" if r["diff_hub_minus_source_lo"] is None else iv_k(r["diff_hub_minus_source_lo"], r["diff_hub_minus_source_hi"])
         L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {iv_k(r['S_T_hub_lo'], r['S_T_hub_hi']) if r['hub_valid'] else 'ungültig'} | {iv_k(r['S_T_source_lo'], r['S_T_source_hi'])} | {ov} | **{r['verdict']}** | "
                  f"{dd} | {r['diff_interval_verdict']} | {'ja' if r['imprecise_point_involved'] else ''} |")
+    L.append("\n## E8  Rangfolge Hub gegen Quelle bei WP = w als Funktion des Anschlusspreises (v13.2)\n")
+    L.append("Anschlusspreis [k€/MW] aus der dokumentierten Spanne (8,8 / 22,1 Skalenregel; **28,2 angesetzt**; 76,3 obere Verankerung). S_T je Standort mit Tank degressiv und Anschluss an der genutzten Spitze des Standorts "
+             "(Spitze unverändert, nur der Preis variiert). Urteil: überlappen die Intervalle, „nicht getrennt“. Die letzte Spalte ist die schärfere Differenz über die gemeinsame Referenz.\n")
+    L.append("| Netz | HK | WP | Preis [k€/MW] | Spitze Hub / Quelle [MW] | S_T Hub | S_T Quelle | Urteil | S_T(Hub) − S_T(Quelle) |\n|---|---|---|---|---|---|---|---|---|")
+    for r in res["RANK"]:
+        hub = iv_k(r["S_T_hub_lo"], r["S_T_hub_hi"]) if r["hub_valid"] else "ungültig"
+        dd = "n/a" if r["diff_hub_minus_source_lo"] is None else iv_k(r["diff_hub_minus_source_lo"], r["diff_hub_minus_source_hi"])
+        L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {r['price_EUR_per_MW'] / 1e3:.1f} | {r['P_used_hub_MW']:.1f} / {r['P_used_source_MW']:.1f} | {hub} | "
+                 f"{iv_k(r['S_T_source_lo'], r['S_T_source_hi'])} | **{r['verdict']}** | {dd} |")
     L.append("\n## E5  Zuordnung der Kostenzeilen (`cost_breakdown.json` → Kategorie)\n")
     L.append("| Zeile | Kategorie |\n|---|---|")
     for c, cat in CATEGORY_OF.items():
@@ -644,7 +700,8 @@ def main() -> None:
     assert not miss, f"cost columns without category: {miss}"
     for name, key in (("t1_saving_S.csv", "S"), ("t2_interaction_IS.csv", "I"), ("t4_discharge_mode.csv", "D"), ("t5_mechanism_top5.csv", "M"),
                       ("a1_tank_price.csv", "A1"), ("a2_used_power.csv", "A2"), ("endtabelle.csv", "E"), ("cost_category_residuals.csv", "CAT"),
-                      ("annuity_reconciliation.csv", "RECON"), ("standort_vergleich.csv", "SITE")):
+                      ("annuity_reconciliation.csv", "RECON"), ("standort_vergleich.csv", "SITE"),
+                      ("standort_vs_anschlusspreis.csv", "RANK")):
         write_csv(name, res[key])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "tables.md").write_text(markdown_tables(res), encoding="utf-8")
