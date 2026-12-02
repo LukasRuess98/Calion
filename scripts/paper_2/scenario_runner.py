@@ -301,6 +301,34 @@ def _load_fixed_design() -> dict | None:
     return d
 
 
+def _fixed_tes_power_mw(asset_key: str, a: dict, design: dict, scen_id: str) -> float:
+    """v13.1 A2.4: TES connection power [MW] of a FIXED design.
+
+    Source of the value: the design file (`tes_power_mw`). Without it the default is the SAME physical bound the
+    investable runs use at the design stage -- min(power_to_energy_ratio x E, storage_geometry.yaml per_asset
+    `power_max_mw`) -- NOT ratio x E alone (that gave 146 MW for the 146 MWh Stadtbach store; the connection line
+    is limited to 51.8 MW). A requested value above the bound is refused (ValueError), so a fixed design can never
+    again charge/discharge more than the line allows. Pure function (no solver); tests/v12/test_v13_1_fixed_power.py.
+    """
+    e = float(design["tes_mwh"])
+    ratio = float(a.get("power_to_energy_ratio", 0.25))
+    limits = {f"power_to_energy_ratio x tes_mwh ({ratio:g} x {e:g})": ratio * e}
+    pm = ((_read_storage_geometry_yaml().get("per_asset") or {}).get(asset_key) or {}).get("power_max_mw")
+    if pm:
+        limits[f"storage_geometry.yaml per_asset.{asset_key}.power_max_mw (connection line)"] = float(pm)
+    what, bound = min(limits.items(), key=lambda kv: kv[1])
+    req = design.get("tes_power_mw")
+    if req is None:
+        return round(bound, 4)
+    p = float(req)
+    if not p > 0.0:
+        raise ValueError(f"[{scen_id}] fixed design tes_power_mw={req!r} must be > 0 for tes_mwh={e:g}")
+    if p > bound + 1e-9:
+        raise ValueError(f"[{scen_id}] fixed design tes_power_mw={p:g} MW exceeds the physical bound {bound:g} MW "
+                         f"[{what}]")
+    return round(p, 4)
+
+
 def _apply_fixed_design(cfg: dict, scen: dict, design: dict, scen_id: str) -> None:
     """v12 B5: fix every design decision (HP MW, EK MW, TES energy/power, TES site) -> operation-only MILP.
 
@@ -334,9 +362,7 @@ def _apply_fixed_design(cfg: dict, scen: dict, design: dict, scen_id: str) -> No
             continue
         a["investable"] = False
         a["energy_mwh_fixed"] = design["tes_mwh"]
-        p_mw = design.get("tes_power_mw")
-        a["power_mw_fixed"] = round(float(p_mw) if p_mw is not None
-                                    else float(a.get("power_to_energy_ratio", 0.25)) * design["tes_mwh"], 4)
+        a["power_mw_fixed"] = _fixed_tes_power_mw(k, a, design, scen_id)     # v13.1 A2.4 (was ratio x E = 146 MW)
         a["capex_charged"] = True
         logger.info("[%s] B5 FIXED DESIGN: TES %s = %.2f MWh / %.3f MW at %s (%s), capex_charged=True",
                     scen_id, k, design["tes_mwh"], a["power_mw_fixed"], scen.get("tes_node"), design["tes_site"])
