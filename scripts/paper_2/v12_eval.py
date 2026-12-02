@@ -15,9 +15,11 @@ v13.1 pricing (author order 2026-12-02): the Stufe-1c runs charged the tank with
   (i)   as run (legacy tank, connection as run)
   (ii)  MAIN variant for the paper: degressive tank + connection priced at the power the solution really uses
         (max over hours of Qc+Qd, because the model uses ONE shared port, Qc+Qd <= cap_p)
-  (iii) degressive tank + connection at the bound of the investable runs (SB 51.8 MW, MM 3.5 MW = P/E x E)
+  (iii) degressive tank + connection at the dT-SCALED line limit (v13.2: SB-HK0 94.86 MW, SB-HK2 151.95 MW = 51.8 MW x dT/15;
+        MM has no line limit -> its P/E x E bound 3.5 MW)
   A repricing is a constant shift of both bounds (operation unchanged). It is VALID only if the used power stays within
-  the bound; otherwise the point violates the physical line limit -> reported INVALID, not repriced (v13.1 A2.3).
+  the bound of the investable runs, min(P/E x E, dT-scaled line limit) (v13.2 decision 1: the line limits the MASS FLOW, so the
+  limit scales with dT_TES; the flat 51.8 MW of v13.1 was an error); otherwise INVALID, not repriced (v13.1 A2.3).
   Cost split: A_tank = tank_raw x (ANF + om), A_conn = power_capex_eur_per_mw x P x (ANF + om); B = S_T + A_tank + A_conn
   (identical for all variants: operation only, includes the effect of the cycling penalty).
   Cycling penalty (2 EUR/MWh): no source (see REPORT_v13_1 A3) -> the certified interval WITH it is the main result,
@@ -44,7 +46,7 @@ GEO = ROOT / "configs" / "paper_2" / "storage_geometry.yaml"
 GRID = {"SB": {"w": 8, "e": 146}, "MM": {"w": 1, "e": 14}}      # HP size and TES size of the Stufe-1 grid
 SITES = ("hub", "source")
 VARIANTS = ("i", "ii", "iii")
-VARIANT_LABEL = {"i": "(i) wie gerechnet", "ii": "(ii) Tank degr. + Anbindung genutzt [Haupt]", "iii": "(iii) Tank degr. + Anbindung Grenze"}
+VARIANT_LABEL = {"i": "(i) wie gerechnet", "ii": "(ii) Tank degr. + Anbindung genutzt [Haupt]", "iii": "(iii) Tank degr. + Anbindung an ΔT-Grenze"}
 
 # Every cost_* column of runs_v12.csv -> exactly one category (v13.1 B1). "invest_mixed" rows aggregate HP/EK/TES/pipe
 # investment and are split by formula into Speicher / Anbindung / sonst (exact: reconciled against the reference run).
@@ -150,10 +152,17 @@ def power_stats(qc, qd, limit_mw: float) -> dict:
             "h_over_sum": sum(1 for x in tot if x > limit_mw + 1e-9)}
 
 
-def p_limit_mw(net: str, p2e: float, e_mwh: float, power_max_mw: float | None) -> float:
-    """Physical bound of the investable runs at the design stage: min(P/E x E, configured line limit)."""
-    lim = p2e * e_mwh
-    return min(lim, power_max_mw) if power_max_mw else lim
+def line_limit_mw(power_max_15k_mw: float | None, dt_k: float) -> float | None:
+    """dT-scaled mass-flow limit of the connection line (v9 E2 rescale in scenario_runner, rounded to 2 decimals like the code)."""
+    return round(power_max_15k_mw * dt_k / 15.0, 2) if power_max_15k_mw else None
+
+
+def p_bounds(p2e: float, e_mwh: float, power_max_15k_mw: float | None, dt_k: float) -> dict:
+    """Connection bounds of one TES stage: line limit (dT-scaled, None if the network has none), P/E x E, the effective bound the
+    investable runs use (= validity bound) and the power at which variant (iii) prices the connection."""
+    line, pe = line_limit_mw(power_max_15k_mw, dt_k), p2e * e_mwh
+    eff = min(pe, line) if line else pe
+    return {"line": line, "pe": pe, "bound": eff, "price_iii": line if line else eff}
 
 
 # ───────────────────────────── data access ─────────────────────────────
@@ -234,7 +243,7 @@ def annuities(variant: str, parts: dict, pcx: float, p_used: float, p_lim: float
 # ───────────────────────────── evaluation ─────────────────────────────
 def evaluate() -> dict:
     runs = load_runs()
-    res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": []}
+    res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": [], "SITE": []}
     for net in ("SB", "MM"):
         w, e = GRID[net]["w"], GRID[net]["e"]
         for hk in ("HK0", "HK2"):
@@ -256,9 +265,10 @@ def evaluate() -> dict:
                               "ANF_plus_om": parts["hub"]["f"], "annuity_legacy_EUR": parts["hub"]["tank_legacy"] * parts["hub"]["f"],
                               "annuity_degressive_EUR": parts["hub"]["tank_degr"] * parts["hub"]["f"]})
             # A2: used connection power of every solved TES point
-            plim, used = {}, {}
+            plim, used, pb = {}, {}, {}
             for s in SITES:
-                plim[s] = p_limit_mw(net, info[s]["p2e"], info[s]["E"], ep["power_max_mw"])
+                pb[s] = p_bounds(info[s]["p2e"], info[s]["E"], ep["power_max_mw"], info[s]["dT"])
+                plim[s] = pb[s]["bound"]
             for ww in (0, w):
                 for s in SITES:
                     r = R(ww, e, s)
@@ -266,14 +276,15 @@ def evaluate() -> dict:
                         continue
                     inf = tes_info(r)
                     ps = power_stats(inf["qc"], inf["qd"], plim[s])
-                    code_cap = min(inf["p2e"] * inf["E"], ep["power_max_mw"] * inf["dT"] / 15.0) if ep["power_max_mw"] else inf["p2e"] * inf["E"]
-                    used[(ww, s)] = {**ps, "valid": ps["qsum_max"] <= plim[s] + 1e-6, "info": inf, "code_cap": code_cap}
+                    used[(ww, s)] = {**ps, "valid": ps["qsum_max"] <= plim[s] + 1e-6, "info": inf}
                     res["A2"].append({"network": net, "HK": hk, "WP_MW": ww, "site": s, "id": r["scenario_id"], "P_priced_as_run_MW": inf["P"],
                                       "max_charge_MW": ps["qc_max"], "max_discharge_MW": ps["qd_max"], "max_charge_plus_discharge_MW": ps["qsum_max"],
-                                      "bound_order_MW": plim[s], "h_charge_over_bound": ps["h_over_qc"], "h_discharge_over_bound": ps["h_over_qd"],
+                                      "dT_scenario_K": inf["dT"], "line_limit_15K_MW": ep["power_max_mw"], "line_limit_dT_scaled_MW": pb[s]["line"],
+                                      "PE_bound_MW": pb[s]["pe"], "bound_MW": plim[s], "margin_MW": plim[s] - ps["qsum_max"],
+                                      "used_share_of_bound": ps["qsum_max"] / plim[s],
+                                      "h_charge_over_bound": ps["h_over_qc"], "h_discharge_over_bound": ps["h_over_qd"],
                                       "h_total_over_bound": ps["h_over_sum"], "valid_within_bound": used[(ww, s)]["valid"],
-                                      "bound_investable_code_MW": code_cap, "dT_scenario_K": inf["dT"],
-                                      "valid_within_code_bound": ps["qsum_max"] <= code_cap + 1e-6,
+                                      "valid_vs_flat_51_8_(v13.1_rule)": ps["qsum_max"] <= (ep["power_max_mw"] or float("inf")) + 1e-6,
                                       "discharged_MWh": inf["qd_sum"], "imprecise": tac_of(r).imprecise})
             # TAC of every point; analytic corner for WP = 0 at the source
             tacs = {(0, 0, "none"): t00, (w, 0, "none"): tw}
@@ -310,7 +321,7 @@ def evaluate() -> dict:
                     qd_sum = 0.0 if corner else u["info"]["qd_sum"]
                     for v in VARIANTS:
                         p_used = u["qsum_max"]                                    # the analytic corner carries its paired WT design
-                        a_t, a_c = annuities(v, parts[s], info[s]["pcx"], p_used, plim[s])
+                        a_t, a_c = annuities(v, parts[s], info[s]["pcx"], p_used, pb[s]["price_iii"])
                         ok = u["valid"] or v == "i"
                         sv = s_run.shift(sum(ann_run) - (a_t + a_c))
                         be = breakeven_tank_price(bet, a_c, parts[s]["f"], V) if not corner else None
@@ -318,9 +329,10 @@ def evaluate() -> dict:
                         res["E"].append({
                             "network": net, "HK": hk, "site": s, "WP_MW": ww, "TES_MWh": E, "V_m3": V, "N_tanks": info[s]["N"],
                             "id": pid(net, hk, ww, e, s), "ref_id": pid(net, hk, ww, 0, "none"), "variant": v, "variant_label": VARIANT_LABEL[v],
-                            "status": ("analytische Ecke" if corner else "") + ("" if u["valid"] else "UNGÜLTIG (Anbindungsgrenze verletzt)" if v != "i" else "wie gerechnet; ungültig nach A2.3"),
+                            "status": ("analytische Ecke" if corner else "") + ("" if u["valid"] else "UNGÜLTIG (Spitze > Grenze)" if v != "i" else "wie gerechnet; ungültig nach A2.3"),
                             "valid": u["valid"], "imprecise": base.imprecise or a.imprecise, "corner": corner,
-                            "P_priced_MW": ({"i": info[s]["P"], "ii": p_used, "iii": plim[s]}[v]) if ok else None,
+                            "P_priced_MW": ({"i": info[s]["P"], "ii": p_used, "iii": pb[s]["price_iii"]}[v]) if ok else None,
+                            "P_bound_MW": plim[s], "P_line_dT_scaled_MW": pb[s]["line"],
                             "P_used_max_MW": None if corner else u["qsum_max"], "h_over_bound": None if corner else u["h_over_sum"],
                             "A_tank_EUR": a_t if ok else None, "A_conn_EUR": a_c if ok else None, "Strafe_EUR": cyc,
                             "B_lo": bet.lo, "B_hi": bet.hi, "S_T_lo": sv.lo if ok else None, "S_T_hi": sv.hi if ok else None,
@@ -335,9 +347,9 @@ def evaluate() -> dict:
                             "cycles_per_a": None if corner else pc,
                             "breakeven_tank_EUR_per_m3_lo": be.lo if (be and ok) else None, "breakeven_tank_EUR_per_m3_hi": be.hi if (be and ok) else None,
                             "tank_price_EUR_per_m3": (parts[s]["tank_legacy"] if v == "i" else parts[s]["tank_degr"]) / V,
-                            # decision aid for INVALID points only (NOT a result): an upper bound of S_T under the 51.8 MW bound
+                            # decision aid for INVALID points only (NOT a result): an upper bound of S_T with the connection priced at the dT-scaled line limit
                             "upper_bound_S_T_at_bound_EUR": None if (u["valid"] or v != "iii" or corner) else
-                            base.ub - (a.lb - sum(ann_run) + sum(annuities("iii", parts[s], info[s]["pcx"], 0.0, plim[s]))),
+                            base.ub - (a.lb - sum(ann_run) + sum(annuities("iii", parts[s], info[s]["pcx"], 0.0, pb[s]["price_iii"]))),
                         })
                     # reconciliation of the model formula with the measured cost rows (solved points only)
                     if ra and r0:
@@ -358,8 +370,8 @@ def evaluate() -> dict:
                     if v != "i" and not row["valid"]:
                         row[f"I_S_{v}_lo"] = row[f"I_S_{v}_hi"] = row[f"dI_S_{v}_EUR"] = None
                         continue
-                    aT = sum(annuities(v, parts[s], info[s]["pcx"], uT["qsum_max"], plim[s]))
-                    aWT = sum(annuities(v, parts[s], info[s]["pcx"], uWT["qsum_max"], plim[s]))
+                    aT = sum(annuities(v, parts[s], info[s]["pcx"], uT["qsum_max"], pb[s]["price_iii"]))
+                    aWT = sum(annuities(v, parts[s], info[s]["pcx"], uWT["qsum_max"], pb[s]["price_iii"]))
                     iv = interaction(t00, tw, reprice(tT, sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])), aT),
                                      reprice(tWT, sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])), aWT))
                     row[f"I_S_{v}_lo"], row[f"I_S_{v}_hi"], row[f"dI_S_{v}_EUR"] = iv.lo, iv.hi, iv.lo - iv_i.lo
@@ -369,6 +381,28 @@ def evaluate() -> dict:
                 row["S_T_at_WP_w_ii_lo"] = next((r["S_T_lo"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
                 row["S_T_at_WP_w_ii_hi"] = next((r["S_T_hi"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
                 res["I"].append(row)
+            # v13.2 B: which site has the higher storage value at WP = w in the main variant (ii)? Overlapping intervals -> "nicht getrennt"
+            if net == "SB":
+                def s_ii(site):
+                    uu = use_of(w, site)
+                    a_t_, a_c_ = annuities("ii", parts[site], info[site]["pcx"], uu["qsum_max"], pb[site]["price_iii"])
+                    ann_ = sum(annuities("i", parts[site], info[site]["pcx"], 0.0, plim[site]))
+                    return saving(tacs[(w, 0, "none")], tacs[(w, e, site)]).shift(ann_ - (a_t_ + a_c_)), ann_ - (a_t_ + a_c_), uu["valid"]
+                (ih, sh_h, vh), (isr, sh_s, vs) = s_ii("hub"), s_ii("source")
+                row = {"network": net, "HK": hk, "WP_MW": w, "TES_MWh": e, "hub_valid": vh, "source_valid": vs,
+                       "S_T_hub_lo": ih.lo if vh else None, "S_T_hub_hi": ih.hi if vh else None, "S_T_source_lo": isr.lo, "S_T_source_hi": isr.hi}
+                if vh and vs:
+                    dif = Iv(tacs[(w, e, "source")].lb - tacs[(w, e, "hub")].ub + sh_h - sh_s, tacs[(w, e, "source")].ub - tacs[(w, e, "hub")].lb + sh_h - sh_s)
+                    overlap = max(ih.lo, isr.lo) <= min(ih.hi, isr.hi)
+                    row.update({"intervals_overlap": overlap, "diff_hub_minus_source_lo": dif.lo, "diff_hub_minus_source_hi": dif.hi,
+                                "verdict": "nicht getrennt" if overlap else ("Hub höher" if ih.lo > isr.hi else "Quelle höher"),
+                                "diff_interval_verdict": dif.verdict("Hub höher", "Quelle höher"),
+                                "imprecise_point_involved": any(t.imprecise for t in (tacs[(w, 0, "none")], tacs[(w, e, "hub")], tacs[(w, e, "source")]))})
+                else:
+                    row.update({"intervals_overlap": None, "diff_hub_minus_source_lo": None, "diff_hub_minus_source_hi": None,
+                                "verdict": "nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1)" if not vh else "nicht entscheidbar: Quelle ungültig",
+                                "diff_interval_verdict": "", "imprecise_point_involved": True})
+                res["SITE"].append(row)
             # T4 discharge mode + T5 mechanism top 5 (solved TES points only)
             for (ww, ee, s), t in tacs.items():
                 r = R(ww, ee, s) if ee else None
@@ -465,9 +499,9 @@ def markdown_endtabelle(res: dict) -> str:
          "für alle Preisvarianten gleich, weil der Betrieb unverändert bleibt). *imprecise* = Punkt über Toleranz, als ungenau akzeptiert.\n",
          "**Preisvarianten:** (i) wie gerechnet (Tank 1.200 €/m³ + 100 k€, Anbindung 146 MW SB / 3,5 MW MM) · "
          "(ii) **Hauptvariante fürs Paper**: Tank degressiv, Anbindung = tatsächlich genutzte Höchstleistung max(Q_lade + Q_entlade) · "
-         "(iii) Tank degressiv, Anbindung an der Grenze (SB 51,8 MW; MM 3,5 MW = P/E-Kopplung). "
-         "Neubepreisung = konstante Verschiebung beider Schranken (Betrieb unverändert). **Ungültig:** liegt die genutzte Leistung über der Grenze, ist der Punkt physikalisch unzulässig "
-         "und wird nicht neu bepreist (v13.1 A2.3).\n",
+         "(iii) Tank degressiv, Anbindung an der **ΔT-skalierten Leitungsgrenze** (51,8 MW · ΔT_TES/15 K: SB-HK0 94,86 MW, SB-HK2 151,95 MW; MM ohne Leitungsgrenze → P/E-Kopplung 3,5 MW). "
+         "Neubepreisung = konstante Verschiebung beider Schranken (Betrieb unverändert). **Gültigkeit:** genutzte Spitze ≤ min(P/E · E, ΔT-skalierte Leitungsgrenze) — die Leitung begrenzt den Massenstrom, nicht die Wärmeleistung (v13.2 Entscheidung 1; die pauschalen 51,8 MW aus v13.1 waren falsch). "
+         "Liegt die Spitze darüber, ist der Punkt unzulässig und wird nicht neu bepreist.\n",
          "**Zyklenstrafe:** 2 €/MWh ohne Quelle (Herkunft: REPORT_v13_1 A3). Hauptergebnis ist das Intervall **mit** Strafe; daneben je Punkt die Punktschätzung **ohne** Strafe = "
          "(UB_ref − UB_T) + Strafe — eine Punktschätzung auf Basis der besten bekannten Lösungen, keine Schranke.\n"]
 
@@ -476,7 +510,7 @@ def markdown_endtabelle(res: dict) -> str:
     for r in E:
         if r["variant"] != "ii":
             continue
-        st = "ungültig (>51,8 MW)" if not r["valid"] else ("Ecke (analytisch)" if r["corner"] else "ok")
+        st = "ungültig (>Grenze)" if not r["valid"] else ("Ecke (analytisch)" if r["corner"] else "ok")
         L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['WP_MW']} | {st} | {k(r['A_tank_EUR'])} | {k(r['A_conn_EUR'])} | {k(r['Strafe_EUR'])} | {iv_k(r['B_lo'], r['B_hi'])} | "
                  f"**{iv_k(r['S_T_lo'], r['S_T_hi'])}** | {r['verdict']} | {k(r['S_T_pt_without_penalty_EUR'])} | {'ja' if r['imprecise'] else ''} |")
     L.append("\n## E2  Drei Preisvarianten nebeneinander (Speicherwert S_T)\n")
@@ -490,7 +524,7 @@ def markdown_endtabelle(res: dict) -> str:
         rows = {r["variant"]: r for r in E if (r["network"], r["HK"], r["site"], r["WP_MW"]) == kk}
         r2, r3 = rows["ii"], rows["iii"]
         pm = "" if r2["P_used_max_MW"] is None else f"{r2['P_used_max_MW']:.1f}"
-        pp = "n/a" if r2["P_priced_MW"] is None else f"{r2['P_priced_MW']:.1f} / {r3['P_priced_MW']:.1f}"
+        pp = "n/a" if r2["P_priced_MW"] is None else f"{r2['P_priced_MW']:.1f} / {r3['P_priced_MW']:.2f}"
         L.append(f"| {kk[0]} | {kk[1]} | {kk[2]} | {kk[3]} | {pm}{'' if r2['valid'] else ' (ungültig)'} | {iv_k(rows['i']['S_T_lo'], rows['i']['S_T_hi'])} | **{iv_k(r2['S_T_lo'], r2['S_T_hi'])}** | "
                  f"{iv_k(r3['S_T_lo'], r3['S_T_hi'])} | {pp} | {'ja' if r2['imprecise'] else ''} |")
     L.append("\n## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)\n")
@@ -520,7 +554,7 @@ def markdown_endtabelle(res: dict) -> str:
     for r in res["I"]:
         note = []
         if not r["valid"]:
-            note.append("ungültig: Punkte über Anbindungsgrenze; nur (i)")
+            note.append("ungültig: Spitze über Grenze; nur (i)")
         if r["imprecise_point_involved"]:
             note.append("imprecise beteiligt")
         if r["analytic_corner_used"]:
@@ -528,6 +562,23 @@ def markdown_endtabelle(res: dict) -> str:
         L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {iv_k(r['I_S_i_lo'], r['I_S_i_hi'])} | {iv_k(r['I_S_ii_lo'], r['I_S_ii_hi'])} | "
                  f"{'n/a' if r['dI_S_ii_EUR'] is None else k(r['dI_S_ii_EUR'])} | {iv_k(r['I_S_iii_lo'], r['I_S_iii_hi'])} | **{r['verdict']}** | "
                  f"{iv_k(r['S_T_at_WP_w_ii_lo'], r['S_T_at_WP_w_ii_hi'])} | {'; '.join(note)} |")
+    L.append("\n## E6  Genutzte Spitze gegenüber der ΔT-skalierten Grenze (v13.2 B)\n")
+    L.append("Spitze = max_t (Q_lade + Q_entlade) (ein gemeinsamer Anschluss, `Qc + Qd ≤ cap_p`). Leitungsgrenze = 51,8 MW · ΔT_TES / 15 K (nur SB); wirksame Grenze = min(P/E · E, Leitungsgrenze) — "
+             "dort liegt die Auslegungsgrenze der investierbaren Läufe. Reserve = Grenze − Spitze.\n")
+    L.append("| Netz | HK | WP | Standort | Spitze [MW] | ΔT_TES [K] | Leitungsgrenze ΔT-skaliert [MW] | P/E · E [MW] | wirksame Grenze [MW] | Reserve [MW] | Auslastung | h > Grenze | gültig | als gerechnet (cap_p) [MW] |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in res["A2"]:
+        ll = "–" if r["line_limit_dT_scaled_MW"] is None else f"{r['line_limit_dT_scaled_MW']:.2f}"
+        L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {r['site']} | {r['max_charge_plus_discharge_MW']:.1f} | {r['dT_scenario_K']:.2f} | {ll} | {r['PE_bound_MW']:.1f} | "
+                 f"{r['bound_MW']:.2f} | {r['margin_MW']:.1f} | {100 * r['used_share_of_bound']:.0f} % | {r['h_total_over_bound']} | {'ja' if r['valid_within_bound'] else '**NEIN**'} | {r['P_priced_as_run_MW']:.1f} |")
+    L.append("\n## E7  Standortvergleich Hub gegen Quelle bei WP = w (Hauptvariante ii)\n")
+    L.append("Urteil nach Auftrag v13.2 Teil B: überlappen die Intervalle von S_T(Hub) und S_T(Quelle), gilt „nicht getrennt“. Zusätzlich die schärfere Differenz S_T(Hub) − S_T(Quelle) = "
+             "(TAC_Quelle − TAC_Hub) + Preisverschiebung — die gemeinsame Referenz (WP, T0) hebt sich dort auf; sie ersetzt das Urteil nicht, zeigt aber, ob die Überlappung nur von der Referenzbreite kommt.\n")
+    L.append("| Netz | HK | WP | S_T Hub (ii) | S_T Quelle (ii) | Intervalle überlappen | Urteil | S_T(Hub) − S_T(Quelle) | Differenz-Urteil | imprecise |\n|---|---|---|---|---|---|---|---|---|---|")
+    for r in res["SITE"]:
+        ov = "" if r["intervals_overlap"] is None else ("ja" if r["intervals_overlap"] else "nein")
+        dd = "n/a" if r["diff_hub_minus_source_lo"] is None else iv_k(r["diff_hub_minus_source_lo"], r["diff_hub_minus_source_hi"])
+        L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {iv_k(r['S_T_hub_lo'], r['S_T_hub_hi']) if r['hub_valid'] else 'ungültig'} | {iv_k(r['S_T_source_lo'], r['S_T_source_hi'])} | {ov} | **{r['verdict']}** | "
+                 f"{dd} | {r['diff_interval_verdict']} | {'ja' if r['imprecise_point_involved'] else ''} |")
     L.append("\n## E5  Zuordnung der Kostenzeilen (`cost_breakdown.json` → Kategorie)\n")
     L.append("| Zeile | Kategorie |\n|---|---|")
     for c, cat in CATEGORY_OF.items():
@@ -571,7 +622,12 @@ def selftest() -> None:
     assert abs(be.lo - 10 / 7.0) < 1e-9 and abs(be.hi - 20 / 7.0) < 1e-9
     ps = power_stats([0.0, 60.0, 10.0], [5.0, 0.0, 45.0], 51.8)
     assert ps["qsum_max"] == 60.0 and ps["h_over_sum"] == 2 and ps["h_over_qc"] == 1 and ps["h_over_qd"] == 0
-    assert p_limit_mw("SB", 1.0, 146, 51.8) == 51.8 and p_limit_mw("MM", 0.25, 14, None) == 3.5
+    # v13.2: dT-scaled line limit (51.8 MW x dT/15) and the effective bound min(P/E x E, line)
+    assert line_limit_mw(51.8, 27.47) == 94.86 and line_limit_mw(51.8, 44.0) == 151.95 and line_limit_mw(None, 25.4) is None
+    b0, b2, bm = p_bounds(1.0, 146, 51.8, 27.47), p_bounds(1.0, 146, 51.8, 44.0), p_bounds(0.25, 14, None, 25.4)
+    assert (b0["bound"], b0["price_iii"]) == (94.86, 94.86)                        # HK0: the line binds
+    assert (b2["bound"], b2["price_iii"], b2["pe"]) == (146.0, 151.95, 146.0)      # HK2: P/E binds the operation, (iii) prices the line limit
+    assert (bm["line"], bm["bound"], bm["price_iii"]) == (None, 3.5, 3.5)
     print("selftest ok")
 
 
@@ -588,7 +644,7 @@ def main() -> None:
     assert not miss, f"cost columns without category: {miss}"
     for name, key in (("t1_saving_S.csv", "S"), ("t2_interaction_IS.csv", "I"), ("t4_discharge_mode.csv", "D"), ("t5_mechanism_top5.csv", "M"),
                       ("a1_tank_price.csv", "A1"), ("a2_used_power.csv", "A2"), ("endtabelle.csv", "E"), ("cost_category_residuals.csv", "CAT"),
-                      ("annuity_reconciliation.csv", "RECON")):
+                      ("annuity_reconciliation.csv", "RECON"), ("standort_vergleich.csv", "SITE")):
         write_csv(name, res[key])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "tables.md").write_text(markdown_tables(res), encoding="utf-8")

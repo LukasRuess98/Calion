@@ -101,23 +101,53 @@ def test_investment_other_is_identical_between_tes_run_and_reference(res):
 
 @needs_csv
 def test_validity_of_used_connection_power(res):
+    """v13.2 decision 1: validity bound = min(P/E x E, 51.8 MW x dT/15): SB-HK0 94.86 MW, SB-HK2 146 MW (line limit 151.95), MM 3.5 MW."""
     inv = {r["id"]: r for r in res["A2"]}
-    # SB hub points exceed the 51.8 MW line limit (order v13.1 A2.3): invalid; hours counted on charge + discharge
-    expect_h = {"SB-HK0-WP0-T146-hub": 212, "SB-HK0-WP8-T146-hub": 173, "SB-HK2-WP0-T146-hub": 332, "SB-HK2-WP8-T146-hub": 282}
+    # the two SB-HK0 hub points exceed 94.86 MW (130.7 / 131.3 MW; 71 / 66 h) -> invalid; everything else is valid
+    expect_h = {"SB-HK0-WP0-T146-hub": 71, "SB-HK0-WP8-T146-hub": 66}
     for i, h in expect_h.items():
-        assert not inv[i]["valid_within_bound"] and inv[i]["h_total_over_bound"] == h and inv[i]["bound_order_MW"] == pytest.approx(51.8)
-    # SB source and all MM points stay within the bound
+        assert not inv[i]["valid_within_bound"] and inv[i]["h_total_over_bound"] == h and inv[i]["bound_MW"] == pytest.approx(94.86)
+        assert inv[i]["line_limit_dT_scaled_MW"] == pytest.approx(94.86) and inv[i]["dT_scenario_K"] == pytest.approx(27.47)
     for i, r in inv.items():
         if i not in expect_h:
             assert r["valid_within_bound"], i
+    # SB-HK2 hubs (120.2 / 127.0 MW) are valid under the dT-scaled bound although they exceed the flat 51.8 MW of v13.1
+    for i, peak in (("SB-HK2-WP0-T146-hub", 120.18), ("SB-HK2-WP8-T146-hub", 127.04)):
+        assert inv[i]["valid_within_bound"] and not inv[i]["valid_vs_flat_51_8_(v13.1_rule)"]
+        assert inv[i]["max_charge_plus_discharge_MW"] == pytest.approx(peak, abs=0.01)
+        assert inv[i]["line_limit_dT_scaled_MW"] == pytest.approx(151.95) and inv[i]["bound_MW"] == pytest.approx(146.0)
+        assert inv[i]["margin_MW"] > 0
     assert inv["SB-HK2-WP8-T146-source"]["max_charge_plus_discharge_MW"] == pytest.approx(42.33, abs=0.01)
-    # the bound the code applies in investable runs scales with dT/15 (95 / 146 MW), not 51.8: HK0 hub still invalid there, HK2 hub valid
-    assert inv["SB-HK0-WP8-T146-hub"]["bound_investable_code_MW"] == pytest.approx(94.86, abs=0.05)
-    assert not inv["SB-HK0-WP8-T146-hub"]["valid_within_code_bound"] and inv["SB-HK2-WP8-T146-hub"]["valid_within_code_bound"]
+    assert all(r["line_limit_dT_scaled_MW"] is None and r["bound_MW"] == pytest.approx(3.5) for r in res["A2"] if r["network"] == "MM")
     # invalid points are not repriced
     for r in res["E"]:
         if not r["valid"] and r["variant"] != "i":
             assert r["S_T_lo"] is None and r["A_conn_EUR"] is None
+
+
+@needs_csv
+def test_sb_hk2_hub_is_priced_at_used_peak_and_at_the_dT_scaled_limit(res):
+    """v13.2 B: (ii) connection at the used peak 120.2 / 127.0 MW, (iii) at the dT-scaled line limit 151.95 MW; B is the same."""
+    for w, peak in ((0, 120.18), (8, 127.04)):
+        rows = {r["variant"]: r for r in res["E"] if (r["network"], r["HK"], r["site"], r["WP_MW"]) == ("SB", "HK2", "hub", w)}
+        assert rows["ii"]["valid"] and rows["iii"]["valid"] and rows["ii"]["S_T_lo"] is not None
+        assert rows["ii"]["P_priced_MW"] == pytest.approx(peak, abs=0.01) and rows["iii"]["P_priced_MW"] == pytest.approx(151.95)
+        assert rows["ii"]["S_T_lo"] > rows["iii"]["S_T_lo"]                      # the larger connection costs more
+        assert rows["ii"]["A_tank_EUR"] == pytest.approx(rows["iii"]["A_tank_EUR"])
+
+
+@needs_csv
+def test_site_comparison_sb(res):
+    """v13.2 B: HK0 cannot be decided (hub point invalid until the re-solve); HK2: intervals separated -> source higher."""
+    site = {r["HK"]: r for r in res["SITE"]}
+    assert set(site) == {"HK0", "HK2"} and all(r["network"] == "SB" and r["WP_MW"] == 8 for r in site.values())
+    assert not site["HK0"]["hub_valid"] and site["HK0"]["verdict"].startswith("nicht entscheidbar")
+    h = site["HK2"]
+    assert h["hub_valid"] and h["source_valid"]
+    overlap = max(h["S_T_hub_lo"], h["S_T_source_lo"]) <= min(h["S_T_hub_hi"], h["S_T_source_hi"])
+    assert overlap == h["intervals_overlap"]
+    assert h["verdict"] == ("nicht getrennt" if overlap else "Quelle höher")
+    assert h["diff_hub_minus_source_hi"] < 0                                            # the sharper difference interval also excludes 0
 
 
 @needs_csv
@@ -166,8 +196,8 @@ def test_interaction_variants_match_annuity_differences(res):
         if s == "source":                                                      # analytic corner carries the WT design -> exactly 0
             assert abs(r["dI_S_ii_EUR"]) < 1e-6
             assert r["verdict"] == "strukturell"
-    sb_hub = [r for r in res["I"] if r["network"] == "SB" and r["site"] == "hub"]
-    assert len(sb_hub) == 2 and all(not r["valid"] for r in sb_hub)
+    sb_hub = {r["HK"]: r for r in res["I"] if r["network"] == "SB" and r["site"] == "hub"}
+    assert not sb_hub["HK0"]["valid"] and sb_hub["HK2"]["valid"] and sb_hub["HK2"]["dI_S_ii_EUR"] is not None
 
 
 def test_breakeven_formula_matches_S_zero():

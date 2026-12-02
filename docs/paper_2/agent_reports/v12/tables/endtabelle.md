@@ -2,7 +2,7 @@
 
 Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als Intervall aus den zertifizierten Schranken, sofern nicht anders angegeben. Speicherwert **S_T = TAC_ref − TAC_T**, Referenz = gleiches Design ohne Speicher (gleiche WP, gleiche HK). **B = S_T + A_tank + A_conn** (Betriebseinsparung inkl. Wirkung der Zyklenstrafe; für alle Preisvarianten gleich, weil der Betrieb unverändert bleibt). *imprecise* = Punkt über Toleranz, als ungenau akzeptiert.
 
-**Preisvarianten:** (i) wie gerechnet (Tank 1.200 €/m³ + 100 k€, Anbindung 146 MW SB / 3,5 MW MM) · (ii) **Hauptvariante fürs Paper**: Tank degressiv, Anbindung = tatsächlich genutzte Höchstleistung max(Q_lade + Q_entlade) · (iii) Tank degressiv, Anbindung an der Grenze (SB 51,8 MW; MM 3,5 MW = P/E-Kopplung). Neubepreisung = konstante Verschiebung beider Schranken (Betrieb unverändert). **Ungültig:** liegt die genutzte Leistung über der Grenze, ist der Punkt physikalisch unzulässig und wird nicht neu bepreist (v13.1 A2.3).
+**Preisvarianten:** (i) wie gerechnet (Tank 1.200 €/m³ + 100 k€, Anbindung 146 MW SB / 3,5 MW MM) · (ii) **Hauptvariante fürs Paper**: Tank degressiv, Anbindung = tatsächlich genutzte Höchstleistung max(Q_lade + Q_entlade) · (iii) Tank degressiv, Anbindung an der **ΔT-skalierten Leitungsgrenze** (51,8 MW · ΔT_TES/15 K: SB-HK0 94,86 MW, SB-HK2 151,95 MW; MM ohne Leitungsgrenze → P/E-Kopplung 3,5 MW). Neubepreisung = konstante Verschiebung beider Schranken (Betrieb unverändert). **Gültigkeit:** genutzte Spitze ≤ min(P/E · E, ΔT-skalierte Leitungsgrenze) — die Leitung begrenzt den Massenstrom, nicht die Wärmeleistung (v13.2 Entscheidung 1; die pauschalen 51,8 MW aus v13.1 waren falsch). Liegt die Spitze darüber, ist der Punkt unzulässig und wird nicht neu bepreist.
 
 **Zyklenstrafe:** 2 €/MWh ohne Quelle (Herkunft: REPORT_v13_1 A3). Hauptergebnis ist das Intervall **mit** Strafe; daneben je Punkt die Punktschätzung **ohne** Strafe = (UB_ref − UB_T) + Strafe — eine Punktschätzung auf Basis der besten bekannten Lösungen, keine Schranke.
 
@@ -10,12 +10,12 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 
 | Netz | HK | Standort | WP | Status | A_tank | A_conn | Strafe | B (Betriebseinsparung) | **S_T** | Urteil | S_T ohne Strafe (Punkt) | imprecise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 0 | ungültig (>51,8 MW) |  |  | 97.0 | [337.5; 398.1] | **n/a** | ungültig |  | ja |
-| SB | HK0 | hub | 8 | ungültig (>51,8 MW) |  |  | 89.3 | [297.0; 362.5] | **n/a** | ungültig |  | ja |
+| SB | HK0 | hub | 0 | ungültig (>Grenze) |  |  | 97.0 | [337.5; 398.1] | **n/a** | ungültig |  | ja |
+| SB | HK0 | hub | 8 | ungültig (>Grenze) |  |  | 89.3 | [297.0; 362.5] | **n/a** | ungültig |  | ja |
 | SB | HK0 | source | 0 | Ecke (analytisch) | 115.7 | 49.3 | 0.0 | [-21.7; 21.7] | **[-186.6; -143.3]** | Speicher lohnt nicht | -164.9 |  |
 | SB | HK0 | source | 8 | ok | 115.7 | 49.3 | 70.1 | [319.2; 351.9] | **[154.3; 186.9]** | Speicher lohnt | 243.2 |  |
-| SB | HK2 | hub | 0 | ungültig (>51,8 MW) |  |  | 136.8 | [494.9; 533.5] | **n/a** | ungültig |  | ja |
-| SB | HK2 | hub | 8 | ungültig (>51,8 MW) |  |  | 125.9 | [420.1; 464.7] | **n/a** | ungültig |  | ja |
+| SB | HK2 | hub | 0 | ok | 83.2 | 237.4 | 136.8 | [494.9; 533.5] | **[174.3; 212.9]** | Speicher lohnt | 347.2 | ja |
+| SB | HK2 | hub | 8 | ok | 83.2 | 251.0 | 125.9 | [420.1; 464.7] | **[86.0; 130.5]** | Speicher lohnt | 247.6 | ja |
 | SB | HK2 | source | 0 | Ecke (analytisch) | 83.2 | 83.6 | 0.0 | [-36.2; 36.2] | **[-203.0; -130.6]** | Speicher lohnt nicht | -166.8 | ja |
 | SB | HK2 | source | 8 | ok | 83.2 | 83.6 | 45.2 | [336.2; 390.4] | **[169.4; 223.6]** | Speicher lohnt | 250.3 | ja |
 | MM | HK0 | hub | 0 | ok | 23.7 | 6.2 | 0.4 | [11.0; 11.4] | **[-18.9; -18.5]** | Speicher lohnt nicht | -18.3 |  |
@@ -33,20 +33,20 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 |---|---|---|---|---|---|---|---|---|---|
 | SB | HK0 | hub | 0 | 130.7 (ungültig) | [-422.7; -362.2] | **n/a** | n/a | n/a | ja |
 | SB | HK0 | hub | 8 | 131.3 (ungültig) | [-463.3; -397.7] | **n/a** | n/a | n/a | ja |
-| SB | HK0 | source | 0 |  | [-781.9; -738.6] | **[-186.6; -143.3]** | [-239.7; -196.4] | 24.9 / 51.8 |  |
-| SB | HK0 | source | 8 | 24.9 | [-441.0; -408.4] | **[154.3; 186.9]** | [101.2; 133.9] | 24.9 / 51.8 |  |
-| SB | HK2 | hub | 0 | 120.2 (ungültig) | [-90.8; -52.1] | **n/a** | n/a | n/a | ja |
-| SB | HK2 | hub | 8 | 127.0 (ungültig) | [-165.5; -121.0] | **n/a** | n/a | n/a | ja |
-| SB | HK2 | source | 0 |  | [-621.8; -549.4] | **[-203.0; -130.6]** | [-221.7; -149.3] | 42.3 / 51.8 | ja |
-| SB | HK2 | source | 8 | 42.3 | [-249.4; -195.2] | **[169.4; 223.6]** | [150.7; 204.9] | 42.3 / 51.8 | ja |
-| MM | HK0 | hub | 0 | 3.1 | [-51.1; -50.7] | **[-18.9; -18.5]** | [-19.6; -19.2] | 3.1 / 3.5 |  |
-| MM | HK0 | hub | 1 | 3.2 | [-59.7; -58.2] | **[-27.4; -26.0]** | [-28.1; -26.7] | 3.2 / 3.5 |  |
-| MM | HK0 | source | 0 |  | [-62.3; -61.9] | **[-26.0; -25.6]** | [-30.8; -30.4] | 1.1 / 3.5 |  |
-| MM | HK0 | source | 1 | 1.1 | [-57.4; -56.0] | **[-21.1; -19.7]** | [-25.9; -24.5] | 1.1 / 3.5 |  |
-| MM | HK2 | hub | 0 | 3.2 | [-37.1; -36.7] | **[-15.2; -14.8]** | [-15.7; -15.3] | 3.2 / 3.5 |  |
-| MM | HK2 | hub | 1 | 3.0 | [-44.2; -42.6] | **[-21.8; -20.2]** | [-22.9; -21.2] | 3.0 / 3.5 |  |
-| MM | HK2 | source | 0 |  | [-46.3; -45.9] | **[-20.0; -19.6]** | [-25.0; -24.6] | 1.0 / 3.5 |  |
-| MM | HK2 | source | 1 | 1.0 | [-41.9; -40.8] | **[-15.6; -14.5]** | [-20.6; -19.4] | 1.0 / 3.5 |  |
+| SB | HK0 | source | 0 |  | [-781.9; -738.6] | **[-186.6; -143.3]** | [-324.7; -281.4] | 24.9 / 94.86 |  |
+| SB | HK0 | source | 8 | 24.9 | [-441.0; -408.4] | **[154.3; 186.9]** | [16.1; 48.8] | 24.9 / 94.86 |  |
+| SB | HK2 | hub | 0 | 120.2 | [-90.8; -52.1] | **[174.3; 212.9]** | [111.5; 150.2] | 120.2 / 151.95 | ja |
+| SB | HK2 | hub | 8 | 127.0 | [-165.5; -121.0] | **[86.0; 130.5]** | [36.8; 81.3] | 127.0 / 151.95 | ja |
+| SB | HK2 | source | 0 |  | [-621.8; -549.4] | **[-203.0; -130.6]** | [-419.5; -347.2] | 42.3 / 151.95 | ja |
+| SB | HK2 | source | 8 | 42.3 | [-249.4; -195.2] | **[169.4; 223.6]** | [-47.2; 7.1] | 42.3 / 151.95 | ja |
+| MM | HK0 | hub | 0 | 3.1 | [-51.1; -50.7] | **[-18.9; -18.5]** | [-19.6; -19.2] | 3.1 / 3.50 |  |
+| MM | HK0 | hub | 1 | 3.2 | [-59.7; -58.2] | **[-27.4; -26.0]** | [-28.1; -26.7] | 3.2 / 3.50 |  |
+| MM | HK0 | source | 0 |  | [-62.3; -61.9] | **[-26.0; -25.6]** | [-30.8; -30.4] | 1.1 / 3.50 |  |
+| MM | HK0 | source | 1 | 1.1 | [-57.4; -56.0] | **[-21.1; -19.7]** | [-25.9; -24.5] | 1.1 / 3.50 |  |
+| MM | HK2 | hub | 0 | 3.2 | [-37.1; -36.7] | **[-15.2; -14.8]** | [-15.7; -15.3] | 3.2 / 3.50 |  |
+| MM | HK2 | hub | 1 | 3.0 | [-44.2; -42.6] | **[-21.8; -20.2]** | [-22.9; -21.2] | 3.0 / 3.50 |  |
+| MM | HK2 | source | 0 |  | [-46.3; -45.9] | **[-20.0; -19.6]** | [-25.0; -24.6] | 1.0 / 3.50 |  |
+| MM | HK2 | source | 1 | 1.0 | [-41.9; -40.8] | **[-15.6; -14.5]** | [-20.6; -19.4] | 1.0 / 3.50 |  |
 
 ## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)
 
@@ -56,8 +56,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 | SB | HK0 | hub | 8 | [2,034; 2,483] | [13.6; 16.7] | 21,765 | 0 / 21,765 | 149.1 | 131.3 | n/a (ungültig) | 299 | 1218 |
 | SB | HK0 | source | 0 | n/a (Ecke) | n/a |  |  |  |  | n/a | 299 | 1218 |
 | SB | HK0 | source | 8 | [2,186; 2,410] | [18.7; 20.6] | 17,056 | 1,681 / 15,375 | 116.8 | 24.9 | [697; 781] | 299 | 1218 |
-| SB | HK2 | hub | 0 | [3,389; 3,654] | [14.8; 16.0] | 33,414 | 0 / 33,414 | 228.9 | 120.2 | n/a (ungültig) | 344 | 1229 |
-| SB | HK2 | hub | 8 | [2,878; 3,183] | [13.7; 15.1] | 30,759 | 0 / 30,759 | 210.7 | 127.0 | n/a (ungültig) | 344 | 1229 |
+| SB | HK2 | hub | 0 | [3,389; 3,654] | [14.8; 16.0] | 33,414 | 0 / 33,414 | 228.9 | 120.2 | [1,065; 1,225] | 344 | 1229 |
+| SB | HK2 | hub | 8 | [2,878; 3,183] | [13.7; 15.1] | 30,759 | 0 / 30,759 | 210.7 | 127.0 | [699; 884] | 344 | 1229 |
 | SB | HK2 | source | 0 | n/a (Ecke) | n/a |  |  |  |  | n/a | 344 | 1229 |
 | SB | HK2 | source | 8 | [2,303; 2,674] | [30.6; 35.5] | 10,988 | 10,888 / 100 | 75.3 | 42.3 | [1,044; 1,269] | 344 | 1229 |
 | MM | HK0 | hub | 0 | [785; 815] | [153.1; 159.0] | 72 | 58 / 14 | 5.1 | 3.1 | [119; 130] | 589 | 1374 |
@@ -77,14 +77,42 @@ I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von
 
 | Netz | HK | Standort | I_S (i) wie gerechnet | I_S (ii) Haupt | ΔI_S (ii)−(i) | I_S (iii) | Urteil | S_T bei WP=w (ii) | Hinweis |
 |---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | [-101.1; 25.0] | n/a | n/a | n/a | **nicht aufgelöst** | n/a | ungültig: Punkte über Anbindungsgrenze; nur (i); imprecise beteiligt |
+| SB | HK0 | hub | [-101.1; 25.0] | n/a | n/a | n/a | **nicht aufgelöst** | n/a | ungültig: Spitze über Grenze; nur (i); imprecise beteiligt |
 | SB | HK0 | source | [297.6; 373.5] | [297.6; 373.5] | 0.0 | [297.6; 373.5] | **strukturell** | [154.3; 186.9] | Ecke analytisch |
-| SB | HK2 | hub | [-113.4; -30.2] | n/a | n/a | n/a | **Substitute** | n/a | ungültig: Punkte über Anbindungsgrenze; nur (i); imprecise beteiligt |
+| SB | HK2 | hub | [-113.4; -30.2] | [-127.0; -43.7] | -13.5 | [-113.4; -30.2] | **Substitute** | [86.0; 130.5] | imprecise beteiligt |
 | SB | HK2 | source | [300.0; 426.6] | [300.0; 426.6] | 0.0 | [300.0; 426.6] | **strukturell** | [169.4; 223.6] | imprecise beteiligt; Ecke analytisch |
 | MM | HK0 | hub | [-9.0; -7.1] | [-9.0; -7.1] | -0.0 | [-9.0; -7.1] | **Substitute** | [-27.4; -26.0] |  |
 | MM | HK0 | source | [4.5; 6.3] | [4.5; 6.3] | -0.0 | [4.5; 6.3] | **strukturell** | [-21.1; -19.7] | Ecke analytisch |
 | MM | HK2 | hub | [-7.6; -5.5] | [-7.0; -5.0] | 0.5 | [-7.6; -5.5] | **Substitute** | [-21.8; -20.2] |  |
 | MM | HK2 | source | [4.0; 5.6] | [4.0; 5.6] | -0.0 | [4.0; 5.6] | **strukturell** | [-15.6; -14.5] | Ecke analytisch |
+
+## E6  Genutzte Spitze gegenüber der ΔT-skalierten Grenze (v13.2 B)
+
+Spitze = max_t (Q_lade + Q_entlade) (ein gemeinsamer Anschluss, `Qc + Qd ≤ cap_p`). Leitungsgrenze = 51,8 MW · ΔT_TES / 15 K (nur SB); wirksame Grenze = min(P/E · E, Leitungsgrenze) — dort liegt die Auslegungsgrenze der investierbaren Läufe. Reserve = Grenze − Spitze.
+
+| Netz | HK | WP | Standort | Spitze [MW] | ΔT_TES [K] | Leitungsgrenze ΔT-skaliert [MW] | P/E · E [MW] | wirksame Grenze [MW] | Reserve [MW] | Auslastung | h > Grenze | gültig | als gerechnet (cap_p) [MW] |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SB | HK0 | 0 | hub | 130.7 | 27.47 | 94.86 | 146.0 | 94.86 | -35.8 | 138 % | 71 | **NEIN** | 146.0 |
+| SB | HK0 | 8 | hub | 131.3 | 27.47 | 94.86 | 146.0 | 94.86 | -36.5 | 138 % | 66 | **NEIN** | 146.0 |
+| SB | HK0 | 8 | source | 24.9 | 27.47 | 94.86 | 146.0 | 94.86 | 69.9 | 26 % | 0 | ja | 146.0 |
+| SB | HK2 | 0 | hub | 120.2 | 44.00 | 151.95 | 146.0 | 146.00 | 25.8 | 82 % | 0 | ja | 146.0 |
+| SB | HK2 | 8 | hub | 127.0 | 44.00 | 151.95 | 146.0 | 146.00 | 19.0 | 87 % | 0 | ja | 146.0 |
+| SB | HK2 | 8 | source | 42.3 | 44.00 | 151.95 | 146.0 | 146.00 | 103.7 | 29 % | 0 | ja | 146.0 |
+| MM | HK0 | 0 | hub | 3.1 | 25.40 | – | 3.5 | 3.50 | 0.4 | 89 % | 0 | ja | 3.5 |
+| MM | HK0 | 1 | hub | 3.2 | 25.40 | – | 3.5 | 3.50 | 0.3 | 90 % | 0 | ja | 3.5 |
+| MM | HK0 | 1 | source | 1.1 | 25.40 | – | 3.5 | 3.50 | 2.4 | 30 % | 0 | ja | 3.5 |
+| MM | HK2 | 0 | hub | 3.2 | 38.00 | – | 3.5 | 3.50 | 0.3 | 93 % | 0 | ja | 3.5 |
+| MM | HK2 | 1 | hub | 3.0 | 38.00 | – | 3.5 | 3.50 | 0.5 | 85 % | 0 | ja | 3.5 |
+| MM | HK2 | 1 | source | 1.0 | 38.00 | – | 3.5 | 3.50 | 2.5 | 29 % | 0 | ja | 3.5 |
+
+## E7  Standortvergleich Hub gegen Quelle bei WP = w (Hauptvariante ii)
+
+Urteil nach Auftrag v13.2 Teil B: überlappen die Intervalle von S_T(Hub) und S_T(Quelle), gilt „nicht getrennt“. Zusätzlich die schärfere Differenz S_T(Hub) − S_T(Quelle) = (TAC_Quelle − TAC_Hub) + Preisverschiebung — die gemeinsame Referenz (WP, T0) hebt sich dort auf; sie ersetzt das Urteil nicht, zeigt aber, ob die Überlappung nur von der Referenzbreite kommt.
+
+| Netz | HK | WP | S_T Hub (ii) | S_T Quelle (ii) | Intervalle überlappen | Urteil | S_T(Hub) − S_T(Quelle) | Differenz-Urteil | imprecise |
+|---|---|---|---|---|---|---|---|---|---|
+| SB | HK0 | 8 | ungültig | [154.3; 186.9] |  | **nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1)** | n/a |  | ja |
+| SB | HK2 | 8 | [86.0; 130.5] | [169.4; 223.6] | nein | **Quelle höher** | [-101.9; -74.6] | Quelle höher | ja |
 
 ## E5  Zuordnung der Kostenzeilen (`cost_breakdown.json` → Kategorie)
 
