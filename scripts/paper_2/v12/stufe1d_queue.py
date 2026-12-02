@@ -6,8 +6,9 @@
   C2  HK2-RL, Stadtbach only: constant return 40 and 35 degC (stages HK2RL40 / HK2RL35, supply = HK2 heat curve), points per level
       WP0-T0, WP8-T0 and WP8-T146 at the SOURCE (the better site at HK2 in v13.2 B: intervals separated, source higher).
 
-Method as in Stufe 1c: Weg AB (month sequence -> complete start -> full year), second pass for weak months, start mode "full" with
-fallback "binaries" when Gurobi rejects the stitched start, cap 0.25 MW, tolerance SB 0.10 % (above = `imprecise`, NOT repeated).
+Method as in Stufe 1c: Weg AB (month sequence -> complete start -> full year), second pass for weak months, cap 0.25 MW, tolerance
+SB 0.10 % (above = `imprecise`, NOT repeated). Start mode: C1 "full" with fallback "binaries" when Gurobi rejects the stitched start;
+C2 "binaries" directly (every SB-HK2 full start was rejected in Stufe 1c, the cause depends on the supply series only, which HK2-RL shares).
 Two lanes (CPUs 0-15 and 16-31, 16 threads each); a lane that runs dry takes the next point of the queue. A Gurobi licence refusal
 is waited out and the same point retried (15 min, 8 tries). Every driver refuses to start without a passed alignment test for
 the current model-code key (align_test.require).
@@ -108,7 +109,11 @@ def run_sb(p, cpus):
         return
     work.mkdir(parents=True, exist_ok=True)
     f = work / "weg_ab.json"
-    modes = ("full", "binaries")
+    # C1 (HK0): full start first, binaries as fallback (as in Stufe 1c, HK0 full starts were accepted).
+    # C2 (HK2-RL): binaries directly. Every SB-HK2 full start of Stufe 1c was rejected (McCormick node T_lo of the month blocks vs the
+    # year model, confirmed by the build-only probe) and that cause depends on the supply series only, which HK2-RL shares with HK2;
+    # a rejected full start costs a full year solve (~4 h). Same start method as the HK2 reference points -> comparable.
+    modes = ("full", "binaries") if p["part"] == "C1" else ("binaries",)
     yo = work / "year.out"
     if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
         for n in ("year", "year.out", "seed_check.json"):
