@@ -41,6 +41,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CSV_IN = ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "runs_v12.csv"
 OUT = ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "tables"
+CSV_V13 = ROOT / "docs" / "paper_2" / "agent_reports" / "v13" / "runs_v13.csv"      # v13.2 re-solves (C1/C3/C2), same columns as runs_v12.csv
+OUT_V13 = ROOT / "docs" / "paper_2" / "agent_reports" / "v13" / "tables"
 CFG = {"SB": ROOT / "configs" / "paper_2" / "Stadtbach_topo.yaml", "MM": ROOT / "configs" / "paper_2" / "Memmingen_P2_base.yaml"}
 GEO = ROOT / "configs" / "paper_2" / "storage_geometry.yaml"
 GRID = {"SB": {"w": 8, "e": 146}, "MM": {"w": 1, "e": 14}}      # HP size and TES size of the Stufe-1 grid
@@ -173,9 +175,20 @@ def _f(x) -> float:
     return float(x) if x not in ("", None) else float("nan")
 
 
-def load_runs() -> dict[str, dict]:
+def load_runs(v13: bool = False) -> dict[str, dict]:
+    """runs_v12.csv; with v13=True the rows of runs_v13.csv are laid over it (same id = the v13.2 re-solve replaces the invalid v12 run)."""
     with open(CSV_IN, newline="", encoding="utf-8") as fh:
-        return {r["scenario_id"]: r for r in csv.DictReader(fh)}
+        runs = {r["scenario_id"]: r for r in csv.DictReader(fh)}
+    if v13 and CSV_V13.exists():
+        with open(CSV_V13, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                runs[r["scenario_id"]] = r
+    return runs
+
+
+def is_v13_run(r: dict | None) -> bool:
+    """True for a run solved after the A1 fix (the fixed tank is charged with the degressive curve in its objective)."""
+    return bool(r) and str(r.get("source_dir", "")).replace("\\", "/").startswith("output/v13/")
 
 
 def pid(net: str, hk: str, w: int, e: int, site: str) -> str:
@@ -227,25 +240,55 @@ def tes_info(run: dict) -> dict | None:
             "qc": qc, "qd": qd, "qd_sum": float(sum(qd)), "qc_sum": float(sum(qc)), "dT": float(tc["delta_T_scenario_k"])}
 
 
-def tes_parts(info: dict, ep: dict) -> dict:
+def tes_parts(info: dict, ep: dict, asrun: str = "legacy") -> dict:
+    """asrun = tank price the objective of THIS run charged: "legacy" (Stufe 1c) or "degressive" (v13.2 runs, after the A1 fix)."""
     f = anf(ep["i"], ep["n"]) + ep["om"]
     tc = info["tc"]
     legacy = tank_raw_legacy(float(tc["alpha_tes_eur_per_m3"]), float(tc["beta_tes_eur"]), info["V"], info["N"])
     degr = tank_raw_degressive(float(tc["c0_eur"]), float(tc["v0_m3"]), float(tc["exponent_b"]), info["V"], info["N"])
-    return {"f": f, "tank_legacy": legacy, "tank_degr": degr, "conn_run": info["pcx"] * info["P"]}
+    assert asrun in ("legacy", "degressive"), asrun
+    return {"f": f, "tank_legacy": legacy, "tank_degr": degr, "conn_run": info["pcx"] * info["P"], "tank_asrun": legacy if asrun == "legacy" else degr}
 
 
 def annuities(variant: str, parts: dict, pcx: float, p_used: float, p_lim: float) -> tuple[float, float]:
     """(A_tank, A_conn) of a price variant."""
     f = parts["f"]
     if variant == "i":
-        return parts["tank_legacy"] * f, parts["conn_run"] * f
+        return parts["tank_asrun"] * f, parts["conn_run"] * f
     return parts["tank_degr"] * f, pcx * (p_used if variant == "ii" else p_lim) * f
 
 
+def value_point(runs: dict, tes_id: str, ref_id: str, net: str = "SB", conn_price: float | None = None) -> dict:
+    """Storage value S_T of ONE TES point against its reference (the same HP design without the tank), main variant (ii): degressive
+    tank + connection priced at the power the solution really uses. conn_price [EUR/MW] overrides the connection price (sweep).
+    Same formulas as the E table of evaluate()."""
+    rt, rr = runs[tes_id], runs[ref_id]
+    info = tes_info(rt)
+    ep = econ_params(net, info["key"])
+    parts = tes_parts(info, ep, "degressive" if is_v13_run(rt) else "legacy")
+    pb = p_bounds(info["p2e"], info["E"], ep["power_max_mw"], info["dT"])
+    ps = power_stats(info["qc"], info["qd"], pb["bound"])
+    base, a = tac_of(rr), tac_of(rt)
+    ann_run = annuities("i", parts, info["pcx"], 0.0, pb["bound"])
+    s_run = saving(base, a)
+    bet = op_saving_B(s_run, *ann_run)
+    pcx = info["pcx"] if conn_price is None else conn_price
+    a_t, a_c = annuities("ii", parts, pcx, ps["qsum_max"], pb["price_iii"])
+    shift = sum(ann_run) - (a_t + a_c)
+    cyc = _f(rt["cost_Storage_cycling_cost_EUR"]) - _f(rr["cost_Storage_cycling_cost_EUR"])
+    s_pt = (base.ub - a.ub) + shift
+    be = breakeven_tank_price(bet, a_c, parts["f"], info["V"])
+    return {"id": tes_id, "ref_id": ref_id, "S_T": s_run.shift(shift), "B": bet, "A_tank": a_t, "A_conn": a_c, "P_used_MW": ps["qsum_max"],
+            "P_asrun_MW": info["P"], "bound_MW": pb["bound"], "valid": ps["qsum_max"] <= pb["bound"] + 1e-6, "V_m3": info["V"], "E_MWh": info["E"],
+            "tank_EUR_per_m3": parts["tank_degr"] / info["V"], "breakeven_tank": be, "cycling_EUR": cyc, "S_T_pt_with_penalty": s_pt,
+            "S_T_pt_without_penalty": s_pt + cyc, "f": parts["f"], "imprecise": base.imprecise or a.imprecise,
+            "discharged_MWh": info["qd_sum"], "dT_K": info["dT"], "asrun_tank": "degressive" if is_v13_run(rt) else "legacy",
+            "balance_ok": rt.get("balance_status") == "ok" and rr.get("balance_status") == "ok"}
+
+
 # ───────────────────────────── evaluation ─────────────────────────────
-def evaluate() -> dict:
-    runs = load_runs()
+def evaluate(v13: bool = False) -> dict:
+    runs = load_runs(v13)
     res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": [], "SITE": [], "RANK": []}
     for net in ("SB", "MM"):
         w, e = GRID[net]["w"], GRID[net]["e"]
@@ -255,7 +298,7 @@ def evaluate() -> dict:
             tw = tac_of(R(w, 0))
             info = {s: tes_info(R(w, e, s)) for s in SITES}                       # design of this stage (WT runs)
             ep = econ_params(net, info["hub"]["key"])
-            parts = {s: tes_parts(info[s], ep) for s in SITES}
+            parts = {s: tes_parts(info[s], ep, "degressive" if is_v13_run(R(w, e, s)) else "legacy") for s in SITES}
             tcs = info["hub"]["tc"]
             # A1: tank price of the stage (V, N from the solved design)
             res["A1"].append({"network": net, "HK": hk, "TES_MWh": info["hub"]["E"], "V_m3": info["hub"]["V"], "N_tanks": info["hub"]["N"],
@@ -690,13 +733,17 @@ def selftest() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--v13", action="store_true", help="overlay runs_v13.csv (v13.2 re-solves) and write to docs/.../v13/tables")
     a = ap.parse_args()
+    global OUT
+    if a.v13:
+        OUT = OUT_V13
     if a.selftest:
         selftest()
         return
     selftest()
-    res = evaluate()
-    miss = check_unclassified_cost_columns(load_runs())
+    res = evaluate(a.v13)
+    miss = check_unclassified_cost_columns(load_runs(a.v13))
     assert not miss, f"cost columns without category: {miss}"
     for name, key in (("t1_saving_S.csv", "S"), ("t2_interaction_IS.csv", "I"), ("t4_discharge_mode.csv", "D"), ("t5_mechanism_top5.csv", "M"),
                       ("a1_tank_price.csv", "A1"), ("a2_used_power.csv", "A2"), ("endtabelle.csv", "E"), ("cost_category_residuals.csv", "CAT"),
