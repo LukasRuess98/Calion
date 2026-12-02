@@ -1,27 +1,27 @@
-"""v12 evaluation tables (built 2026-12-02, v13) -- NO SOLVER. Reads docs/paper_2/agent_reports/v12/runs_v12.csv and the
-runs' own result files (geometry.csv, scenario_meta.json, dispatch_hourly.csv under <source_dir>/year/<id>/).
-Writes docs/paper_2/agent_reports/v12/tables/*.csv and tables.md.
+"""v12 evaluation tables (v13 first version 2026-12-02, rebuilt for v13.1 the same day) -- NO SOLVER.
+Reads docs/paper_2/agent_reports/v12/runs_v12.csv and the runs' own result files (geometry.csv, scenario_meta.json,
+dispatch_hourly.csv under <source_dir>/year/<id>/). Writes docs/paper_2/agent_reports/v12/tables/*.csv|md.
 
 Definitions (v12_Bilanzfix.md Teil E; all intervals from the certified bounds of runs_v12.csv):
   TAC_A = objective of the fixed design A (operation + annualised CAPEX/O&M of the design); UB = incumbent, LB = bound.
-  S_A  = TAC_0 - TAC_A  vs the (0,0) point of the SAME network and HK stage      S_A in [LB_0 - UB_A ; UB_0 - LB_A]
-         (positive = cheaper than without the asset)
-  I_S  = S_WT - S_W - S_T = TAC_W + TAC_T - TAC_0 - TAC_WT        I_S in [LB_W+LB_T-UB_0-UB_WT ; UB_W+UB_T-LB_0-LB_WT]
-         (I_S > 0  <=>  complements)
-  "resolved" only if the interval does not contain 0 (Teil E, point 7).
-  Analytic corner: WP = 0 with the TES at the source cannot charge (runner raises: S3 needs hp_mw > 0) -> TES unused,
-         TAC = TAC(0,0) + annuity of the TES (both bounds).
+  S_A  = TAC_ref - TAC_A,  ref = same design WITHOUT the asset (same HP, same HK stage)    S in [LB_ref - UB_A ; UB_ref - LB_A]
+  I_S  = S_WT - S_W - S_T = TAC_W + TAC_T - TAC_0 - TAC_WT       I_S in [LB_W+LB_T-UB_0-UB_WT ; UB_W+UB_T-LB_0-LB_WT]
+         (I_S > 0  <=>  complements).   "resolved" only if the interval does not contain 0.
+  Analytic corner: WP = 0 with the TES at the source cannot charge (runner raises) -> TES unused,
+         TAC = TAC(0,0) + annuity of the TES (both bounds). I_S there is STRUCTURAL.
 
-Storage value split (v13): S_T = Betriebseinsparung - Speicher-Annuitaet - Anbindungs-Annuitaet, where
-  Speicher-Annuitaet   = (alpha*V + beta*N) * (ANF + om)         tank, as the model charges it in the FIXED-design path
-  Anbindungs-Annuitaet = power_capex_eur_per_mw * cap_power * (ANF + om)
-  (geometric_storage.py:421 and :465-466; ANF(i, n) with i = investment.discount_rate, n = tes lifetime_years; om =
-   om_pct_of_capex_per_year). The split is VERIFIED per pair against the measured rows cost_Capex + cost_OM_fixed of
-   runs_v12.csv (column recon_ok).
-
-Price probes (NOT part of the model result; operation unchanged, so exact for the tank term):
-  (a) tank at the degressive curve N*c0*((V/N)/v0)^b instead of alpha*V + beta*N
-  (b) Anbindung charged on the run's own peak TES power instead of cap_power (enclosure, see note in tables.md)
+v13.1 pricing (author order 2026-12-02): the Stufe-1c runs charged the tank with the legacy alpha*V+beta*N (1,200 EUR/m3 +
+100 kEUR) and the connection with power_to_energy_ratio x E (SB 146 MW). Three price variants of the SAME operation:
+  (i)   as run (legacy tank, connection as run)
+  (ii)  MAIN variant for the paper: degressive tank + connection priced at the power the solution really uses
+        (max over hours of Qc+Qd, because the model uses ONE shared port, Qc+Qd <= cap_p)
+  (iii) degressive tank + connection at the bound of the investable runs (SB 51.8 MW, MM 3.5 MW = P/E x E)
+  A repricing is a constant shift of both bounds (operation unchanged). It is VALID only if the used power stays within
+  the bound; otherwise the point violates the physical line limit -> reported INVALID, not repriced (v13.1 A2.3).
+  Cost split: A_tank = tank_raw x (ANF + om), A_conn = power_capex_eur_per_mw x P x (ANF + om); B = S_T + A_tank + A_conn
+  (identical for all variants: operation only, includes the effect of the cycling penalty).
+  Cycling penalty (2 EUR/MWh): no source (see REPORT_v13_1 A3) -> the certified interval WITH it is the main result,
+  the point estimate WITHOUT it (UB - penalty of the solution) is reported next to it.
 
 usage:  python scripts/paper_2/v12_eval.py            -> tables
         python scripts/paper_2/v12_eval.py --selftest -> unit tests (also tests/v12/test_v12_eval.py)
@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,11 +41,29 @@ CSV_IN = ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "runs_v12.csv"
 OUT = ROOT / "docs" / "paper_2" / "agent_reports" / "v12" / "tables"
 CFG = {"SB": ROOT / "configs" / "paper_2" / "Stadtbach_topo.yaml", "MM": ROOT / "configs" / "paper_2" / "Memmingen_P2_base.yaml"}
 GEO = ROOT / "configs" / "paper_2" / "storage_geometry.yaml"
-NET_NAME = {"stadtbach": "SB", "memmingen": "MM"}
 GRID = {"SB": {"w": 8, "e": 146}, "MM": {"w": 1, "e": 14}}      # HP size and TES size of the Stufe-1 grid
 SITES = ("hub", "source")
-OPEX_ROWS = ["cost_Fuel_cost_EUR", "cost_Grid_energy_cost_EUR", "cost_Grid_sell_revenue_EUR", "cost_CO2_cost_EUR",
-             "cost_Demand_charge_cost_EUR", "cost_OM_variable_cost_EUR", "cost_Startup_cost_EUR"]   # real operating rows
+VARIANTS = ("i", "ii", "iii")
+VARIANT_LABEL = {"i": "(i) wie gerechnet", "ii": "(ii) Tank degr. + Anbindung genutzt [Haupt]", "iii": "(iii) Tank degr. + Anbindung Grenze"}
+
+# Every cost_* column of runs_v12.csv -> exactly one category (v13.1 B1). "invest_mixed" rows aggregate HP/EK/TES/pipe
+# investment and are split by formula into Speicher / Anbindung / sonst (exact: reconciled against the reference run).
+CATEGORY_OF = {
+    "cost_Capex_cost_EUR": "invest_mixed", "cost_Activation_cost_EUR": "invest_mixed", "cost_OM_fixed_cost_EUR": "invest_mixed",
+    "cost_Fuel_cost_EUR": "betrieb", "cost_Grid_energy_cost_EUR": "betrieb", "cost_Grid_sell_revenue_EUR": "betrieb",
+    "cost_CO2_cost_EUR": "betrieb", "cost_Demand_charge_cost_EUR": "betrieb", "cost_OM_variable_cost_EUR": "betrieb",
+    "cost_Startup_cost_EUR": "betrieb",
+    "cost_Storage_cycling_cost_EUR": "strafe",
+}
+for _aux in ("cost_Dump_cost_EUR", "cost_Tie_breaker_cost_EUR", "cost_Storage_installation_cost_EUR", "cost_Terminal_value_EUR",
+             "cost_Demand_slack_cost_EUR", "cost_Return_anchor_cost_EUR", "cost_Pressure_reg_cost_EUR", "cost_Lateral_tiebreak_cost_EUR",
+             "cost_Pressure_slack_cost_EUR", "cost_CHP_dump_cost_EUR", "cost_SOC_boundary_value_EUR", "cost_Data_closure_epsilon_cost_EUR"):
+    CATEGORY_OF[_aux] = "betrieb"      # model aux terms other than the cycling penalty (exact CSV column names)
+CATEGORY_NOTE = {
+    "invest_mixed": "Investition gemischt: HP+EK+TES+Rohr; TES-Anteil exakt nach Formel -> Speicher / Anbindung, Rest = sonst",
+    "betrieb": "Betrieb (reale Betriebszeilen; Modell-Hilfsterme ausser Zyklenstrafe ebenfalls hier, i. d. R. 0)",
+    "strafe": "Zyklenstrafe 2 EUR/MWh (Modellparameter ohne Quelle)",
+}
 
 
 # ───────────────────────────── pure functions (unit-tested) ─────────────────────────────
@@ -107,6 +126,36 @@ def analytic_corner(t0: Tac, annuity: float) -> Tac:
     return Tac(t0.ub + annuity, t0.lb + annuity, "analytic", t0.imprecise)
 
 
+def reprice(t: Tac, ann_run: float, ann_new: float) -> Tac:
+    """Same operation, other investment annuity: both bounds move by the same constant (UB/LB stay valid)."""
+    d = ann_new - ann_run
+    return Tac(t.ub + d, t.lb + d, t.source, t.imprecise)
+
+
+def op_saving_B(s_t: Iv, a_tank: float, a_conn: float) -> Iv:
+    """B = S_T + A_tank + A_conn (operation only; independent of the price variant)."""
+    return s_t.shift(a_tank + a_conn)
+
+
+def breakeven_tank_price(b: Iv, a_conn: float, f: float, v_m3: float) -> Iv:
+    """Tank price [EUR/m3] at which S_T = 0:  (B - A_conn) / (f * V)   (f = ANF + om)."""
+    return Iv((b.lo - a_conn) / (f * v_m3), (b.hi - a_conn) / (f * v_m3))
+
+
+def power_stats(qc, qd, limit_mw: float) -> dict:
+    """Used connection power of a solution [MW] (hourly values, dt = 1 h)."""
+    tot = [a + b for a, b in zip(qc, qd)]
+    return {"qc_max": max(qc), "qd_max": max(qd), "qsum_max": max(tot),
+            "h_over_qc": sum(1 for x in qc if x > limit_mw + 1e-9), "h_over_qd": sum(1 for x in qd if x > limit_mw + 1e-9),
+            "h_over_sum": sum(1 for x in tot if x > limit_mw + 1e-9)}
+
+
+def p_limit_mw(net: str, p2e: float, e_mwh: float, power_max_mw: float | None) -> float:
+    """Physical bound of the investable runs at the design stage: min(P/E x E, configured line limit)."""
+    lim = p2e * e_mwh
+    return min(lim, power_max_mw) if power_max_mw else lim
+
+
 # ───────────────────────────── data access ─────────────────────────────
 def _f(x) -> float:
     return float(x) if x not in ("", None) else float("nan")
@@ -125,6 +174,11 @@ def tac_of(r: dict) -> Tac:
     return Tac(_f(r["UB_EUR"]), _f(r["LB_EUR"]), "solved", r.get("point_status") == "imprecise")
 
 
+def obj_main(r: dict) -> float:
+    """Objective of the MAIN year run (the run whose cost rows are in runs_v12.csv); equals UB unless the best UB came from another run."""
+    return _f(r["UB_main_run_EUR"]) if r.get("UB_main_run_EUR") not in ("", None) else _f(r["UB_EUR"])
+
+
 def _find_key(d, key):
     if isinstance(d, dict):
         if key in d:
@@ -140,12 +194,13 @@ def econ_params(net: str, tes_key: str) -> dict:
     import yaml
     cfg = yaml.safe_load(open(CFG[net], encoding="utf-8"))
     geo = yaml.safe_load(open(GEO, encoding="utf-8"))
+    pa = ((geo.get("storage_geometry") or {}).get("per_asset") or {}).get(tes_key) or {}
     return {"i": float(cfg["investment"]["discount_rate"]), "n": float(cfg["assets"][tes_key]["lifetime_years"]),
-            "om": float(_find_key(geo, "om_pct_of_capex_per_year"))}
+            "om": float(_find_key(geo, "om_pct_of_capex_per_year")), "power_max_mw": float(pa["power_max_mw"]) if pa.get("power_max_mw") else None}
 
 
 def tes_info(run: dict) -> dict | None:
-    """Geometry, tank config and dispatch peaks of one solved TES run (year dir of its source_dir)."""
+    """Geometry, tank config and dispatch of one solved TES run (year dir of its source_dir)."""
     import pandas as pd
     d = ROOT / run["source_dir"] / "year" / run["scenario_id"]
     if not (d / "geometry.csv").exists():
@@ -154,9 +209,10 @@ def tes_info(run: dict) -> dict | None:
     tc_all = json.load(open(d / "scenario_meta.json", encoding="utf-8"))["tank_config"]
     key, tc = next(iter(tc_all.items()))
     disp = pd.read_csv(d / "dispatch_hourly.csv", usecols=["Q_storage_charge_MW", "Q_storage_discharge_MW"])
+    qc, qd = disp["Q_storage_charge_MW"].tolist(), disp["Q_storage_discharge_MW"].tolist()
     return {"key": key, "tc": tc, "V": float(g["V_TES_m3"]), "E": float(g["E_TES_max_MWh"]), "P": float(g["cap_power_MW"]),
-            "pcx": float(g["power_capex_eur_per_mw"]), "N": int(g["n_tanks"]),
-            "p_peak": float(max(disp["Q_storage_charge_MW"].max(), disp["Q_storage_discharge_MW"].max()))}
+            "pcx": float(g["power_capex_eur_per_mw"]), "N": int(g["n_tanks"]), "p2e": float(g["p2e_ratio"]),
+            "qc": qc, "qd": qd, "qd_sum": float(sum(qd)), "qc_sum": float(sum(qc)), "dT": float(tc["delta_T_scenario_k"])}
 
 
 def tes_parts(info: dict, ep: dict) -> dict:
@@ -164,33 +220,68 @@ def tes_parts(info: dict, ep: dict) -> dict:
     tc = info["tc"]
     legacy = tank_raw_legacy(float(tc["alpha_tes_eur_per_m3"]), float(tc["beta_tes_eur"]), info["V"], info["N"])
     degr = tank_raw_degressive(float(tc["c0_eur"]), float(tc["v0_m3"]), float(tc["exponent_b"]), info["V"], info["N"])
-    used = degr if (tc.get("investable") and tc.get("cost_model") == "degressive") else legacy
-    return {"f": f, "tank_raw": used, "tank_raw_degressive": degr, "conn_raw": info["pcx"] * info["P"],
-            "conn_raw_peak": info["pcx"] * info["p_peak"], "ann_tank": used * f, "ann_conn": info["pcx"] * info["P"] * f,
-            "ann_tank_degr": degr * f, "ann_conn_peak": info["pcx"] * info["p_peak"] * f,
-            "tank_model": "alpha*V+beta*N (legacy; investable=False)" if used == legacy else "degressive"}
+    return {"f": f, "tank_legacy": legacy, "tank_degr": degr, "conn_run": info["pcx"] * info["P"]}
+
+
+def annuities(variant: str, parts: dict, pcx: float, p_used: float, p_lim: float) -> tuple[float, float]:
+    """(A_tank, A_conn) of a price variant."""
+    f = parts["f"]
+    if variant == "i":
+        return parts["tank_legacy"] * f, parts["conn_run"] * f
+    return parts["tank_degr"] * f, pcx * (p_used if variant == "ii" else p_lim) * f
 
 
 # ───────────────────────────── evaluation ─────────────────────────────
 def evaluate() -> dict:
     runs = load_runs()
-    res = {"S": [], "I": [], "V": [], "D": [], "M": [], "P": []}
+    res = {"S": [], "I": [], "E": [], "A1": [], "A2": [], "D": [], "M": [], "CAT": [], "RECON": []}
     for net in ("SB", "MM"):
         w, e = GRID[net]["w"], GRID[net]["e"]
         for hk in ("HK0", "HK2"):
             R = lambda ww, ee, s="none": runs.get(pid(net, hk, ww, ee, s))
             t00 = tac_of(R(0, 0))
             tw = tac_of(R(w, 0))
-            # geometry of this HK stage (same V, P for hub/source): from the solved WP>0 runs
-            info = {s: tes_info(R(w, e, s)) for s in SITES}
+            info = {s: tes_info(R(w, e, s)) for s in SITES}                       # design of this stage (WT runs)
             ep = econ_params(net, info["hub"]["key"])
             parts = {s: tes_parts(info[s], ep) for s in SITES}
-            ann_total = {s: parts[s]["ann_tank"] + parts[s]["ann_conn"] for s in SITES}
+            tcs = info["hub"]["tc"]
+            # A1: tank price of the stage (V, N from the solved design)
+            res["A1"].append({"network": net, "HK": hk, "TES_MWh": info["hub"]["E"], "V_m3": info["hub"]["V"], "N_tanks": info["hub"]["N"],
+                              "dT_scenario_K": info["hub"]["dT"], "tank_legacy_EUR": parts["hub"]["tank_legacy"],
+                              "legacy_EUR_per_m3": parts["hub"]["tank_legacy"] / info["hub"]["V"], "tank_degressive_EUR": parts["hub"]["tank_degr"],
+                              "degressive_EUR_per_m3": parts["hub"]["tank_degr"] / info["hub"]["V"],
+                              "ratio_legacy_to_degressive": parts["hub"]["tank_legacy"] / parts["hub"]["tank_degr"],
+                              "c0_EUR": float(tcs["c0_eur"]), "v0_m3": float(tcs["v0_m3"]), "exponent_b": float(tcs["exponent_b"]),
+                              "alpha_EUR_per_m3": float(tcs["alpha_tes_eur_per_m3"]), "beta_EUR": float(tcs["beta_tes_eur"]),
+                              "ANF_plus_om": parts["hub"]["f"], "annuity_legacy_EUR": parts["hub"]["tank_legacy"] * parts["hub"]["f"],
+                              "annuity_degressive_EUR": parts["hub"]["tank_degr"] * parts["hub"]["f"]})
+            # A2: used connection power of every solved TES point
+            plim, used = {}, {}
+            for s in SITES:
+                plim[s] = p_limit_mw(net, info[s]["p2e"], info[s]["E"], ep["power_max_mw"])
+            for ww in (0, w):
+                for s in SITES:
+                    r = R(ww, e, s)
+                    if not r:
+                        continue
+                    inf = tes_info(r)
+                    ps = power_stats(inf["qc"], inf["qd"], plim[s])
+                    code_cap = min(inf["p2e"] * inf["E"], ep["power_max_mw"] * inf["dT"] / 15.0) if ep["power_max_mw"] else inf["p2e"] * inf["E"]
+                    used[(ww, s)] = {**ps, "valid": ps["qsum_max"] <= plim[s] + 1e-6, "info": inf, "code_cap": code_cap}
+                    res["A2"].append({"network": net, "HK": hk, "WP_MW": ww, "site": s, "id": r["scenario_id"], "P_priced_as_run_MW": inf["P"],
+                                      "max_charge_MW": ps["qc_max"], "max_discharge_MW": ps["qd_max"], "max_charge_plus_discharge_MW": ps["qsum_max"],
+                                      "bound_order_MW": plim[s], "h_charge_over_bound": ps["h_over_qc"], "h_discharge_over_bound": ps["h_over_qd"],
+                                      "h_total_over_bound": ps["h_over_sum"], "valid_within_bound": used[(ww, s)]["valid"],
+                                      "bound_investable_code_MW": code_cap, "dT_scenario_K": inf["dT"],
+                                      "valid_within_code_bound": ps["qsum_max"] <= code_cap + 1e-6,
+                                      "discharged_MWh": inf["qd_sum"], "imprecise": tac_of(r).imprecise})
+            # TAC of every point; analytic corner for WP = 0 at the source
             tacs = {(0, 0, "none"): t00, (w, 0, "none"): tw}
             for s in SITES:
                 for ww in (0, w):
                     r = R(ww, e, s)
-                    tacs[(ww, e, s)] = tac_of(r) if r else analytic_corner(tacs[(ww, 0, "none")], ann_total[s])
+                    tacs[(ww, e, s)] = tac_of(r) if r else analytic_corner(
+                        tacs[(ww, 0, "none")], sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])))
             # T1 savings vs (0,0)
             for (ww, ee, s), t in tacs.items():
                 if (ww, ee) == (0, 0):
@@ -198,54 +289,86 @@ def evaluate() -> dict:
                 iv = saving(t00, t)
                 res["S"].append({"network": net, "HK": hk, "WP_MW": ww, "TES_MWh": ee, "site": s, "id": pid(net, hk, ww, ee, s), "source": t.source,
                                  "UB_EUR": t.ub, "LB_EUR": t.lb, "imprecise": t.imprecise, "S_lo": iv.lo, "S_hi": iv.hi, "resolved": iv.resolved,
-                                 "verdict": iv.verdict("guenstiger", "teurer")})
-            # T2 interaction
+                                 "verdict": iv.verdict("guenstiger", "teurer"), "note": "wie gerechnet (Preisvariante i)"})
+            # Endtabelle (long format: point x price variant)
+            def use_of(ww, s):
+                """Used-power record of the point; the analytic corner carries the design of its paired WT point (same TES)."""
+                return used.get((ww, s)) or used[(w, s)]
             for s in SITES:
-                s_w, s_t, s_wt = saving(t00, tw), saving(t00, tacs[(0, e, s)]), saving(t00, tacs[(w, e, s)])
-                iv = interaction(t00, tw, tacs[(0, e, s)], tacs[(w, e, s)])
-                inv = [tw, tacs[(0, e, s)], tacs[(w, e, s)], t00]
-                res["I"].append({"network": net, "HK": hk, "site": s, "WP_MW": w, "TES_MWh": e, "S_W_lo": s_w.lo, "S_W_hi": s_w.hi, "S_T_lo": s_t.lo, "S_T_hi": s_t.hi,
-                                 "S_WT_lo": s_wt.lo, "S_WT_hi": s_wt.hi, "I_S_lo": iv.lo, "I_S_hi": iv.hi, "resolved": iv.resolved,
-                                 "verdict": iv.verdict("Komplemente", "Substitute"), "analytic_corner_used": tacs[(0, e, s)].source == "analytic",
-                                 "imprecise_point_involved": any(t.imprecise for t in inv)})
-            # T3 storage value with split (base HP = 0 and = w), T6 break-even and price probes
-            for s in SITES:
-                p = parts[s]
                 for ww in (0, w):
                     base, a = tacs[(ww, 0, "none")], tacs[(ww, e, s)]
-                    sv = saving(base, a)
-                    bet = sv.shift(ann_total[s])                       # Betriebseinsparung = S_T + annuities (operation only)
-                    recon_ok, recon_note = None, "analytic corner (no run)"
-                    cyc = 0.0                                          # analytic corner: TES unused -> no cycling
                     ra, r0 = R(ww, e, s), R(ww, 0)
-                    if ra and r0:
-                        meas = (_f(ra["cost_Capex_cost_EUR"]) + _f(ra["cost_OM_fixed_cost_EUR"])) - (_f(r0["cost_Capex_cost_EUR"]) + _f(r0["cost_OM_fixed_cost_EUR"]))
-                        recon_ok = abs(meas - ann_total[s]) < 1.0
-                        recon_note = f"measured dCapex+dOM_fixed = {meas:,.1f}; model = {ann_total[s]:,.1f}"
-                        cyc = _f(ra["cost_Storage_cycling_cost_EUR"]) - _f(r0["cost_Storage_cycling_cost_EUR"])
+                    u = use_of(ww, s)
+                    corner = ra is None
+                    cyc = 0.0 if corner else _f(ra["cost_Storage_cycling_cost_EUR"]) - _f(r0["cost_Storage_cycling_cost_EUR"])
+                    ann_run = annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])
+                    s_run = saving(base, a)                                        # variant (i) = as run
+                    bet = op_saving_B(s_run, *ann_run)
                     V, E = info[s]["V"], info[s]["E"]
-                    res["V"].append({"network": net, "HK": hk, "site": s, "base_WP_MW": ww, "TES_MWh": E, "TES_m3": V,
-                                     "S_T_lo": sv.lo, "S_T_hi": sv.hi, "resolved": sv.resolved, "verdict": sv.verdict("Speicher lohnt", "Speicher lohnt nicht"),
-                                     "S_T_per_MWh_lo": sv.lo / E, "S_T_per_MWh_hi": sv.hi / E, "S_T_per_m3_lo": sv.lo / V, "S_T_per_m3_hi": sv.hi / V,
-                                     "Betriebseinsparung_lo": bet.lo, "Betriebseinsparung_hi": bet.hi, "Speicher_Annuitaet": p["ann_tank"], "Anbindungs_Annuitaet": p["ann_conn"],
-                                     "tank_cost_model": p["tank_model"], "P_priced_MW": info[s]["P"], "P_peak_run_MW": info[s]["p_peak"],
-                                     "cycling_penalty_in_S_EUR": cyc, "recon_ok": recon_ok, "recon_note": recon_note, "imprecise_point_involved": base.imprecise or a.imprecise,
-                                     "corner": a.source})
-                    # break-even tank price alpha*: S = 0  <=>  B = (alpha*V + beta*N + conn_raw) * f
-                    tc = info[s]["tc"]
-                    be = lambda b: (b / p["f"] - float(tc["beta_tes_eur"]) * info[s]["N"] - p["conn_raw"]) / V
-                    b_alpha = Iv(be(bet.lo), be(bet.hi))
-                    d_a = p["ann_tank"] - p["ann_tank_degr"]
-                    d_b = p["ann_conn"] - p["ann_conn_peak"]
-                    s_a, s_ab = sv.shift(d_a), sv.shift(d_a + d_b)
-                    res["P"].append({"network": net, "HK": hk, "site": s, "base_WP_MW": ww, "S_T_model_lo": sv.lo, "S_T_model_hi": sv.hi,
-                                     "alpha_model_EUR_m3": float(tc["alpha_tes_eur_per_m3"]), "alpha_degressive_equiv_EUR_m3": p["tank_raw_degressive"] / V,
-                                     "breakeven_alpha_lo_EUR_m3": b_alpha.lo, "breakeven_alpha_hi_EUR_m3": b_alpha.hi,
-                                     "probe_a_dAnnuity_EUR": d_a, "S_T_probe_a_lo": s_a.lo, "S_T_probe_a_hi": s_a.hi,
-                                     "probe_b_dAnnuity_EUR": d_b, "S_T_probe_ab_lo": s_ab.lo, "S_T_probe_ab_hi": s_ab.hi,
-                                     "P_priced_MW": info[s]["P"], "P_peak_run_MW": info[s]["p_peak"], "cycling_penalty_in_S_EUR": cyc,
-                                     "probe_ab_resolved": s_ab.resolved, "probe_ab_verdict": s_ab.verdict("Speicher lohnt", "Speicher lohnt nicht"),
-                                     "note": "probe (a) exact (operation unchanged); probe (b) enclosure, not re-solved"})
+                    pc = _f(ra["TES_cycles"]) if ra else 0.0
+                    dsh = _f(ra["TES_direct_share"]) if ra else float("nan")
+                    qd_sum = 0.0 if corner else u["info"]["qd_sum"]
+                    for v in VARIANTS:
+                        p_used = u["qsum_max"]                                    # the analytic corner carries its paired WT design
+                        a_t, a_c = annuities(v, parts[s], info[s]["pcx"], p_used, plim[s])
+                        ok = u["valid"] or v == "i"
+                        sv = s_run.shift(sum(ann_run) - (a_t + a_c))
+                        be = breakeven_tank_price(bet, a_c, parts[s]["f"], V) if not corner else None
+                        s_pt = (base.ub - a.ub) + (sum(ann_run) - (a_t + a_c))
+                        res["E"].append({
+                            "network": net, "HK": hk, "site": s, "WP_MW": ww, "TES_MWh": E, "V_m3": V, "N_tanks": info[s]["N"],
+                            "id": pid(net, hk, ww, e, s), "ref_id": pid(net, hk, ww, 0, "none"), "variant": v, "variant_label": VARIANT_LABEL[v],
+                            "status": ("analytische Ecke" if corner else "") + ("" if u["valid"] else "UNGUELTIG (Anbindungsgrenze verletzt)" if v != "i" else "wie gerechnet; ungueltig nach A2.3"),
+                            "valid": u["valid"], "imprecise": base.imprecise or a.imprecise, "corner": corner,
+                            "P_priced_MW": ({"i": info[s]["P"], "ii": p_used, "iii": plim[s]}[v]) if ok else None,
+                            "P_used_max_MW": None if corner else u["qsum_max"], "h_over_bound": None if corner else u["h_over_sum"],
+                            "A_tank_EUR": a_t if ok else None, "A_conn_EUR": a_c if ok else None, "Strafe_EUR": cyc,
+                            "B_lo": bet.lo, "B_hi": bet.hi, "S_T_lo": sv.lo if ok else None, "S_T_hi": sv.hi if ok else None,
+                            "S_T_resolved": sv.resolved if ok else None,
+                            "verdict": sv.verdict("Speicher lohnt", "Speicher lohnt nicht") if ok else "ungueltig",
+                            "S_T_pt_with_penalty_EUR": s_pt if ok else None, "S_T_pt_without_penalty_EUR": (s_pt + cyc) if ok else None,
+                            "B_per_MWh_cap_lo": bet.lo / E, "B_per_MWh_cap_hi": bet.hi / E,
+                            "B_per_MWh_discharged_lo": None if corner or qd_sum <= 0 else bet.lo / qd_sum,
+                            "B_per_MWh_discharged_hi": None if corner or qd_sum <= 0 else bet.hi / qd_sum,
+                            "discharged_MWh": None if corner else qd_sum,
+                            "discharged_direct_MWh": None if corner else dsh * qd_sum, "discharged_preheat_MWh": None if corner else (1 - dsh) * qd_sum,
+                            "cycles_per_a": None if corner else pc,
+                            "breakeven_tank_EUR_per_m3_lo": be.lo if (be and ok) else None, "breakeven_tank_EUR_per_m3_hi": be.hi if (be and ok) else None,
+                            "tank_price_EUR_per_m3": (parts[s]["tank_legacy"] if v == "i" else parts[s]["tank_degr"]) / V,
+                            # decision aid for INVALID points only (NOT a result): an upper bound of S_T under the 51.8 MW bound
+                            "upper_bound_S_T_at_bound_EUR": None if (u["valid"] or v != "iii" or corner) else
+                            base.ub - (a.lb - sum(ann_run) + sum(annuities("iii", parts[s], info[s]["pcx"], 0.0, plim[s]))),
+                        })
+                    # reconciliation of the model formula with the measured cost rows (solved points only)
+                    if ra and r0:
+                        meas = sum(_f(ra[c]) - _f(r0[c]) for c in ("cost_Capex_cost_EUR", "cost_OM_fixed_cost_EUR", "cost_Activation_cost_EUR"))
+                        res["RECON"].append({"id": pid(net, hk, ww, e, s), "measured_dInvest_EUR": meas, "model_A_tank_plus_A_conn_EUR": sum(ann_run),
+                                             "dev_EUR": meas - sum(ann_run), "ok": abs(meas - sum(ann_run)) < 1.0})
+            # T2 interaction: variants (i)/(ii)/(iii); the structural source site reports S_T at WP = w instead
+            for s in SITES:
+                uT, uWT = use_of(0, s), use_of(w, s)
+                tT, tWT = tacs[(0, e, s)], tacs[(w, e, s)]
+                row = {"network": net, "HK": hk, "site": s, "WP_MW": w, "TES_MWh": e, "structural": s == "source",
+                       "imprecise_point_involved": any(t.imprecise for t in (t00, tw, tT, tWT)),
+                       "analytic_corner_used": tT.source == "analytic", "valid": uT["valid"] and uWT["valid"]}
+                s_w, s_t, s_wt = saving(t00, tw), saving(t00, tT), saving(t00, tWT)
+                row.update({"S_W_lo": s_w.lo, "S_W_hi": s_w.hi, "S_T_lo": s_t.lo, "S_T_hi": s_t.hi, "S_WT_lo": s_wt.lo, "S_WT_hi": s_wt.hi})
+                iv_i = interaction(t00, tw, tT, tWT)
+                for v in VARIANTS:
+                    if v != "i" and not row["valid"]:
+                        row[f"I_S_{v}_lo"] = row[f"I_S_{v}_hi"] = row[f"dI_S_{v}_EUR"] = None
+                        continue
+                    aT = sum(annuities(v, parts[s], info[s]["pcx"], uT["qsum_max"], plim[s]))
+                    aWT = sum(annuities(v, parts[s], info[s]["pcx"], uWT["qsum_max"], plim[s]))
+                    iv = interaction(t00, tw, reprice(tT, sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])), aT),
+                                     reprice(tWT, sum(annuities("i", parts[s], info[s]["pcx"], 0.0, plim[s])), aWT))
+                    row[f"I_S_{v}_lo"], row[f"I_S_{v}_hi"], row[f"dI_S_{v}_EUR"] = iv.lo, iv.hi, iv.lo - iv_i.lo
+                    if v == "i":
+                        row["resolved"] = iv.resolved
+                        row["verdict"] = "strukturell" if s == "source" else iv.verdict("Komplemente", "Substitute")
+                row["S_T_at_WP_w_ii_lo"] = next((r["S_T_lo"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
+                row["S_T_at_WP_w_ii_hi"] = next((r["S_T_hi"] for r in res["E"] if r["id"] == pid(net, hk, w, e, s) and r["variant"] == "ii"), None)
+                res["I"].append(row)
             # T4 discharge mode + T5 mechanism top 5 (solved TES points only)
             for (ww, ee, s), t in tacs.items():
                 r = R(ww, ee, s) if ee else None
@@ -254,13 +377,39 @@ def evaluate() -> dict:
                 res["D"].append({"network": net, "HK": hk, "WP_MW": ww, "site": s, "TES_MWh": _f(r["TES_MWh"]), "TES_m3": _f(r["TES_m3"]), "TES_cycles": _f(r["TES_cycles"]),
                                  "TES_direct_share": _f(r["TES_direct_share"]), "TES_dT_K": _f(r["TES_dT_K"])})
                 r0 = R(ww, 0)
-                dl = sorted(((c, _f(r[c]) - _f(r0[c])) for c in OPEX_ROWS), key=lambda x: -abs(x[1]))[:5]
+                opex = [c for c, cat in CATEGORY_OF.items() if cat == "betrieb" and c in r]
+                dl = sorted(((c, _f(r[c]) - _f(r0[c])) for c in opex), key=lambda x: -abs(x[1]))[:5]
                 row = {"network": net, "HK": hk, "WP_MW": ww, "site": s, "note": "cost rows of the main year run (not the best-UB run); dCost = TES design minus (WP,T0)"}
-                for k, (c, v) in enumerate(dl, 1):
-                    row[f"rank{k}_row"], row[f"rank{k}_dEUR"] = c.replace("cost_", "").replace("_cost_EUR", "").replace("_EUR", ""), v
-                row["dOpex_sum_EUR"] = sum(_f(r[c]) - _f(r0[c]) for c in OPEX_ROWS)
+                for kk, (c, v) in enumerate(dl, 1):
+                    row[f"rank{kk}_row"], row[f"rank{kk}_dEUR"] = c.replace("cost_", "").replace("_cost_EUR", "").replace("_EUR", ""), v
+                row["dOpex_sum_EUR"] = sum(_f(r[c]) - _f(r0[c]) for c in opex)
                 res["M"].append(row)
+            # cost-row category sums of every run of this stage (Residuum = 0 check)
+            for ww in (0, w):
+                for ee, s in [(0, "none")] + [(e, s) for s in SITES]:
+                    r = R(ww, ee, s)
+                    if not r:
+                        continue
+                    sums = {"betrieb": 0.0, "strafe": 0.0, "invest_mixed": 0.0}
+                    for c, cat in CATEGORY_OF.items():
+                        sums[cat] += _f(r[c])
+                    if ee:
+                        pr = parts[s]
+                        a_tank_run, a_conn_run = annuities("i", pr, info[s]["pcx"], 0.0, plim[s])
+                    else:
+                        a_tank_run = a_conn_run = 0.0
+                    row = {"id": r["scenario_id"], "Investition_Speicher": a_tank_run, "Investition_Anbindung": a_conn_run,
+                           "Investition_sonst": sums["invest_mixed"] - a_tank_run - a_conn_run, "Betrieb": sums["betrieb"], "Strafe": sums["strafe"]}
+                    row["Summe"] = sum(row[k] for k in ("Investition_Speicher", "Investition_Anbindung", "Investition_sonst", "Betrieb", "Strafe"))
+                    row["Zielfunktion_Hauptlauf"] = obj_main(r)
+                    row["Residuum_EUR"] = row["Summe"] - row["Zielfunktion_Hauptlauf"]
+                    res["CAT"].append(row)
     return res
+
+
+def check_unclassified_cost_columns(runs: dict[str, dict]) -> list[str]:
+    cols = [c for c in next(iter(runs.values())).keys() if c.startswith("cost_")]
+    return [c for c in cols if c not in CATEGORY_OF]
 
 
 # ───────────────────────────── output ─────────────────────────────
@@ -272,47 +421,30 @@ def write_csv(name: str, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def k(x: float) -> str:
-    return f"{x / 1e3:,.1f}"
+def k(x) -> str:
+    return "" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x / 1e3:,.1f}"
 
 
-def iv_k(lo: float, hi: float) -> str:
-    return f"[{k(lo)}; {k(hi)}]"
+def iv_k(lo, hi) -> str:
+    return "n/a" if lo is None or hi is None else f"[{k(lo)}; {k(hi)}]"
 
 
-def markdown(res: dict) -> str:
+def n0(x) -> str:
+    return "" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:,.0f}"
+
+
+def markdown_tables(res: dict) -> str:
     L = ["# v12 Stufe 1c — Auswertungstabellen (ohne Solver, aus `runs_v12.csv`)\n",
-         "Erzeugt von `scripts/paper_2/v12_eval.py`. Alle Werte in k€/a, sofern nicht anders angegeben. Intervalle aus den zertifizierten Schranken (UB/LB); "
-         "*aufgelöst* = Intervall enthält die 0 nicht. Positiv = günstiger als ohne die Komponente.\n",
-         "**Hinweise:** (1) Stufe 2 ist nicht gerechnet → Break-even-Speicherkosten nur als Stufe-1-Näherung für eine Größe (Tab. 6). "
-         "(2) WP=0 mit TES an der Quelle ist ein analytischer Eckpunkt (TES nicht ladbar ohne WP). "
-         "(3) *imprecise* = Breite über Toleranz (SB 0,10 %, MM 0,20 %); als ungenau akzeptiert, nicht neu gerechnet.\n"]
-    L.append("## 1  Einsparung S gegen (0,0) derselben HK-Stufe\n")
+         "Erzeugt von `scripts/paper_2/v12_eval.py`. k€/a, sofern nicht anders angegeben. Intervalle aus den zertifizierten Schranken (UB/LB); *aufgelöst* = Intervall enthält die 0 nicht; "
+         "positiv = günstiger als ohne die Komponente. **Speicherwerte und Preisvarianten: siehe `endtabelle.md`** (v13.1); dieser Bericht enthält Einsparung S, Interaktion I_S, "
+         "Entlademodus und Mechanismus.\n",
+         "**Hinweise:** (1) Stufe 2 ist nicht gerechnet. (2) WP=0 mit TES an der Quelle ist ein analytischer Eckpunkt (TES nicht ladbar ohne WP). "
+         "(3) *imprecise* = Breite über Toleranz (SB 0,10 %, MM 0,20 %); als ungenau akzeptiert, nicht neu gerechnet. (4) Tabelle 1 zeigt die Preisvariante (i) „wie gerechnet“ "
+         "(alter Tankpreis, Anbindung 146 / 3,5 MW).\n"]
+    L.append("## 1  Einsparung S gegen (0,0) derselben HK-Stufe (Preisvariante i)\n")
     L.append("| Netz | HK | WP [MW] | TES [MWh] | Standort | Quelle | S [k€/a] | Urteil | imprecise |\n|---|---|---|---|---|---|---|---|---|")
     for r in res["S"]:
         L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {r['TES_MWh']} | {r['site']} | {r['source']} | {iv_k(r['S_lo'], r['S_hi'])} | {r['verdict']} | {'ja' if r['imprecise'] else ''} |")
-    L.append("\n## 2  Interaktionsterm I_S = S_WT − S_W − S_T (WP × TES)\n")
-    L.append("| Netz | HK | Standort | S_W | S_T (WP=0) | S_WT | **I_S** | Urteil | Eckpunkt analytisch | imprecise beteiligt |\n|---|---|---|---|---|---|---|---|---|---|")
-    for r in res["I"]:
-        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {iv_k(r['S_W_lo'], r['S_W_hi'])} | {iv_k(r['S_T_lo'], r['S_T_hi'])} | {iv_k(r['S_WT_lo'], r['S_WT_hi'])} | "
-                 f"**{iv_k(r['I_S_lo'], r['I_S_hi'])}** | {r['verdict']} | {'ja' if r['analytic_corner_used'] else ''} | {'ja' if r['imprecise_point_involved'] else ''} |")
-    L.append("\n*Hinweis:* An der Quelle ist I_S strukturell positiv: ohne WP ist der Speicher nicht ladbar (S_T = −Annuität), mit WP nutzbar. "
-             "„Komplemente“ heißt dort „ohne WP wertlos“, nicht „WP und TES verstärken sich im Betrieb“.\n")
-    L.append("\n## 3  Speicherwert je Standort und HK, aufgeteilt (Basis: WP wie angegeben)\n")
-    L.append("Speicherwert S_T = Betriebseinsparung − Speicher-Annuität − Anbindungs-Annuität. Annuitäten exakt aus den Auslegungsdaten (Tank wie im Festauslegungs-Pfad bepreist), "
-             "gegen die gemessenen Kostenzeilen abgeglichen (Spalte Abgleich: ok = Modellformel trifft ΔCapex + ΔO&M_fix der Läufe auf 1 € genau).\n\n"
-             "**Zu lesen:** (i) Der Tank wird in den Festauslegungs-Läufen mit dem Altmodell α·V + β·N bepreist (1.200 €/m³ + 100 k€ je Tank), nicht mit der degressiven Kurve "
-             "(`geometric_storage.py:317/407/421`, Auslegung `investable=False`); Tab. 6 zeigt, was die degressive Kurve ändert. "
-             "(ii) Die Anbindung ist auf `power_to_energy_ratio × E` fest gesetzt (SB 146 MW, MM 3,5 MW; `scenario_runner.py:338-339`), nicht auf die 51,8 MW Einzelleitung der investierbaren Läufe. "
-             "(iii) „darin Zyklenstrafe“: der Hilfsterm `Storage_cycling` (2 €/MWh, Entscheidung v12-M3: beibehalten) steckt in der Zielfunktion und senkt den Speicherwert um diesen Betrag "
-             "(Hauptlauf, Punktwert; ohne Strafe läge der Wert mindestens so viel höher, die Obergrenze ist nicht bestimmt). "
-             "(iv) Analytische Ecken (WP = 0, TES an der Quelle): Betriebsnutzen exakt 0; das Intervall ± Breite von TAC(0,0) ist konservativ.\n")
-    L.append("| Netz | HK | Standort | WP-Basis | TES [MWh / m³] | Betriebseinsparung | − Speicher-Annuität | − Anbindungs-Annuität | = **Speicherwert** | Urteil | €/(MWh·a) | darin Zyklenstrafe | Abgleich |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for r in res["V"]:
-        ab = "ok" if r["recon_ok"] else ("ANALYTISCH" if r["recon_ok"] is None else "ABWEICHUNG")
-        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['base_WP_MW']} | {r['TES_MWh']:.0f} / {r['TES_m3']:.0f} | {iv_k(r['Betriebseinsparung_lo'], r['Betriebseinsparung_hi'])} | "
-                 f"{k(r['Speicher_Annuitaet'])} | {k(r['Anbindungs_Annuitaet'])} | **{iv_k(r['S_T_lo'], r['S_T_hi'])}** | {r['verdict']} | "
-                 f"{iv_k(r['S_T_per_MWh_lo'] * 1e3, r['S_T_per_MWh_hi'] * 1e3)} | {k(r['cycling_penalty_in_S_EUR'])} | {ab} |")
     L.append("\n## 4  Entlademodus und ΔT_TES (RQ1)\n")
     L.append("| Netz | HK | WP | Standort | TES [MWh] | Zyklen/a | Direktentladung | ΔT_TES [K] |\n|---|---|---|---|---|---|---|---|")
     for r in res["D"]:
@@ -322,13 +454,91 @@ def markdown(res: dict) -> str:
     for r in res["M"]:
         cells = " | ".join(f"{r[f'rank{i}_row']} {k(r[f'rank{i}_dEUR'])}" for i in range(1, 6))
         L.append(f"| {r['network']} | {r['HK']} | {r['WP_MW']} | {r['site']} | {cells} | {k(r['dOpex_sum_EUR'])} |")
-    L.append("\n## 6  Break-even-Tankpreis (Stufe 1, eine Größe) und Preisproben\n")
-    L.append("Break-even α*: Tankpreis in €/m³ (α·V + β·N), bei dem S_T = 0 wird, Anbindung wie gerechnet. **Preisproben sind keine Modellergebnisse:** (a) Tank nach degressiver Kurve statt α·V+β·N "
-             "(Betrieb unverändert → exakt); (b) zusätzlich Anbindung auf die Spitzenleistung des Laufs statt 146 MW bzw. 3,5 MW (Einschluss, nicht neu gelöst).\n")
-    L.append("| Netz | HK | Standort | WP-Basis | S_T Modell | α Modell [€/m³] | α degr. äquiv. [€/m³] | **α\\* Break-even [€/m³]** | S_T Probe (a) | S_T Probe (a+b) | P bepreist / Spitze [MW] |\n|---|---|---|---|---|---|---|---|---|---|---|")
-    for r in res["P"]:
-        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['base_WP_MW']} | {iv_k(r['S_T_model_lo'], r['S_T_model_hi'])} | {r['alpha_model_EUR_m3']:.0f} | {r['alpha_degressive_equiv_EUR_m3']:.0f} | "
-                 f"[{r['breakeven_alpha_lo_EUR_m3']:.0f}; {r['breakeven_alpha_hi_EUR_m3']:.0f}] | {iv_k(r['S_T_probe_a_lo'], r['S_T_probe_a_hi'])} | {iv_k(r['S_T_probe_ab_lo'], r['S_T_probe_ab_hi'])} | {r['P_priced_MW']:.1f} / {r['P_peak_run_MW']:.1f} |")
+    return "\n".join(L) + "\n"
+
+
+def markdown_endtabelle(res: dict) -> str:
+    E = res["E"]
+    L = ["# Endtabelle Stufe 1c (v13.1) — Speicherwert, Preisvarianten, Interaktion\n",
+         "Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als Intervall aus den zertifizierten Schranken, sofern nicht anders angegeben. "
+         "Speicherwert **S_T = TAC_ref − TAC_T**, Referenz = gleiches Design ohne Speicher (gleiche WP, gleiche HK). **B = S_T + A_tank + A_conn** (Betriebseinsparung inkl. Wirkung der Zyklenstrafe; "
+         "für alle Preisvarianten gleich, weil der Betrieb unverändert bleibt). *imprecise* = Punkt über Toleranz, als ungenau akzeptiert.\n",
+         "**Preisvarianten:** (i) wie gerechnet (Tank 1.200 €/m³ + 100 k€, Anbindung 146 MW SB / 3,5 MW MM) · "
+         "(ii) **Hauptvariante fürs Paper**: Tank degressiv, Anbindung = tatsächlich genutzte Höchstleistung max(Q_lade + Q_entlade) · "
+         "(iii) Tank degressiv, Anbindung an der Grenze (SB 51,8 MW; MM 3,5 MW = P/E-Kopplung). "
+         "Neubepreisung = konstante Verschiebung beider Schranken (Betrieb unverändert). **Ungültig:** liegt die genutzte Leistung über der Grenze, ist der Punkt physikalisch unzulässig "
+         "und wird nicht neu bepreist (v13.1 A2.3).\n",
+         "**Zyklenstrafe:** 2 €/MWh ohne Quelle (Herkunft: REPORT_v13_1 A3). Hauptergebnis ist das Intervall **mit** Strafe; daneben je Punkt die Punktschätzung **ohne** Strafe = "
+         "(UB_ref − UB_T) + Strafe — eine Punktschätzung auf Basis der besten bekannten Lösungen, keine Schranke.\n"]
+
+    L.append("## E1  Hauptvariante (ii): Speicherwert und Aufteilung\n")
+    L.append("| Netz | HK | Standort | WP | Status | A_tank | A_conn | Strafe | B (Betriebseinsparung) | **S_T** | Urteil | S_T ohne Strafe (Punkt) | imprecise |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in E:
+        if r["variant"] != "ii":
+            continue
+        st = "ungültig (>51,8 MW)" if not r["valid"] else ("Ecke (analytisch)" if r["corner"] else "ok")
+        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['WP_MW']} | {st} | {k(r['A_tank_EUR'])} | {k(r['A_conn_EUR'])} | {k(r['Strafe_EUR'])} | {iv_k(r['B_lo'], r['B_hi'])} | "
+                 f"**{iv_k(r['S_T_lo'], r['S_T_hi'])}** | {r['verdict']} | {k(r['S_T_pt_without_penalty_EUR'])} | {'ja' if r['imprecise'] else ''} |")
+    L.append("\n## E2  Drei Preisvarianten nebeneinander (Speicherwert S_T)\n")
+    L.append("| Netz | HK | Standort | WP | genutzte Spitze [MW] | S_T (i) wie gerechnet | S_T (ii) **Haupt** | S_T (iii) Grenze | P (ii) / (iii) [MW] | imprecise |\n|---|---|---|---|---|---|---|---|---|---|")
+    keys = []
+    for r in E:
+        kk = (r["network"], r["HK"], r["site"], r["WP_MW"])
+        if kk not in keys:
+            keys.append(kk)
+    for kk in keys:
+        rows = {r["variant"]: r for r in E if (r["network"], r["HK"], r["site"], r["WP_MW"]) == kk}
+        r2, r3 = rows["ii"], rows["iii"]
+        pm = "" if r2["P_used_max_MW"] is None else f"{r2['P_used_max_MW']:.1f}"
+        pp = "n/a" if r2["P_priced_MW"] is None else f"{r2['P_priced_MW']:.1f} / {r3['P_priced_MW']:.1f}"
+        L.append(f"| {kk[0]} | {kk[1]} | {kk[2]} | {kk[3]} | {pm}{'' if r2['valid'] else ' (ungültig)'} | {iv_k(rows['i']['S_T_lo'], rows['i']['S_T_hi'])} | **{iv_k(r2['S_T_lo'], r2['S_T_hi'])}** | "
+                 f"{iv_k(r3['S_T_lo'], r3['S_T_hi'])} | {pp} | {'ja' if r2['imprecise'] else ''} |")
+    L.append("\n## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)\n")
+    L.append("| Netz | HK | Standort | WP | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | davon direkt / Vorwärmung [MWh] | Zyklen/a | Spitze [MW] | "
+             "Break-even Tank [€/m³] | angesetzt degr. [€/m³] | (i) alt [€/m³] |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in E:
+        if r["variant"] != "ii":
+            continue
+        a1 = next(x for x in res["A1"] if x["network"] == r["network"] and x["HK"] == r["HK"])
+        be = "n/a" if r["breakeven_tank_EUR_per_m3_lo"] is None else f"[{r['breakeven_tank_EUR_per_m3_lo']:,.0f}; {r['breakeven_tank_EUR_per_m3_hi']:,.0f}]"
+        bd = "n/a" if r["B_per_MWh_discharged_lo"] is None else f"[{r['B_per_MWh_discharged_lo']:.1f}; {r['B_per_MWh_discharged_hi']:.1f}]"
+        dd = "" if r["discharged_MWh"] is None else f"{n0(r['discharged_direct_MWh'])} / {n0(r['discharged_preheat_MWh'])}"
+        cyc = "" if r["cycles_per_a"] is None else "%.1f" % r["cycles_per_a"]
+        pk = "" if r["P_used_max_MW"] is None else "%.1f" % r["P_used_max_MW"]
+        bc = "n/a (Ecke)" if r["corner"] else f"[{r['B_per_MWh_cap_lo']:,.0f}; {r['B_per_MWh_cap_hi']:,.0f}]"
+        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {r['WP_MW']} | {bc} | {bd} | {n0(r['discharged_MWh'])} | {dd} | "
+                 f"{cyc} | {pk} | {be if r['valid'] else 'n/a (ungültig)'} | "
+                 f"{a1['degressive_EUR_per_m3']:.0f} | {a1['legacy_EUR_per_m3']:.0f} |")
+    L.append("\nBreak-even Tank = (B − A_conn) / ((ANF + O&M) · V): der Tankpreis, bei dem S_T = 0 wird (Anbindung wie in der Zeile; Strafe in B enthalten). "
+             "Ein negativer Wert heißt: B deckt schon die Anbindung allein nicht. Die degressive Kurve ist für MM (V = 383–573 m³) 17–26× unterhalb des Ankervolumens "
+             "(10.000 m³) ausgewertet (Exponent 0,7 extrapoliert).")
+    L.append("\n## E4  Interaktionsterm I_S = S_WT − S_W − S_T (WP × TES)\n")
+    L.append("I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von A_tank und A_conn, solange T-Punkt und WT-Punkt dieselbe Stufe und Anbindung tragen** (die Annuitäten heben sich auf, "
+             "Test `test_interaction_independent_of_annuities`). Wird die Anbindung je Punkt nach genutzter Spitze bepreist, verschiebt sich I_S um ΔI_S = A_conn(T) − A_conn(WT) (Spalte ΔI_S). "
+             "**An der Quelle ist I_S strukturell** (Ecke (0,T) analytisch: ohne WP nicht ladbar); dort steht stattdessen der Speicherwert S_T bei vorhandener WP (Hauptvariante ii).\n")
+    L.append("| Netz | HK | Standort | I_S (i) wie gerechnet | I_S (ii) Haupt | ΔI_S (ii)−(i) | I_S (iii) | Urteil | S_T bei WP=w (ii) | Hinweis |\n|---|---|---|---|---|---|---|---|---|---|")
+    for r in res["I"]:
+        note = []
+        if not r["valid"]:
+            note.append("ungültig: Punkte über Anbindungsgrenze; nur (i)")
+        if r["imprecise_point_involved"]:
+            note.append("imprecise beteiligt")
+        if r["analytic_corner_used"]:
+            note.append("Ecke analytisch")
+        L.append(f"| {r['network']} | {r['HK']} | {r['site']} | {iv_k(r['I_S_i_lo'], r['I_S_i_hi'])} | {iv_k(r['I_S_ii_lo'], r['I_S_ii_hi'])} | "
+                 f"{'n/a' if r['dI_S_ii_EUR'] is None else k(r['dI_S_ii_EUR'])} | {iv_k(r['I_S_iii_lo'], r['I_S_iii_hi'])} | **{r['verdict']}** | "
+                 f"{iv_k(r['S_T_at_WP_w_ii_lo'], r['S_T_at_WP_w_ii_hi'])} | {'; '.join(note)} |")
+    L.append("\n## E5  Zuordnung der Kostenzeilen (`cost_breakdown.json` → Kategorie)\n")
+    L.append("| Zeile | Kategorie |\n|---|---|")
+    for c, cat in CATEGORY_OF.items():
+        L.append(f"| `{c.replace('cost_', '', 1)}` | {({'invest_mixed': 'Investition (Speicher / Anbindung / sonst, geteilt nach Formel)', 'betrieb': 'Betrieb', 'strafe': 'Strafe'})[cat]} |")
+    L.append("\nInvestition Speicher = Tank (alt: α·V+β·N) × (ANF + O&M); Investition Anbindung = power_capex × P × (ANF + O&M); Investition sonst = Capex + Activation + O&M_fix − beide. "
+             "Die Aufteilung ist exakt: ΔInvestition zwischen Speicherlauf und Referenz = A_tank + A_conn auf < 1 € (Test `test_annuity_reconciles_with_measured_cost_rows`).\n")
+    L.append("**Residuum je Lauf** (Σ Kategorien − Zielfunktion des Hauptlaufs, €):\n")
+    L.append("| Lauf | Inv. Speicher | Inv. Anbindung | Inv. sonst | Betrieb | Strafe | Σ | Zielfunktion | Residuum |\n|---|---|---|---|---|---|---|---|---|")
+    for r in res["CAT"]:
+        L.append(f"| {r['id']} | {n0(r['Investition_Speicher'])} | {n0(r['Investition_Anbindung'])} | {n0(r['Investition_sonst'])} | {n0(r['Betrieb'])} | {n0(r['Strafe'])} | "
+                 f"{r['Summe']:,.2f} | {r['Zielfunktion_Hauptlauf']:,.2f} | {r['Residuum_EUR']:.2e} |")
     return "\n".join(L) + "\n"
 
 
@@ -350,6 +560,18 @@ def selftest() -> None:
     assert abs(tank_raw_degressive(2.5e6, 1e4, 0.7, 3452.2, 1) - 1187700) < 2000
     c = analytic_corner(Tac(100, 98), 10)
     assert (c.ub, c.lb, c.source) == (110, 108, "analytic")
+    # v13.1: repricing moves both bounds, B is price-independent, break-even inverts S_T = 0
+    r = reprice(Tac(100, 98), 30, 10)
+    assert (r.ub, r.lb) == (80, 78)
+    s = Iv(-20, -10)                                               # S_T with annuities 30 + 5
+    b = op_saving_B(s, 30, 5)
+    assert (b.lo, b.hi) == (15, 25)
+    assert op_saving_B(s.shift((30 + 5) - 10), 10, 0) == b         # repriced from annuity 35 to 10: S_T rises by 25, B unchanged
+    be = breakeven_tank_price(b, 5, 0.07, 100)                     # (B - A_conn)/(f V)
+    assert abs(be.lo - 10 / 7.0) < 1e-9 and abs(be.hi - 20 / 7.0) < 1e-9
+    ps = power_stats([0.0, 60.0, 10.0], [5.0, 0.0, 45.0], 51.8)
+    assert ps["qsum_max"] == 60.0 and ps["h_over_sum"] == 2 and ps["h_over_qc"] == 1 and ps["h_over_qd"] == 0
+    assert p_limit_mw("SB", 1.0, 146, 51.8) == 51.8 and p_limit_mw("MM", 0.25, 14, None) == 3.5
     print("selftest ok")
 
 
@@ -362,15 +584,20 @@ def main() -> None:
         return
     selftest()
     res = evaluate()
-    for name, key in (("t1_saving_S.csv", "S"), ("t2_interaction_IS.csv", "I"), ("t3_storage_value_split.csv", "V"), ("t4_discharge_mode.csv", "D"),
-                      ("t5_mechanism_top5.csv", "M"), ("t6_breakeven_pricing_probes.csv", "P")):
+    miss = check_unclassified_cost_columns(load_runs())
+    assert not miss, f"cost columns without category: {miss}"
+    for name, key in (("t1_saving_S.csv", "S"), ("t2_interaction_IS.csv", "I"), ("t4_discharge_mode.csv", "D"), ("t5_mechanism_top5.csv", "M"),
+                      ("a1_tank_price.csv", "A1"), ("a2_used_power.csv", "A2"), ("endtabelle.csv", "E"), ("cost_category_residuals.csv", "CAT"),
+                      ("annuity_reconciliation.csv", "RECON")):
         write_csv(name, res[key])
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "tables.md").write_text(markdown(res), encoding="utf-8")
-    bad = [r for r in res["V"] if r["recon_ok"] is False]
-    print(f"tables written to {OUT}; reconciliation deviations: {len(bad)}")
+    (OUT / "tables.md").write_text(markdown_tables(res), encoding="utf-8")
+    (OUT / "endtabelle.md").write_text(markdown_endtabelle(res), encoding="utf-8")
+    bad = [r for r in res["RECON"] if not r["ok"]]
+    resid = max(abs(r["Residuum_EUR"]) for r in res["CAT"])
+    print(f"tables written to {OUT}; reconciliation deviations: {len(bad)}; max |residual| category sum = {resid:.2e} EUR")
     for r in bad:
-        print("  ABWEICHUNG", r["network"], r["HK"], r["site"], r["base_WP_MW"], r["recon_note"])
+        print("  ABWEICHUNG", r["id"], r["dev_EUR"])
 
 
 if __name__ == "__main__":

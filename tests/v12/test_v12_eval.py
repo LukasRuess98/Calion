@@ -1,4 +1,6 @@
-"""v12_eval.py: sign of I_S (number example), S intervals against the author's numbers, annuity reconciliation. No solver."""
+"""v12_eval.py: sign of I_S (number example), S intervals against the author's numbers, annuity reconciliation,
+v13.1: cost-row categories (residual = 0), validity of the used connection power, price variants, I_S independence of the
+annuities, break-even price. No solver."""
 from __future__ import annotations
 
 import sys
@@ -9,6 +11,19 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "paper_2"))
 import v12_eval as ev  # noqa: E402
+
+needs_csv = pytest.mark.skipif(not ev.CSV_IN.exists(), reason="runs_v12.csv missing")
+
+
+@pytest.fixture(scope="module")
+def res():
+    return ev.evaluate()
+
+
+def _row(res, key, **kw):
+    hits = [r for r in res[key] if all(r.get(k) == v for k, v in kw.items())]
+    assert len(hits) == 1, (key, kw, len(hits))
+    return hits[0]
 
 
 def test_selftest_number_example_and_sign():
@@ -25,34 +40,138 @@ def test_interaction_sign_complement_and_substitute():
     assert (inv.lo, inv.hi) == (-9, -1)
 
 
-@pytest.mark.skipif(not ev.CSV_IN.exists(), reason="runs_v12.csv missing")
+def test_interaction_independent_of_annuities():
+    """v13.1 B4: the annuity of the TES cancels in I_S if the T point and the WT point carry the same one;
+    different annuities shift I_S by exactly delta_T - delta_WT."""
+    t0, tw, tt, twt = ev.Tac(1001, 999), ev.Tac(901, 899), ev.Tac(951, 949), ev.Tac(801, 799)
+    base = ev.interaction(t0, tw, tt, twt)
+    for ann_run, ann_new in ((300.0, 100.0), (300.0, 900.0), (0.0, 55.5)):          # any repricing, same for both points
+        iv = ev.interaction(t0, tw, ev.reprice(tt, ann_run, ann_new), ev.reprice(twt, ann_run, ann_new))
+        assert (iv.lo, iv.hi) == pytest.approx((base.lo, base.hi))
+    # different connection price per point: I_S moves by delta_T - delta_WT
+    iv = ev.interaction(t0, tw, ev.reprice(tt, 300.0, 120.0), ev.reprice(twt, 300.0, 100.0))
+    assert iv.lo == pytest.approx(base.lo + (-180.0) - (-200.0)) and iv.hi == pytest.approx(base.hi + 20.0)
+
+
+@needs_csv
 def test_saving_matches_author_numbers_sb_hk2():
     runs = ev.load_runs()
     t0 = ev.tac_of(runs["SB-HK2-WP8-T0-none"])
     hub = ev.saving(t0, ev.tac_of(runs["SB-HK2-WP8-T146-hub"]))
     src = ev.saving(t0, ev.tac_of(runs["SB-HK2-WP8-T146-source"]))
-    # Lukas 2026-12-02: hub [-165; -121] kEUR, source [-249; -195] kEUR
+    # Lukas 2026-12-02: hub [-165; -121] kEUR, source [-249; -195] kEUR (as run = price variant i)
     # (author's figures are rounded/truncated to kEUR: -165.5 is written -165) -> compare within 1 kEUR
     for got, want in ((hub.lo, -165), (hub.hi, -121), (src.lo, -249), (src.hi, -195)):
         assert abs(got / 1e3 - want) < 1.0, (got, want)
     assert hub.resolved and src.resolved
 
 
-@pytest.mark.skipif(not ev.CSV_IN.exists(), reason="runs_v12.csv missing")
-def test_annuity_reconciles_with_measured_cost_rows():
-    """Model formula (alpha*V + beta*N + power_capex*P) * (ANF + om) == measured dCapex + dOM_fixed of the runs (1 EUR)."""
-    res = ev.evaluate()
-    checked = [r for r in res["V"] if r["recon_ok"] is not None]
-    assert checked, "no solved pair to reconcile"
-    bad = [r for r in checked if not r["recon_ok"]]
-    assert not bad, [r["recon_note"] for r in bad]
+@needs_csv
+def test_annuity_reconciles_with_measured_cost_rows(res):
+    """Model formula (tank + connection as run) * (ANF + om) == measured dCapex + dOM_fixed + dActivation of the runs (1 EUR)."""
+    assert len(res["RECON"]) == 12, "12 solved TES points, each against its reference run"
+    bad = [r for r in res["RECON"] if not r["ok"]]
+    assert not bad, bad
 
 
-@pytest.mark.skipif(not ev.CSV_IN.exists(), reason="runs_v12.csv missing")
-def test_value_split_is_consistent():
-    res = ev.evaluate()
-    for r in res["V"]:
-        # S_T = Betriebseinsparung - annuities
-        ann = r["Speicher_Annuitaet"] + r["Anbindungs_Annuitaet"]
-        assert abs(r["Betriebseinsparung_lo"] - ann - r["S_T_lo"]) < 1e-6
-        assert abs(r["Betriebseinsparung_hi"] - ann - r["S_T_hi"]) < 1e-6
+@needs_csv
+def test_every_cost_column_has_exactly_one_category_and_residual_is_zero(res):
+    runs = ev.load_runs()
+    assert ev.check_unclassified_cost_columns(runs) == []
+    assert set(ev.CATEGORY_OF.values()) == {"invest_mixed", "betrieb", "strafe"}
+    assert len(res["CAT"]) == 20
+    for r in res["CAT"]:
+        assert abs(r["Residuum_EUR"]) < 1e-3, r
+        assert r["Strafe"] == pytest.approx(float(runs[r["id"]]["cost_Storage_cycling_cost_EUR"]))
+
+
+@needs_csv
+def test_investment_other_is_identical_between_tes_run_and_reference(res):
+    """Investition sonst (HP, EK, pipes) must not change when only the TES is added (exactness of the Speicher/Anbindung split)."""
+    byid = {r["id"]: r for r in res["CAT"]}
+    n = 0
+    for rid, r in byid.items():
+        if "-T0-none" in rid:
+            continue
+        ref = byid[rid.split("-T")[0] + "-T0-none"]
+        assert abs(r["Investition_sonst"] - ref["Investition_sonst"]) < 1.0, (rid, r["Investition_sonst"], ref["Investition_sonst"])
+        n += 1
+    assert n == 12
+
+
+@needs_csv
+def test_validity_of_used_connection_power(res):
+    inv = {r["id"]: r for r in res["A2"]}
+    # SB hub points exceed the 51.8 MW line limit (order v13.1 A2.3): invalid; hours counted on charge + discharge
+    expect_h = {"SB-HK0-WP0-T146-hub": 212, "SB-HK0-WP8-T146-hub": 173, "SB-HK2-WP0-T146-hub": 332, "SB-HK2-WP8-T146-hub": 282}
+    for i, h in expect_h.items():
+        assert not inv[i]["valid_within_bound"] and inv[i]["h_total_over_bound"] == h and inv[i]["bound_order_MW"] == pytest.approx(51.8)
+    # SB source and all MM points stay within the bound
+    for i, r in inv.items():
+        if i not in expect_h:
+            assert r["valid_within_bound"], i
+    assert inv["SB-HK2-WP8-T146-source"]["max_charge_plus_discharge_MW"] == pytest.approx(42.33, abs=0.01)
+    # the bound the code applies in investable runs scales with dT/15 (95 / 146 MW), not 51.8: HK0 hub still invalid there, HK2 hub valid
+    assert inv["SB-HK0-WP8-T146-hub"]["bound_investable_code_MW"] == pytest.approx(94.86, abs=0.05)
+    assert not inv["SB-HK0-WP8-T146-hub"]["valid_within_code_bound"] and inv["SB-HK2-WP8-T146-hub"]["valid_within_code_bound"]
+    # invalid points are not repriced
+    for r in res["E"]:
+        if not r["valid"] and r["variant"] != "i":
+            assert r["S_T_lo"] is None and r["A_conn_EUR"] is None
+
+
+@needs_csv
+def test_price_variants_consistent_and_B_is_price_independent(res):
+    keys = {(r["network"], r["HK"], r["site"], r["WP_MW"]) for r in res["E"]}
+    assert len(keys) == 16
+    for kk in keys:
+        rows = {r["variant"]: r for r in res["E"] if (r["network"], r["HK"], r["site"], r["WP_MW"]) == kk}
+        for v in ("ii", "iii"):                                                # same operation -> same B
+            assert rows[v]["B_lo"] == pytest.approx(rows["i"]["B_lo"]) and rows[v]["B_hi"] == pytest.approx(rows["i"]["B_hi"])
+        for v, r in rows.items():
+            if r["S_T_lo"] is not None:                                        # S_T + A_tank + A_conn == B
+                assert r["S_T_lo"] + r["A_tank_EUR"] + r["A_conn_EUR"] == pytest.approx(r["B_lo"], abs=1e-6)
+                assert r["S_T_hi"] + r["A_tank_EUR"] + r["A_conn_EUR"] == pytest.approx(r["B_hi"], abs=1e-6)
+        if rows["ii"]["valid"] and not rows["ii"]["corner"]:
+            assert rows["ii"]["P_priced_MW"] == pytest.approx(rows["ii"]["P_used_max_MW"])
+            assert rows["ii"]["P_priced_MW"] <= rows["iii"]["P_priced_MW"] + 1e-9          # used peak <= bound
+    # degressive tank is cheaper than the legacy tank at every stage (A1)
+    assert all(r["tank_degressive_EUR"] < r["tank_legacy_EUR"] for r in res["A1"])
+
+
+@needs_csv
+def test_cycling_penalty_column_and_point_without_penalty(res):
+    for r in res["E"]:
+        if r["variant"] == "ii" and r["valid"] and r["S_T_pt_with_penalty_EUR"] is not None:
+            assert r["S_T_pt_without_penalty_EUR"] == pytest.approx(r["S_T_pt_with_penalty_EUR"] + r["Strafe_EUR"])
+            assert r["S_T_lo"] - 2e5 <= r["S_T_pt_with_penalty_EUR"] <= r["S_T_hi"] + 2e5   # point lies near its certified interval
+    sb_src = _row(res, "E", network="SB", HK="HK2", site="source", WP_MW=8, variant="ii")
+    assert sb_src["Strafe_EUR"] == pytest.approx(45221.5, abs=0.1)
+
+
+@needs_csv
+def test_interaction_variants_match_annuity_differences(res):
+    """dI_S(ii) == delta_T - delta_WT of the connection/tank annuities of the T and WT rows; 0 where both carry the same connection."""
+    for r in res["I"]:
+        if r["dI_S_ii_EUR"] is None:
+            assert not r["valid"]
+            continue
+        net, hk, s, w, e = r["network"], r["HK"], r["site"], r["WP_MW"], r["TES_MWh"]
+
+        def ann(ww, v):
+            x = _row(res, "E", network=net, HK=hk, site=s, WP_MW=ww, variant=v)
+            return x["A_tank_EUR"] + x["A_conn_EUR"]
+        want = (ann(0, "ii") - ann(0, "i")) - (ann(w, "ii") - ann(w, "i"))
+        assert r["dI_S_ii_EUR"] == pytest.approx(want, abs=1e-6)
+        if s == "source":                                                      # analytic corner carries the WT design -> exactly 0
+            assert abs(r["dI_S_ii_EUR"]) < 1e-6
+            assert r["verdict"] == "strukturell"
+    sb_hub = [r for r in res["I"] if r["network"] == "SB" and r["site"] == "hub"]
+    assert len(sb_hub) == 2 and all(not r["valid"] for r in sb_hub)
+
+
+def test_breakeven_formula_matches_S_zero():
+    b = ev.Iv(100.0, 140.0)
+    be = ev.breakeven_tank_price(b, 20.0, 0.07, 100.0)
+    # at the break-even price, tank annuity (price * V * f) + A_conn == B  ->  S_T = 0
+    assert be.lo * 100.0 * 0.07 + 20.0 == pytest.approx(b.lo) and be.hi * 100.0 * 0.07 + 20.0 == pytest.approx(b.hi)
