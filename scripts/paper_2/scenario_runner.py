@@ -302,20 +302,34 @@ def _load_fixed_design() -> dict | None:
 
 
 def _fixed_tes_power_mw(asset_key: str, a: dict, design: dict, scen_id: str) -> float:
-    """v13.1 A2.4: TES connection power [MW] of a FIXED design.
+    """v13.1 A2.4 / v13.2 A2: TES connection power [MW] of a FIXED design.
 
     Source of the value: the design file (`tes_power_mw`). Without it the default is the SAME physical bound the
-    investable runs use at the design stage -- min(power_to_energy_ratio x E, storage_geometry.yaml per_asset
-    `power_max_mw`) -- NOT ratio x E alone (that gave 146 MW for the 146 MWh Stadtbach store; the connection line
-    is limited to 51.8 MW). A requested value above the bound is refused (ValueError), so a fixed design can never
-    again charge/discharge more than the line allows. Pure function (no solver); tests/v12/test_v13_1_fixed_power.py.
+    investable runs use at the design stage -- min(power_to_energy_ratio x E, power_max_mw of the asset) -- NOT
+    ratio x E alone (that gave 146 MW for the 146 MWh Stadtbach store under HK0).
+
+    `power_max_mw` is the dT-SCALED mass-flow limit of the connection line (author decision 1 of the v13.2 order):
+    the line cross-section limits the mass flow, not the heat, so P_max = 51.8 MW x dT_TES / 15 K (storage_geometry.yaml
+    per_asset.tes_sb.power_max_mw is the 15 K value). run_single_scenario applies that rescale to the asset config
+    (v9 E2, "hydraulic connection cap rescaled") BEFORE this function is called, so the asset's own `power_max_mw` is
+    read here (SB-HK0 94.86 MW at dT 27.47 K, SB-HK2 151.95 MW at 44 K); with it absent (stand-alone use) the yaml value
+    is scaled by the asset's `delta_T_scenario_k` here. A requested value above the bound is refused (ValueError), so
+    a fixed design can never charge/discharge more than the line allows. Pure function (no solver);
+    tests/v12/test_v13_1_fixed_power.py, tests/v12/test_v13_2_fixed_tank_price.py.
     """
     e = float(design["tes_mwh"])
     ratio = float(a.get("power_to_energy_ratio", 0.25))
     limits = {f"power_to_energy_ratio x tes_mwh ({ratio:g} x {e:g})": ratio * e}
-    pm = ((_read_storage_geometry_yaml().get("per_asset") or {}).get(asset_key) or {}).get("power_max_mw")
+    pm = a.get("power_max_mw")
+    src = "asset power_max_mw (connection line, dT-scaled by run_single_scenario v9 E2)"
+    if not pm:
+        pm = ((_read_storage_geometry_yaml().get("per_asset") or {}).get(asset_key) or {}).get("power_max_mw")
+        src = f"storage_geometry.yaml per_asset.{asset_key}.power_max_mw (connection line, 15 K value)"
+        if pm and a.get("delta_T_scenario_k"):
+            pm = float(pm) * float(a["delta_T_scenario_k"]) / 15.0
+            src = f"{src} x dT {float(a['delta_T_scenario_k']):g}/15"
     if pm:
-        limits[f"storage_geometry.yaml per_asset.{asset_key}.power_max_mw (connection line)"] = float(pm)
+        limits[src] = float(pm)
     what, bound = min(limits.items(), key=lambda kv: kv[1])
     req = design.get("tes_power_mw")
     if req is None:

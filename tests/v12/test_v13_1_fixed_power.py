@@ -2,6 +2,10 @@
 
 Before: power_mw_fixed = power_to_energy_ratio x E  -> 146 MW for the 146 MWh Stadtbach store (the connection line is
 limited to 51.8 MW, storage_geometry.yaml per_asset.tes_sb.power_max_mw). No solver; pure functions of the runner.
+
+v13.2 (author decision 1): the line limit is the dT-SCALED one (51.8 MW x dT/15). The 51.8 asserted here is the stand-alone
+fallback (asset config without power_max_mw / delta_T_scenario_k); an asset that went through run_single_scenario carries the
+scaled value, see tests/v12/test_v13_2_fixed_cap_power.py.
 """
 import pytest
 
