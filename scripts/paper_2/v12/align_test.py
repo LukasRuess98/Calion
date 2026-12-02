@@ -26,6 +26,10 @@ CASES = [("SB-S3-HK0", "SB-HK0-WP8-T146-source"), ("SB-S1-HK2", "SB-HK2-WP8-T146
          ("MM-S3-HK0", "MM-HK0-WP1-T14-source"), ("MM-S1-HK2", "MM-HK2-WP1-T14-hub"),
          # v13.2: the new stage (HK2 with return 40 degC) and the re-solved SB-HK0 hub design (designs of the v13 campaign)
          ("SB-S3-HK2RL40", "v13:SB-HK2RL40-WP8-T146-source"), ("SB-S1-HK0", "v13:SB-HK0-WP8-T146-hub")]
+# year-mean return temperature of each case (the real Weg-AB blocks run with CALION_REF_TRL_C = this full-year value, refs.json).
+# v13.2: with it the dT-scaled connection bound of a fixed design (51.8 MW x dT/15) is the one of the real run, not that of an arbitrary 50 degC.
+REF_TRL = {"SB-S3-HK0": "61.53", "SB-S1-HK0": "61.53", "SB-S1-HK2": "45", "SB-S3-HK2RL40": "40",
+           "MM-S3-HK0": "63.6", "MM-S1-HK2": "51"}
 WINDOWS = [("year", None, None), ("block_feb", "2025-02-01 00:00", "2025-03-07 23:00"),
            ("block_dec", "2025-12-01 00:00", "2025-12-31 23:00")]
 
@@ -53,7 +57,7 @@ def _case(scen, design, win, start, end, outdir, cpu):
         env.pop(k, None)
     if start:                       # as decompose.run_block builds a Weg-AB month block
         env.update(CALION_HORIZON_START=start, CALION_HORIZON_END=end, CALION_DEMAND_CHARGE_OFF="1",
-                   CALION_PEAK_CAP_MW="1000", CALION_REF_TRL_C="50", CALION_REF_TVL_AVG_C="80")
+                   CALION_PEAK_CAP_MW="1000", CALION_REF_TRL_C=REF_TRL.get(scen, "50"), CALION_REF_TVL_AVG_C="80")
     with open(outdir / f"{tag}.out", "w", encoding="utf-8") as fh:
         p = subprocess.Popen([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", scen, "-g", "1"],
                              cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT)
