@@ -417,6 +417,24 @@ class GeometricStorageBlock(BaseComponent):
             setattr(m, f"{comp}_capex_raw",
                     pyo.Expression(rule=lambda mm: sum(_cost_k[k] * ysel[k] for k in range(len(_vl)))))
             self._capex_raw_expr = getattr(m, f"{comp}_capex_raw")
+        elif (self.cost_model == "degressive" and self.c0_eur and self.v0_m3 and self.exponent_b is not None
+              and not self.investable and self.V_fixed_m3 is not None and self.V_fixed_m3 > 0.0):
+            # v13.2 (2026-12-02, author decision 2 of the v13.2 order): a FIXED tank (investable=False, the v12
+            # fixed-design runs) is priced with the SAME per-tank degressive curve as the investable ladder.
+            # Before, only `use_discrete` (investable ladder) reached the degressive branch above, so every fixed
+            # tank fell through to the legacy alpha*V + beta*N (1,200 EUR/m3 + 100 kEUR/tank, 2.2-4.1x the
+            # degressive price at the Paper-2 stages). Constant (V and N are fixed) -> the model stays linear.
+            _unit = self.unit_tank_m3 or self.V_fixed_m3
+            _N = max(1, int(math.ceil(self.V_fixed_m3 / _unit - 1e-9)))
+            _cost_fixed = _N * self.c0_eur * ((self.V_fixed_m3 / _N) / self.v0_m3) ** self.exponent_b
+            setattr(m, f"{comp}_capex_raw", pyo.Expression(expr=_cost_fixed))
+            self._capex_raw_expr = getattr(m, f"{comp}_capex_raw")
+            if _N > 1:
+                self._n_tanks_expr = n_tanks_expr = _N
+            logger.info("[GEOMETRIC_STORAGE] %s: FIXED tank priced degressive: V=%.0f m3 in N=%d tank(s) -> %.0f EUR "
+                        "(%.0f EUR/m3; legacy alpha*V+beta*N would be %.0f EUR)", comp, self.V_fixed_m3, _N,
+                        _cost_fixed, _cost_fixed / self.V_fixed_m3,
+                        self.alpha_tes * self.V_fixed_m3 + self.beta_tes * _N)
         else:
             self._capex_raw_expr = self.alpha_tes * V + self.beta_tes * n_tanks_expr
 
