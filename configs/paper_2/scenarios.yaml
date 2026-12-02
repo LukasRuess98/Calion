@@ -69,6 +69,21 @@ heat_curve_stages:
       T_VL_max_c: 122.0
       T_RL_c: 45.0       # full retrofit lowers return further; ΔT_min=15K keeps flows in-pipe
       description: "Stadtbach: reduced slope k=0.6, full substation retrofit"
+    # v13.2 C2 (author order 2026-12-02, decision 4): HK2 with a LOWERED constant return -- the substation retrofit goes further than HK2.
+    # Supply = the HK2 heat curve UNCHANGED (k=0.6, T_VL_min 60); only the return differs. The floor T_VL >= T_RL + 15 K stays (60 >= 55 / 50).
+    # Stadtbach only (Memmingen has no feeder bottleneck, HK2 is not dearer there). Additive: no existing stage is touched.
+    HK2RL40:
+      k: 0.6
+      T_VL_min_c: 60.0
+      T_VL_max_c: 122.0
+      T_RL_c: 40.0       # HK2 supply, return lowered 45 -> 40 degC
+      description: "Stadtbach: HK2 heat curve (k=0.6), constant return 40 degC (v13.2 C2)"
+    HK2RL35:
+      k: 0.6
+      T_VL_min_c: 60.0
+      T_VL_max_c: 122.0
+      T_RL_c: 35.0       # HK2 supply, return lowered 45 -> 35 degC
+      description: "Stadtbach: HK2 heat curve (k=0.6), constant return 35 degC (v13.2 C2)"
 
 # TES candidate nodes (spec row → real node)
 tes_nodes:
@@ -864,6 +879,27 @@ scenarios:
     description: "Stadtbach: HP/EK at J4, no TES, heat curve stage 2"
     overrides: *tes_off_sb
 
+  # v13.2 C2: HK2 with lowered return (stages HK2RL40 / HK2RL35, see heat_curve_stages), same structure as SB-S0-HK2
+  - id: "SB-S0-HK2RL40"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2RL40"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "Stadtbach: HP/EK at J4, no TES, HK2 heat curve with return 40 degC (v13.2 C2)"
+    overrides: *tes_off_sb
+
+  - id: "SB-S0-HK2RL35"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2RL35"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "Stadtbach: HP/EK at J4, no TES, HK2 heat curve with return 35 degC (v13.2 C2)"
+    overrides: *tes_off_sb
+
   - id: "MM-S0-HK0"
     network: "memmingen"
     config: "configs/paper_2/Memmingen_P2_base.yaml"
@@ -1017,6 +1053,27 @@ scenarios:
     baseline: false
     hot_charging: true
     description: "Stadtbach: TES at J4, hot charging at 95°C (ceiling, clips 122°C), heat curve stage 2"
+
+  # v13.2 C2: TES at the source (J4, hot charging) with the lowered HK2 return, same structure as SB-S3-HK2
+  - id: "SB-S3-HK2RL40"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2RL40"
+    tes_node: "S3"
+    hp_node: "J4"
+    baseline: false
+    hot_charging: true
+    description: "Stadtbach: TES at J4, hot charging at 95 degC, HK2 heat curve with return 40 degC (v13.2 C2)"
+
+  - id: "SB-S3-HK2RL35"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2RL35"
+    tes_node: "S3"
+    hp_node: "J4"
+    baseline: false
+    hot_charging: true
+    description: "Stadtbach: TES at J4, hot charging at 95 degC, HK2 heat curve with return 35 degC (v13.2 C2)"
 
   - id: "SB-S4-HK0"
     network: "stadtbach"

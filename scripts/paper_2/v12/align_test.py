@@ -23,7 +23,9 @@ ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "output" / "v12" / "_align"
 MODEL_PATHS = ["calion", "configs/paper_2", "scripts/paper_2/scenario_runner.py"]
 CASES = [("SB-S3-HK0", "SB-HK0-WP8-T146-source"), ("SB-S1-HK2", "SB-HK2-WP8-T146-hub"),
-         ("MM-S3-HK0", "MM-HK0-WP1-T14-source"), ("MM-S1-HK2", "MM-HK2-WP1-T14-hub")]
+         ("MM-S3-HK0", "MM-HK0-WP1-T14-source"), ("MM-S1-HK2", "MM-HK2-WP1-T14-hub"),
+         # v13.2: the new stage (HK2 with return 40 degC) and the re-solved SB-HK0 hub design (designs of the v13 campaign)
+         ("SB-S3-HK2RL40", "v13:SB-HK2RL40-WP8-T146-source"), ("SB-S1-HK0", "v13:SB-HK0-WP8-T146-hub")]
 WINDOWS = [("year", None, None), ("block_feb", "2025-02-01 00:00", "2025-03-07 23:00"),
            ("block_dec", "2025-12-01 00:00", "2025-12-31 23:00")]
 
@@ -44,7 +46,8 @@ def _case(scen, design, win, start, end, outdir, cpu):
     tag = f"{scen}_{win}"
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_ALIGN_PROBE=str(outdir / f"{tag}.json"),
                CALION_BUILD_ONLY="1", CALION_NO_SOLFILES="1", CALION_HP_DEFAULT_CHANNEL="off",
-               CALION_OUT_BASE=str(outdir / "out" / tag), CALION_FIXED_DESIGN=f"output/v12/_designs/{design}.yaml")
+               CALION_OUT_BASE=str(outdir / "out" / tag), CALION_FIXED_DESIGN=(f"output/v13/_designs/{design[4:]}.yaml" if design.startswith("v13:")
+                                    else f"output/v12/_designs/{design}.yaml"))
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_WARMSTART_DUMP", "CALION_REF_TRL_C",
               "CALION_REF_TVL_AVG_C", "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE"):
         env.pop(k, None)
