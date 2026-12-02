@@ -40,6 +40,9 @@ ID_BAL = "balance_status"
 ETA_LEVELS = (0.75, 0.85, 0.90, 0.95)
 ETA_RUN = 0.85
 HEAT_VALUE_BOUND_EUR_PER_MWh = 100.0      # assumption (not a model parameter) used only to bound the standing-loss side effect
+# DEA "Technology Data - Energy storage" v0011, ch. 141 (TTES), p. 62: specific CAPEX P = a * V^b [EUR/m3], valid 900-12,000 m3
+# (atmospheric tank + civil works + consultancy; excludes technical building, pumps, heat exchangers, pipes, grid connection)
+DEA_A, DEA_B, DEA_RANGE_M3 = 3055.0, -0.309, (900.0, 12000.0)
 POINT_ID = re.compile(r"^(SB|MM)-(HK\w+?)-WP(\d+)-T(\d+)-(hub|source)(-cap\d+)?$")
 
 
@@ -193,6 +196,13 @@ def unit_volume_m3(unit_tank_m3: float | None, h_max_m: float | None, r_hd: floa
     return min(caps) if caps else None
 
 
+def dea_tank_eur(v_m3: float, n_tanks: int) -> tuple[float, bool]:
+    """DEA TTES CAPEX (EUR) for n identical tanks of v_m3/n each, and whether the per-tank volume lies in the catalogue range."""
+    n = max(1, int(n_tanks))
+    v1 = v_m3 / n
+    return n * v1 * DEA_A * v1 ** DEA_B, DEA_RANGE_M3[0] <= v1 <= DEA_RANGE_M3[1]
+
+
 def eta_rows(runs: dict, etas=ETA_LEVELS) -> list[dict]:
     """Storage value S_T (main variant ii) and break-even tank price per eta_strat. eta changes the VOLUME for the same usable energy,
     V = E / (eta rho cp dT / 3.6e6), hence the tank price (degressive curve) and, at second order, the standing loss (surface ~ V^(2/3));
@@ -228,12 +238,17 @@ def eta_rows(runs: dict, etas=ETA_LEVELS) -> list[dict]:
             tank = ev.tank_raw_degressive(float(tc["c0_eur"]), float(tc["v0_m3"]), float(tc["exponent_b"]), vol, n)
             a_tank = tank * f
             s_t = Iv(v["B"].lo - a_tank - v["A_conn"], v["B"].hi - a_tank - v["A_conn"])
+            tank_dea, dea_ok = dea_tank_eur(vol, n)
+            a_dea = tank_dea * f
+            s_dea = Iv(v["B"].lo - a_dea - v["A_conn"], v["B"].hi - a_dea - v["A_conn"])
             be = ev.breakeven_tank_price(v["B"], v["A_conn"], f, vol)
             q = standing_loss_mw(vol, info["r_hd"], float(tc["u_value_w_m2k"]), dt_loss)
             d_loss = (q - q_run) * 8760.0
             rows.append({"id": rid, "network": net, "HK": hk, "site": site, "WP_MW": wp, "E_usable_MWh": e_usable, "dT_K": info["dT"], "eta": eta,
                          "V_m3": vol, "N_tanks": n, "tank_EUR_per_m3": tank / vol, "A_tank_EUR": a_tank, "A_conn_EUR": v["A_conn"],
                          "B_lo": v["B"].lo, "B_hi": v["B"].hi, "S_T_lo": s_t.lo, "S_T_hi": s_t.hi, "resolved": s_t.resolved,
+                         "tank_dea_EUR_per_m3": tank_dea / vol, "A_tank_dea_EUR": a_dea, "S_T_dea_lo": s_dea.lo, "S_T_dea_hi": s_dea.hi,
+                         "S_T_dea_resolved": s_dea.resolved, "dea_in_range": dea_ok,
                          "S_T_pt_without_penalty": v["S_T_pt_without_penalty"] + (v["A_tank"] - a_tank),
                          "breakeven_lo": be.lo, "breakeven_hi": be.hi, "loss_MW": q, "d_loss_MWh_per_a_vs_run": d_loss,
                          "d_loss_bound_EUR_per_a": abs(d_loss) * HEAT_VALUE_BOUND_EUR_PER_MWh, "imprecise": v["imprecise"],
@@ -314,7 +329,10 @@ def eta_markdown(rows: list[dict], etas=ETA_LEVELS) -> str:
     L = ["# Sensitivität η_strat (ohne Solver): Speicherwert und Break-even-Tankpreis\n",
          "η_strat = nutzbarer Anteil von ρ·c_p·V·ΔT (Modellwert 0,85). Die nutzbare Energie ist fest (146 MWh bzw. 14 MWh), η ändert das **Volumen** V = E/(η·ρ·c_p·ΔT/3,6·10⁶) und damit den Tankpreis auf der degressiven Kurve. "
          "Betriebseinsparung B und Anbindung (genutzte Spitze, 28,2 k€/MW) bleiben die der gelösten Läufe. Variante (ii), k€/a bzw. €/m³; Intervalle aus den zertifizierten Schranken. "
-         "**η = 0,90 ist der einzige dokumentierte Anker** (DEA-Katalog, Kap. 141, S. 57: „in practice, only approximately 90 % of the storage capacity can be used“); 0,85 steht dort nicht und gilt als Annahme.\n",
+         "**η = 0,90 ist der einzige dokumentierte Anker** (DEA-Katalog, Kap. 141, S. 57: „in practice, only approximately 90 % of the storage capacity can be used“); 0,85 steht dort nicht und gilt als Annahme. "
+         "**Basis bleibt η = 0,85** (Autor, 2026-12-03; konservativ gegenüber 0,90: kleinerer nutzbarer Anteil, größerer Tank, höhere Kosten).\n",
+         "**DEA-Tankpreis als Sensitivität:** Die Blöcke „Tankpreis Modell → DEA“ und „S_T mit DEA-Tankpreis“ ersetzen den degressiven Modellpreis durch die Potenzfunktion P = 3.055·V^−0,309 €/m³ des DEA-Katalogs (Kap. 141, S. 62, gültig 900–12.000 m³; Umfang: Tank, Fundament, Planung; ohne Technikgebäude, Pumpen, Wärmeübertrager, Rohre, Netzanschluss). "
+         "Alles andere (B, Anbindung, Volumen) bleibt; der Break-even-Preis ist vom Preismodell unabhängig und ändert sich nicht.\n",
          "**Nebenwirkung auf den Betrieb (nicht eingerechnet):** die Standverluste des Oberflächenmodells wachsen mit V^(2/3), ein kleineres η (größeres V) erhöht sie leicht. Die Tabelle nennt die Verluständerung gegenüber dem gerechneten η = 0,85 "
          f"in MWh/a und eine Obergrenze ihres Wertes bei {HEAT_VALUE_BOUND_EUR_PER_MWh:.0f} €/MWh (Annahme, kein Modellparameter).\n"]
     pts = sorted({(r["network"], r["HK"], r["site"], r["WP_MW"], r["id"]) for r in rows})
@@ -331,6 +349,10 @@ def eta_markdown(rows: list[dict], etas=ETA_LEVELS) -> str:
 
     block("Volumen V [m³] / Tankpreis [€/m³]", lambda r: f"{r['V_m3']:,.0f} / {r['tank_EUR_per_m3']:,.0f}")
     block("Speicherwert S_T (ii) [k€/a]", lambda r: iv_k(r["S_T_lo"], r["S_T_hi"]) + ("" if r["resolved"] else " (nicht aufgelöst)"))
+    block("Tankpreis Modell → DEA-Formel [€/m³] (* = Tankvolumen außerhalb 900–12.000 m³, extrapoliert)",
+          lambda r: f"{r['tank_EUR_per_m3']:,.0f} → {r['tank_dea_EUR_per_m3']:,.0f}" + ("" if r["dea_in_range"] else " *"))
+    block("Speicherwert S_T (ii) mit DEA-Tankpreis P = 3.055·V^−0,309 [k€/a]",
+          lambda r: iv_k(r["S_T_dea_lo"], r["S_T_dea_hi"]) + ("" if r["S_T_dea_resolved"] else " (nicht aufgelöst)") + ("" if r["dea_in_range"] else " *"))
     block("Break-even Tankpreis [€/m³] (S_T = 0; negativ = auch ein kostenloser Tank trägt den Speicher nicht, B < Anbindungsannuität)",
           lambda r: f"[{r['breakeven_lo']:,.0f}; {r['breakeven_hi']:,.0f}]" + (" (< 0)" if r["breakeven_hi"] < 0 else ""))
     block("Änderung Standverlust gegenüber η = 0,85 [MWh/a] (in Klammern: Obergrenze k€/a)",

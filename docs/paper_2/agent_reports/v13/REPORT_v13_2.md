@@ -205,6 +205,7 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-02 23:49 | Tag `p2-v13-stufe1d` (Commit `deb418f`) gesetzt und gepusht. Warteschlange gestartet (Schlüssel `16deddabc055e45c`, 10 Punkte, Reihenfolge C1, C3, C2), Log `output/v13/_launch/stufe1d_queue.log`. Spur A: `SB-HK0-WP8-T146-hub` (CPUs 0–15), Spur B: `SB-HK0-WP0-T146-hub` (CPUs 16–31), Vollstart. RAM frei 107,6 GB, Platte 388 GB frei; die Prozesse der Sitzung 2 (anderes Konto, 36 GB) sind unberührt. |
 | 2026-12-02 23:52 | Echte C1-Aufbauten kontrolliert: `refs.json` T_RL,ref = 61,529 °C (wie Stufe 1c), Protokoll „TES tes_sb = 146,00 MWh / **94,860 MW** at S1 (hub)", „rescaled 51.8 → 94.9 MW (ΔT 27,47 K)", Tank degressiv V = 5.530 m³ → 1.651.290 € (299 €/m³). Die Grenze und der Tankpreis gelten im echten Lauf. |
 | 2026-12-03 00:36 | Beide C1-Spuren lösen (Monatsblöcke, Spur A m01 bei Lücke 0,03 %, Spur B m02 bei 0,02 %), je ca. 6 GB, 92,6 GB RAM frei, keine Eingriffe in die Warteschlange. Antworten zu Mindestfüllstand, IIS und η_strat: Abschnitte 3–6; Code und Tests (28 grün) committet. |
+| 2026-12-03 | Entscheidung des Autors: η_strat = 0,85 bleibt Basis; DEA-Tankpreis (213 €/m³ bei 5.530 m³) als Sensitivitätsspalte ohne Solver ergänzt (Abschnitt 7, 30 Tests grün). Warteschlange unberührt. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -301,9 +302,11 @@ Der 870-MB-Schnappschuss des 12.11. wurde damals nicht analysiert (die eingebaut
 
 **Ergebnis:** Der DEA-Katalog nennt als einzigen Anker **≈ 90 %** („availability“ bzw. nutzbarer Anteil der Speicherkapazität), nicht 85 %. **0,85 steht im Katalog nicht** (Volltextsuche nach „0,85“, „0.85“, „85 %“, „usable“, „stratif“, „thermocline“ in Katalog und zugehörigem Technology Brief: kein Treffer für 0,85; „usable capacity“ nur als Beispiel auf einer anderen Seite); 0,85 gilt daher als **Annahme** (Modellwert, Config-Kommentar nennt „Danish TTES/PTES monitoring“ als Familie). Der Katalog ist außerdem keine Aussage über Thermokline/Vermischung im Betrieb; er sagt nur, dass im Mittel etwa 90 % der Kapazität nutzbar sind. Für den Methodenteil: „η_strat = 0,85 (Annahme; DEA-Katalog Kap. 141, S. 57, nennt ≈ 90 % nutzbar, deshalb Sensitivität 0,75–0,95 einschließlich 0,90)“.
 
-**Nebenbefund, nur gemeldet, nicht verfolgt:** Kap. 141, S. 62 gibt für TTES eine Potenzfunktion der spezifischen Investition P = 3.055 · V^−0,309 €/m³, nur gültig für 900–12.000 m³. Das ergibt bei V = 5.530 m³ **213 €/m³**, bei 3.452 m³ 247 €/m³ (Modell: 299 bzw. 344 €/m³ aus der degressiven Kurve des Projekts). Die MM-Tanks (343–650 m³) liegen unter dem Gültigkeitsbereich. Das ist eine Preisanker-Frage (Preisjahr, Umfang), keine Änderung in diesem Auftrag; ich habe nichts angepasst.
+**Nebenbefund, nur gemeldet, nicht verfolgt:** Kap. 141, S. 62 gibt für TTES eine Potenzfunktion der spezifischen Investition P = 3.055 · V^−0,309 €/m³, nur gültig für 900–12.000 m³. Das ergibt bei V = 5.530 m³ **213 €/m³**, bei 3.452 m³ 246 €/m³ (Modell: 299 bzw. 344 €/m³ aus der degressiven Kurve des Projekts). Die MM-Tanks (343–650 m³) liegen unter dem Gültigkeitsbereich. Das ist eine Preisanker-Frage (Preisjahr, Umfang), keine Änderung in diesem Auftrag; ich habe nichts angepasst.
 
 ### 6  Sensitivität η_strat = 0,75 / 0,85 / 0,95 (ohne Solver; zusätzlich 0,90 als dokumentierter Anker)
+
+Basis bleibt η = 0,85 (Entscheidung des Autors, siehe 7).
 
 `scripts/paper_2/v13_eval.py`, Tabelle `tables/eta_sensitivity.md` und `.csv`. Methode: Die nutzbare Energie ist fest (146 bzw. 14 MWh). η ändert nur `V = E/(η·ρ·c_p·ΔT/3,6·10⁶)` und damit den Tankpreis auf der degressiven Kurve. Betriebseinsparung B und Anbindungsannuität (genutzte Spitze, 28,2 k€/MW) sind die der gelösten Läufe; Variante (ii). Die Spalte η = 0,85 reproduziert die Endtabelle (Test). Break-even-Preis = (B − A_conn)/(f·V), mittlerer Tankpreis über das ganze Volumen.
 
@@ -323,3 +326,26 @@ Aussagen:
 - **MM:** Alle MM-Punkte haben bei jedem η negativen Speicherwert (−13 bis −30 k€/a). Break-even-Preise der Quellpunkte [57; 111] €/m³ (HK0) bzw. [73; 141] (HK2) liegen weit unter dem Modellpreis (568–688 €/m³). Die MM-WP1-Hubs haben **negative** Break-even-Preise (B < Anbindungsannuität: auch ein kostenloser Tank trägt sie nicht); die Tabelle kennzeichnet sie mit „(< 0)“. Dieser Befund ändert sich mit η nicht.
 - **Nebenwirkung auf den Betrieb, nicht eingerechnet:** Die Standverluste (Oberflächenmodell, ∝ V^(2/3)) wachsen bei kleinerem η leicht. Gegenüber dem gerechneten η = 0,85: SB +21,2 (HK0) bzw. +15,5 (HK2) MWh/a bei η = 0,75, −17,4 bzw. −12,7 MWh/a bei η = 0,95; MM ±3 bis 5 MWh/a. Bewertet mit einer **Obergrenze** von 100 €/MWh (Annahme, kein Modellparameter) sind das höchstens 2,1 k€/a bei SB und 0,5 k€/a bei MM, also kleiner als die Verschiebung durch den Tankpreis. Die Sensitivität „η verändert nur Volumen und Tankkosten, nicht den Betrieb“ gilt daher bis auf diese Randgröße; der Betrieb wurde **nicht neu gerechnet**.
 - Die Sensitivität verändert **nichts an den Läufen oder an der Warteschlange**; sie rechnet aus den vorhandenen Ergebnissen. Die C1-Hubs (SB-HK0) kommen in die Tabelle, sobald die Läufe fertig sind (`python scripts/paper_2/v13_eval.py`).
+
+### 7  Entscheidung des Autors (2026-12-03) und DEA-Tankpreis als Sensitivitätsspalte
+
+**Entscheidung:** η_strat bleibt **0,85** als Basis (konservativ gegenüber DEA ≈ 0,90: kleinerer nutzbarer Anteil, größerer Tank, höhere Kosten). Die Läufe und die Endtabelle sind unverändert. 0,75 / 0,90 / 0,95 bleiben als Sensitivität (Abschnitt 6).
+
+**Neue Spalte (ohne Solver):** Der degressive Modellpreis wird durch die DEA-Potenzfunktion `P = 3.055 · V^−0,309` €/m³ ersetzt (Kap. 141, S. 62, gültig 900–12.000 m³), mit dem Volumen des gerechneten Punktes (η = 0,85). Alles andere bleibt: Betriebseinsparung B, Anbindung (genutzte Spitze, 28,2 k€/MW), Volumen. Beide Schranken von S_T verschieben sich um dieselbe Konstante `f · (Tank_Modell − Tank_DEA)` mit f = 0,070051; der Break-even-Preis hängt nicht vom Preismodell ab und ändert sich nicht. Code: `dea_tank_eur`, `eta_rows` in `scripts/paper_2/v13_eval.py`; Tabelle `tables/eta_sensitivity.md` (Blöcke „Tankpreis Modell → DEA-Formel“ und „Speicherwert S_T (ii) mit DEA-Tankpreis“, für alle vier η-Werte), `.csv` mit den Spalten `tank_dea_EUR_per_m3`, `S_T_dea_lo/hi`, `dea_in_range`. Tests: `test_dea_power_law_matches_the_catalogue_formula`, `test_dea_column_is_a_constant_shift_of_both_bounds` (30 Tests grün).
+
+| Punkt (η 0,85) | Tankpreis Modell → DEA [€/m³] | S_T (ii) Modell [k€/a] | S_T (ii) mit DEA-Tankpreis [k€/a] | Verschiebung [k€/a] |
+|---|---|---|---|---|
+| SB-HK0-WP8-T146-Quelle (5.530 m³) | 299 → **213** | [154,3; 186,9] | [187,4; 220,1] | +33,1 |
+| SB-HK2-WP8-T146-Quelle (3.452 m³) | 344 → 246 | [169,4; 223,6] | [193,0; 247,2] | +23,6 |
+| SB-HK2-WP0-T146-Hub | 344 → 246 | [174,3; 212,9] | [197,8; 236,5] | +23,5 |
+| SB-HK2-WP8-T146-Hub | 344 → 246 | [86,0; 130,5] | [109,6; 154,1] | +23,6 |
+| MM-HK0-WP1-T14-Quelle (573 m³) * | 589 → 429 | [−21,1; −19,7] | [−14,6; −13,3] | +6,5 |
+| MM-HK2-WP1-T14-Quelle (383 m³) * | 665 → 486 | [−15,6; −14,5] | [−10,8; −9,7] | +4,8 |
+
+\* Das MM-Tankvolumen liegt unter dem Gültigkeitsbereich der DEA-Formel (900 m³); der Wert ist extrapoliert und nur als Richtung zu lesen. Alle MM-Zeilen (auch Hubs und WP0) stehen in der Tabelle.
+
+Aussagen:
+- **SB: S_T steigt um 24 bis 33 k€/a** (+14 bis +21 % bei den Quellpunkten und dem HK2/WP0-Hub, +27 % beim HK2/WP8-Hub, bezogen auf die untere Schranke). Vorzeichen und Rangfolge der Punkte ändern sich nicht. Die Standortdifferenz Hub minus Quelle bleibt unverändert, weil beide Standorte dasselbe Volumen und damit dieselbe Preisverschiebung haben; der Tankpreis spielt für RQ2 keine Rolle.
+- **MM: S_T bleibt bei jedem Preismodell negativ** (bei η = 0,85 zwischen −21 und −10 k€/a); die Schlussfolgerung „MM trägt den Speicher nicht“ hängt nicht am Tankpreis.
+- Beide DEA-Anker zusammen (Preis 213 € und η = 0,90): SB-HK0-Quelle [190,6; 223,3] k€/a, SB-HK2-Quelle [195,3; 249,5] k€/a. Das ist die günstigste Lesart; die Basis liegt in beiden Parametern auf der konservativen Seite.
+- **Grenzen der Vergleichbarkeit (nicht geprüft, nur benannt):** (1) Umfang: DEA gilt für Tank mit Fundament, Planung und tanknahe Armaturen, **ohne** Technikgebäude, Pumpen, Wärmeübertrager, Rohre und Netzanschluss (S. 61); was die degressive Modellkurve umfasst, habe ich nicht gegen diesen Umfang abgeglichen. (2) Preisjahr: An der Formel steht kein Preisjahr; der Leitfaden des Katalogs (S. 19) nennt reale Preise auf dem Niveau 2020 ohne MwSt. Eine Teuerung seit 2020 würde den DEA-Preis anheben und die Spalte zur Basis hin verschieben. (3) Nur atmosphärische Tanks (S. 61), passend zur Kampagne. Deshalb bleibt die DEA-Spalte eine Sensitivität und die degressive Modellkurve der Hauptwert.

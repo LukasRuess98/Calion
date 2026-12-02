@@ -141,3 +141,28 @@ def test_eta_rows_run_value_equals_the_main_result_and_scaling(runs):
         assert (be[0] > 0) == (run["breakeven_lo"] > 0)
         assert len({by[(rid, e)]["B_lo"] for e in v13.ETA_LEVELS}) == 1 and len({by[(rid, e)]["A_conn_EUR"] for e in v13.ETA_LEVELS}) == 1
         assert by[(rid, 0.75)]["d_loss_MWh_per_a_vs_run"] > 0 > by[(rid, 0.95)]["d_loss_MWh_per_a_vs_run"]   # surface ~ V^(2/3)
+
+
+# ───────────── DEA tank price as sensitivity column (author 2026-12-03) ─────────────
+def test_dea_power_law_matches_the_catalogue_formula():
+    """DEA ch. 141 p. 62: P = 3,055 * V^-0.309 EUR/m3 (valid 900-12,000 m3)."""
+    eur, ok = v13.dea_tank_eur(5530.0, 1)
+    assert eur / 5530.0 == pytest.approx(213.1, abs=0.1) and ok                       # the 213 EUR/m3 the author cites
+    assert v13.dea_tank_eur(343.0, 1)[1] is False and v13.dea_tank_eur(50000.0, 1)[1] is False
+    eur2, ok2 = v13.dea_tank_eur(20000.0, 2)                                         # per-tank volume in range -> n tanks of 10,000 m3
+    assert ok2 and eur2 == pytest.approx(2 * 10000.0 * 3055.0 * 10000.0 ** -0.309)
+
+
+@needs_csv
+def test_dea_column_is_a_constant_shift_of_both_bounds(runs):
+    rows = {(r["id"], r["eta"]): r for r in v13.eta_rows(runs)}
+    sb = rows[("SB-HK0-WP8-T146-source", 0.85)]
+    assert sb["tank_dea_EUR_per_m3"] == pytest.approx(213.1, abs=0.1) and sb["dea_in_range"]
+    f = sb["A_tank_EUR"] / (sb["tank_EUR_per_m3"] * sb["V_m3"])
+    shift = sb["A_tank_EUR"] - sb["A_tank_dea_EUR"]
+    assert f == pytest.approx(0.07005143508, rel=1e-9)
+    assert sb["S_T_dea_lo"] - sb["S_T_lo"] == pytest.approx(shift, abs=1e-6) and sb["S_T_dea_hi"] - sb["S_T_hi"] == pytest.approx(shift, abs=1e-6)
+    assert shift == pytest.approx((sb["tank_EUR_per_m3"] - sb["tank_dea_EUR_per_m3"]) * sb["V_m3"] * f, rel=1e-9) and shift > 0
+    for (rid, eta), r in rows.items():
+        assert r["dea_in_range"] == (rid.startswith("SB-"))                           # MM tanks (343-650 m3) lie below the catalogue range
+        assert r["tank_dea_EUR_per_m3"] < r["tank_EUR_per_m3"]
