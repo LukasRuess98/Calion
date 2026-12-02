@@ -3,12 +3,17 @@
   C1  SB-HK0 hub re-solve (2 points): SB-HK0-WP0-T146-hub, SB-HK0-WP8-T146-hub with a FIXED connection power cap_p = 94.86 MW
       (51.8 MW x dT_TES 27.47 K / 15 K, the dT-scaled line limit); the Stufe-1c runs used 146 MW, peaked at ~131 MW and are INVALID
       (output/v12/stufe1/SB/<point>/INVALID_connection_gt_limit.txt). The tank is priced with the degressive curve (A1 fix).
+  C3  site comparison at EQUAL connection power (author, 2026-12-02; runs after C1, before C2): SB-HK2-WP8-T146-hub-cap42 with cap_p =
+      used peak of the source point at HK2 (42.326879325376 MW -> 42.3269) and SB-HK0-WP8-T146-hub-cap25 with cap_p = used peak of the
+      source point at HK0 (24.940258134996 MW -> 24.9403); the runner rounds tes_power_mw to 4 decimals, so the value is rounded UP
+      (the source solution stays feasible at the hub). Method as C1, priced at the used peak.
   C2  HK2-RL, Stadtbach only: constant return 40 and 35 degC (stages HK2RL40 / HK2RL35, supply = HK2 heat curve), points per level
       WP0-T0, WP8-T0 and WP8-T146 at the SOURCE (the better site at HK2 in v13.2 B: intervals separated, source higher).
 
+Order of the queue: C1, C3, C2.
 Method as in Stufe 1c: Weg AB (month sequence -> complete start -> full year), second pass for weak months, cap 0.25 MW, tolerance
-SB 0.10 % (above = `imprecise`, NOT repeated). Start mode: C1 "full" with fallback "binaries" when Gurobi rejects the stitched start;
-C2 "binaries" directly (every SB-HK2 full start was rejected in Stufe 1c, the cause depends on the supply series only, which HK2-RL shares).
+SB 0.10 % (above = `imprecise`, NOT repeated). Start mode: C1 and C3-HK0 "full" with fallback "binaries" when Gurobi rejects the stitched
+start; C3-HK2 and C2 "binaries" directly (every SB-HK2 full start was rejected in Stufe 1c, the cause depends on the supply series only, which HK2-RL shares).
 Two lanes (CPUs 0-15 and 16-31, 16 threads each); a lane that runs dry takes the next point of the queue. A Gurobi licence refusal
 is waited out and the same point retried (15 min, 8 tries). Every driver refuses to start without a passed alignment test for
 the current model-code key (align_test.require).
@@ -45,8 +50,8 @@ def log(msg):
         print(f"[{datetime.now():%F %T}] {msg}", flush=True)
 
 
-def point(part, hk, wp, t, site):
-    rid = f"SB-{hk}-WP{wp:g}-T{t:g}-{site}"
+def point(part, hk, wp, t, site, suffix=""):
+    rid = f"SB-{hk}-WP{wp:g}-T{t:g}-{site}{suffix}"
     f = DES / f"{rid}.yaml"
     assert f.exists(), f
     return {"part": part, "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": str(f.relative_to(ROOT)),
@@ -55,9 +60,10 @@ def point(part, hk, wp, t, site):
 
 def sb_points():
     c1 = [point("C1", "HK0", wp, 146, "hub") for wp in (8, 0)]
+    c3 = [point("C3", "HK2", 8, 146, "hub", "-cap42"), point("C3", "HK0", 8, 146, "hub", "-cap25")]
     c2 = [point("C2", f"HK2RL{rl}", wp, t, s) for rl in (40, 35) for wp, t, s in ((0, 0, "none"), (8, 0, "none"))]
     c2 += [point("C2", f"HK2RL{rl}", 8, 146, "source") for rl in (40, 35)]
-    return c1 + c2
+    return c1 + c3 + c2
 
 
 def runs_log():
@@ -110,10 +116,10 @@ def run_sb(p, cpus):
     work.mkdir(parents=True, exist_ok=True)
     f = work / "weg_ab.json"
     # C1 (HK0): full start first, binaries as fallback (as in Stufe 1c, HK0 full starts were accepted).
-    # C2 (HK2-RL): binaries directly. Every SB-HK2 full start of Stufe 1c was rejected (McCormick node T_lo of the month blocks vs the
+    # C3-HK0 as C1. C2 and C3-HK2: binaries directly. Every SB-HK2 full start of Stufe 1c was rejected (McCormick node T_lo of the month blocks vs the
     # year model, confirmed by the build-only probe) and that cause depends on the supply series only, which HK2-RL shares with HK2;
     # a rejected full start costs a full year solve (~4 h). Same start method as the HK2 reference points -> comparable.
-    modes = ("full", "binaries") if p["part"] == "C1" else ("binaries",)
+    modes = ("full", "binaries") if (p["part"] == "C1" or (p["part"] == "C3" and p["hk"] == "HK0")) else ("binaries",)
     yo = work / "year.out"
     if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
         for n in ("year", "year.out", "seed_check.json"):
