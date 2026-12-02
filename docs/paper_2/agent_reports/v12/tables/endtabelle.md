@@ -10,12 +10,12 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 
 | Netz | HK | Standort | WP | Status | A_tank | A_conn | Strafe | B (Betriebseinsparung) | **S_T** | Urteil | S_T ohne Strafe (Punkt) | imprecise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 0 | ungültig (>51,8 MW) |  |  | 97.0 | [337.5; 398.1] | **n/a** | ungueltig |  | ja |
-| SB | HK0 | hub | 8 | ungültig (>51,8 MW) |  |  | 89.3 | [297.0; 362.5] | **n/a** | ungueltig |  | ja |
+| SB | HK0 | hub | 0 | ungültig (>51,8 MW) |  |  | 97.0 | [337.5; 398.1] | **n/a** | ungültig |  | ja |
+| SB | HK0 | hub | 8 | ungültig (>51,8 MW) |  |  | 89.3 | [297.0; 362.5] | **n/a** | ungültig |  | ja |
 | SB | HK0 | source | 0 | Ecke (analytisch) | 115.7 | 49.3 | 0.0 | [-21.7; 21.7] | **[-186.6; -143.3]** | Speicher lohnt nicht | -164.9 |  |
 | SB | HK0 | source | 8 | ok | 115.7 | 49.3 | 70.1 | [319.2; 351.9] | **[154.3; 186.9]** | Speicher lohnt | 243.2 |  |
-| SB | HK2 | hub | 0 | ungültig (>51,8 MW) |  |  | 136.8 | [494.9; 533.5] | **n/a** | ungueltig |  | ja |
-| SB | HK2 | hub | 8 | ungültig (>51,8 MW) |  |  | 125.9 | [420.1; 464.7] | **n/a** | ungueltig |  | ja |
+| SB | HK2 | hub | 0 | ungültig (>51,8 MW) |  |  | 136.8 | [494.9; 533.5] | **n/a** | ungültig |  | ja |
+| SB | HK2 | hub | 8 | ungültig (>51,8 MW) |  |  | 125.9 | [420.1; 464.7] | **n/a** | ungültig |  | ja |
 | SB | HK2 | source | 0 | Ecke (analytisch) | 83.2 | 83.6 | 0.0 | [-36.2; 36.2] | **[-203.0; -130.6]** | Speicher lohnt nicht | -166.8 | ja |
 | SB | HK2 | source | 8 | ok | 83.2 | 83.6 | 45.2 | [336.2; 390.4] | **[169.4; 223.6]** | Speicher lohnt | 250.3 | ja |
 | MM | HK0 | hub | 0 | ok | 23.7 | 6.2 | 0.4 | [11.0; 11.4] | **[-18.9; -18.5]** | Speicher lohnt nicht | -18.3 |  |
@@ -77,7 +77,7 @@ I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von
 
 | Netz | HK | Standort | I_S (i) wie gerechnet | I_S (ii) Haupt | ΔI_S (ii)−(i) | I_S (iii) | Urteil | S_T bei WP=w (ii) | Hinweis |
 |---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | [-101.1; 25.0] | n/a | n/a | n/a | **nicht aufgeloest** | n/a | ungültig: Punkte über Anbindungsgrenze; nur (i); imprecise beteiligt |
+| SB | HK0 | hub | [-101.1; 25.0] | n/a | n/a | n/a | **nicht aufgelöst** | n/a | ungültig: Punkte über Anbindungsgrenze; nur (i); imprecise beteiligt |
 | SB | HK0 | source | [297.6; 373.5] | [297.6; 373.5] | 0.0 | [297.6; 373.5] | **strukturell** | [154.3; 186.9] | Ecke analytisch |
 | SB | HK2 | hub | [-113.4; -30.2] | n/a | n/a | n/a | **Substitute** | n/a | ungültig: Punkte über Anbindungsgrenze; nur (i); imprecise beteiligt |
 | SB | HK2 | source | [300.0; 426.6] | [300.0; 426.6] | 0.0 | [300.0; 426.6] | **strukturell** | [169.4; 223.6] | imprecise beteiligt; Ecke analytisch |

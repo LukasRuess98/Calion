@@ -87,7 +87,7 @@ class Iv:
         return not (self.lo <= 0.0 <= self.hi)
 
     def verdict(self, pos: str, neg: str) -> str:
-        return pos if self.lo > 0 else neg if self.hi < 0 else "nicht aufgeloest"
+        return pos if self.lo > 0 else neg if self.hi < 0 else "nicht aufgelöst"
 
 
 @dataclass(frozen=True)
@@ -318,14 +318,14 @@ def evaluate() -> dict:
                         res["E"].append({
                             "network": net, "HK": hk, "site": s, "WP_MW": ww, "TES_MWh": E, "V_m3": V, "N_tanks": info[s]["N"],
                             "id": pid(net, hk, ww, e, s), "ref_id": pid(net, hk, ww, 0, "none"), "variant": v, "variant_label": VARIANT_LABEL[v],
-                            "status": ("analytische Ecke" if corner else "") + ("" if u["valid"] else "UNGUELTIG (Anbindungsgrenze verletzt)" if v != "i" else "wie gerechnet; ungueltig nach A2.3"),
+                            "status": ("analytische Ecke" if corner else "") + ("" if u["valid"] else "UNGÜLTIG (Anbindungsgrenze verletzt)" if v != "i" else "wie gerechnet; ungültig nach A2.3"),
                             "valid": u["valid"], "imprecise": base.imprecise or a.imprecise, "corner": corner,
                             "P_priced_MW": ({"i": info[s]["P"], "ii": p_used, "iii": plim[s]}[v]) if ok else None,
                             "P_used_max_MW": None if corner else u["qsum_max"], "h_over_bound": None if corner else u["h_over_sum"],
                             "A_tank_EUR": a_t if ok else None, "A_conn_EUR": a_c if ok else None, "Strafe_EUR": cyc,
                             "B_lo": bet.lo, "B_hi": bet.hi, "S_T_lo": sv.lo if ok else None, "S_T_hi": sv.hi if ok else None,
                             "S_T_resolved": sv.resolved if ok else None,
-                            "verdict": sv.verdict("Speicher lohnt", "Speicher lohnt nicht") if ok else "ungueltig",
+                            "verdict": sv.verdict("Speicher lohnt", "Speicher lohnt nicht") if ok else "ungültig",
                             "S_T_pt_with_penalty_EUR": s_pt if ok else None, "S_T_pt_without_penalty_EUR": (s_pt + cyc) if ok else None,
                             "B_per_MWh_cap_lo": bet.lo / E, "B_per_MWh_cap_hi": bet.hi / E,
                             "B_per_MWh_discharged_lo": None if corner or qd_sum <= 0 else bet.lo / qd_sum,
