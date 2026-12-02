@@ -204,3 +204,40 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 |---|---|
 | 2026-12-02 23:49 | Tag `p2-v13-stufe1d` (Commit `deb418f`) gesetzt und gepusht. Warteschlange gestartet (Schlüssel `16deddabc055e45c`, 10 Punkte, Reihenfolge C1, C3, C2), Log `output/v13/_launch/stufe1d_queue.log`. Spur A: `SB-HK0-WP8-T146-hub` (CPUs 0–15), Spur B: `SB-HK0-WP0-T146-hub` (CPUs 16–31), Vollstart. RAM frei 107,6 GB, Platte 388 GB frei; die Prozesse der Sitzung 2 (anderes Konto, 36 GB) sind unberührt. |
 | 2026-12-02 23:52 | Echte C1-Aufbauten kontrolliert: `refs.json` T_RL,ref = 61,529 °C (wie Stufe 1c), Protokoll „TES tes_sb = 146,00 MWh / **94,860 MW** at S1 (hub)", „rescaled 51.8 → 94.9 MW (ΔT 27,47 K)", Tank degressiv V = 5.530 m³ → 1.651.290 € (299 €/m³). Die Grenze und der Tankpreis gelten im echten Lauf. |
+
+## Antworten auf die Rückfragen des Autors (2026-12-03)
+
+### 1  Dokumentierte Preisspanne für den Anschluss (`storage_geometry.yaml`, Kopfkommentar zu `power_capex_eur_per_mw`)
+
+Es gibt zwei Schichten, die der Report bisher vermischt hat:
+
+| Schicht | Werte [k€/MW] | Status in der Datei | Quelle / Herleitung |
+|---|---|---|---|
+| Skalenregel (AD1/AD2, 2026-10-22) | LOW **8,8** · MID **22,1** · HIGH **76,3** | 8,8 und 22,1 laut AE2 **überholt** („SUPERSEDED“); 76,3 einzige *gemessene* Verankerung | HIGH = 70 €/kW (DEA Heating Installations, Kap. 203, Hausstation bei 320 kW, **nicht** auf MW-Größe skaliert) + 6,32 k€/MW Leitung (100 m); MID/LOW = angepasste Skalenregel, 31- bzw. 340-fach über die Daten hinaus extrapoliert |
+| Bottom-up (AE2, 2026-10-22) | **22,2 – 34,2**, Mitte **28,2** (Standardwert) | gilt als Standardwert; Ergebnisachse ist laut Datei die Kostenvariation 0 / 10 / 25 / 50 / 100 / 280 k€/MW | Leitung 50–100 m (DEA Energy Transport 3.1, 1,7–3,5 k€/MW) + Pumpen/Armaturen/Druckhaltung/Regelung = 25 % „Ausrüstungsanteil“ der Pumpstation (KWW Technikkatalog 2026, Tab. 39) = 20,5–30,8 k€/MW. Die Datei nennt die Übertragung **ungestützt** und die **dominante Unsicherheit** |
+| Stresstest | 280 | als Anschlusskosten zurückgezogen (AD1), nur Obergrenze eines Stresstests | DEA Transmission-Stationen, Übertragungsnetz-Schnittstelle |
+
+Die Auftragsspanne 8,8 / 22,1 / 28,2 / 76,3 mischt also beide Schichten; sie ist die Spanne, die die Datei insgesamt dokumentiert. **Gleichstand Hub gegen Quelle bei HK2/WP8** (bestehende Läufe, gemeinsame Referenz, Differenz S_T(Hub) − S_T(Quelle) ist linear im Preis mit 5,93 k€/a je k€/MW, weil der Hub 84,7 MW mehr Spitze trägt):
+
+| Preis | Aussage (zertifiziert) |
+|---|---|
+| ≤ **11,0** k€/MW | Hub höher |
+| **11,0 bis 15,6** k€/MW | nicht getrennt (Gleichstand liegt hier) |
+| ≥ **15,6** k€/MW | Quelle höher |
+
+Der Gleichstand liegt damit **zwischen 8,8 und 22,1**, wie vermutet. **„Quelle besser“ ist robust über 22,1 bis 76,3 k€/MW, also über die gesamte AE2-Bottom-up-Spanne 22,2–34,2 und die HIGH-Verankerung; nicht robust bei 8,8** (dort Hub höher, +13,2 bis +40,5 k€/a). 8,8 ist aber der Wert, den die Datei selbst als überholt kennzeichnet. Die frühere Angabe „5,0 bis 21,6“ in B3 stammte aus den Einzelintervallen ohne gemeinsame Referenz; die Zahl 11,0 bis 15,6 ist die schärfere und ersetzt sie. C3 liefert den Vergleich bei gleicher Spitze (dann entfällt der Preiseffekt auf die Standortfrage).
+
+### 2  Volumenfaktor (MWh → m³)
+
+`V = E / (η_strat · ρ · c_p · ΔT_TES / 3,6·10⁶)` (`geometric_storage.py`, `_energy_coeff_mwh_per_m3`; Kommentar in `storage_geometry.yaml`: „Ladders are in USABLE ENERGY [MWh]; volumes are derived at the scenario's ΔT“).
+
+| Größe | Wert | Ort |
+|---|---|---|
+| ρ | 971,8 kg/m³ (Heißwasser) | `calion/constants.py:127` |
+| c_p | 4,189 kJ/(kg·K) | `calion/constants.py:130` |
+| η_strat | **0,85** | `storage_geometry.yaml:49` |
+| ΔT_TES | 95 − T_RL,ref − 2·3 K | v9 E2, Grädigkeit 3 K (v12) |
+
+Nachrechnung 146 MWh: SB-HK0 (ΔT 27,47 K) Koeffizient 0,03106 MWh/m³ → roh **4.700 m³**, mit 0,85 **5.530 m³**; SB-HK2 (44 K) 2.934 → **3.452 m³**; RL40 (49 K) 2.635 → **3.100 m³**; RL35 (54 K) 2.391 → **2.813 m³**. Das stimmt mit den Läufen überein (5.530 / 3.452).
+
+**Quelle von 0,85, ehrlich eingeordnet:** Der Kommentar in der Config nennt „Danish TTES/PTES monitoring, DEA Tech Data“ und beschreibt den Faktor als **nutzbaren Anteil von ρ·c_p·V·ΔT wegen Thermokline und Vermischung**. Es gibt **keinen Mindestfüllstand** im Speicherblock (Suche nach SOC-Untergrenzen im Block ohne Treffer); „Mindestfüllstand“ sollte im Methodenteil also nicht als Teil des Faktors genannt werden. Kapitel, Tabelle und Seite für 0,85 stehen **nirgends im Repository** (REPORT_v9 nennt nur die Quellenfamilie „DEA/Energinet Technology Data“, das DEA-PDF liegt nicht auf der Platte). Ich habe die Zahl daher **nicht gegen die Primärquelle geprüft** und sie im Methodenteil bisher nicht als belegt zu führen. Vorschlag: das Originaldokument von ens.dk (Technology Data – Energy storage, Kapitel Large TTES/PTES) laden und Kapitel und Tabelle nachtragen; die Rechnung braucht keinen Solver und stört die Warteschlange nicht. Der Faktor ist außerdem unabhängig von H/D (Limitation in MODEL_AND_DOE_CONTROL, AC2).
