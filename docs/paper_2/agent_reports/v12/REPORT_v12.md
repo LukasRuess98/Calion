@@ -1013,6 +1013,8 @@ In SB-HK0 darf der Speicher nur in 413 h direkt entladen, in MM-HK0 in 8.346 h. 
 - Modell-Schnappschuss (`infeasible_model.lp`, 870 MB) von `output/exports/MM-HK0-WP0-T14-source/` nach `output/v12/_wp0src_test/exports/` verschoben.
 - Hinweis: In `output/exports/` liegen weitere 336 Exporte (u. a. die Monatsblöcke `AB-*`). Nicht verschoben, da nicht beauftragt.
 
+> **Korrektur 2026-12-03 (v13.2, REPORT_v13_2.md Abschnitt 3 und 4):** Der Mindestfüllstand `e_min_fraction = 0,05` existiert (`geometric_storage.py:626-629`, `Memmingen_P2_base.yaml:559`), er ist aber **nicht Ursache** der Unzulässigkeit dieses Punktes. Die IIS (Wochenmodell, LP-Relaxation, 337 Bedingungen + 168 Schranken) besteht aus Füllstandsbilanz ×168, zyklischem Abschluss ×1, Ladeverbot ohne WP (`hot_charge_blocked`) ×168 und `Q_d ≥ 0`: Ohne Ladung fällt E jede Stunde um den Standverlust, der zyklische Abschluss verlangt Gleichheit. Die Aussage oben („E ≥ 5 % · E_max … gibt es ohne WP keinen zulässigen Betrieb“) nennt den Mindestfüllstand deshalb zu Unrecht als Mitursache; die Folgerung (Punkt unzulässig, Wert strukturell 0) bleibt richtig.
+
 **MM-Punkt 1 (HK0-WP0-T0), Zwischenstand 23:27:** Breite 0,10 % nach 1.000 s Solve, also ≤ 0,20 %. Nach der Regel bleibt es bei 2,5 h je Punkt.
 
 ### Tor geöffnet, Codefreeze (2026-11-12 23:33, belegt, `output/v12/stufe1/freeze.json`, `output/v12/_launch/stufe1_queue.log`)

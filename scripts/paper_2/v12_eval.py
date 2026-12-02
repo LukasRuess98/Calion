@@ -237,7 +237,8 @@ def tes_info(run: dict) -> dict | None:
     qc, qd = disp["Q_storage_charge_MW"].tolist(), disp["Q_storage_discharge_MW"].tolist()
     return {"key": key, "tc": tc, "V": float(g["V_TES_m3"]), "E": float(g["E_TES_max_MWh"]), "P": float(g["cap_power_MW"]),
             "pcx": float(g["power_capex_eur_per_mw"]), "N": int(g["n_tanks"]), "p2e": float(g["p2e_ratio"]),
-            "qc": qc, "qd": qd, "qd_sum": float(sum(qd)), "qc_sum": float(sum(qc)), "dT": float(tc["delta_T_scenario_k"])}
+            "qc": qc, "qd": qd, "qd_sum": float(sum(qd)), "qc_sum": float(sum(qc)), "dT": float(tc["delta_T_scenario_k"]),
+            "r_hd": float(g["r_hd"]), "h_max_m": float(g["h_max_m"]) if "h_max_m" in g and g["h_max_m"] == g["h_max_m"] else None}
 
 
 def tes_parts(info: dict, ep: dict, asrun: str = "legacy") -> dict:
@@ -283,7 +284,7 @@ def value_point(runs: dict, tes_id: str, ref_id: str, net: str = "SB", conn_pric
             "tank_EUR_per_m3": parts["tank_degr"] / info["V"], "breakeven_tank": be, "cycling_EUR": cyc, "S_T_pt_with_penalty": s_pt,
             "S_T_pt_without_penalty": s_pt + cyc, "f": parts["f"], "imprecise": base.imprecise or a.imprecise,
             "discharged_MWh": info["qd_sum"], "dT_K": info["dT"], "asrun_tank": "degressive" if is_v13_run(rt) else "legacy",
-            "balance_ok": rt.get("balance_status") == "ok" and rr.get("balance_status") == "ok"}
+            "balance_ok": rt.get("balance_status") == "ok" and rr.get("balance_status") == "ok", "_info": info, "_parts": parts, "_ep": ep}
 
 
 # ───────────────────────────── evaluation ─────────────────────────────

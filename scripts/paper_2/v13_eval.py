@@ -10,6 +10,7 @@ id) and the runs' own result files. Writes docs/paper_2/agent_reports/v13/tables
                             of all site candidates over the documented connection price range
   hk2rl.md                  C2: TAC WP0-T0 per return level against HK0 / HK2, AVA heat, storage value and break-even tank price per level
   penalty_sensitivity.md    appendix: S_T with and without the 2 EUR/MWh cycling penalty (point estimates)
+  eta_sensitivity.md        eta_strat = 0.75 / 0.85 / 0.90 / 0.95: volume, tank price, S_T and break-even price in EUR/m3 (no solver)
 
 Gate: every v13 run used must carry balance_status == ok (R(t) closed), otherwise the evaluation stops.
 usage: python scripts/paper_2/v13_eval.py     (tests: tests/v12/test_v13_eval.py)
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +34,13 @@ C3 = {"HK2": ("SB-HK2-WP8-T146-hub-cap42", "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T1
       "HK0": ("SB-HK0-WP8-T146-hub-cap25", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source", "SB-HK0-WP8-T0-none")}
 RL_LEVELS = (("HK0", "HK0 (Messung)"), ("HK2", "HK2 (RL 45)"), ("HK2RL40", "HK2-RL40"), ("HK2RL35", "HK2-RL35"))
 ID_BAL = "balance_status"
+# eta_strat sensitivity (author 2026-12-03): 0.75 / 0.85 (model value) / 0.95; 0.90 added as the ONLY documented anchor: DEA catalogue
+# "Technology Data for Energy Storage", ch. 141 (Large hot water tanks), p. 57: "in practice, only approximately 90 % of the storage
+# capacity can be used"; footnote 14 / table: 55 K and 90 % availability (5,000 m3 -> 288 MWh). 0.85 itself is NOT in the catalogue.
+ETA_LEVELS = (0.75, 0.85, 0.90, 0.95)
+ETA_RUN = 0.85
+HEAT_VALUE_BOUND_EUR_PER_MWh = 100.0      # assumption (not a model parameter) used only to bound the standing-loss side effect
+POINT_ID = re.compile(r"^(SB|MM)-(HK\w+?)-WP(\d+)-T(\d+)-(hub|source)(-cap\d+)?$")
 
 
 def balance_gate(runs: dict, ids) -> list[str]:
@@ -166,6 +175,72 @@ def rl_rows(runs: dict) -> list[dict]:
     return rows
 
 
+# ───────────────────────────── eta_strat sensitivity (no solver) ─────────────────────────────
+def surface_k(aspect_ratio: float) -> float:
+    """Closed cylinder A = k(AR) V^(2/3), AR = h/d (same formula as calion's geometric_storage.surface_factor; parity tested)."""
+    return math.pi * (aspect_ratio + 0.5) * (4.0 / (math.pi * aspect_ratio)) ** (2.0 / 3.0)
+
+
+def standing_loss_mw(v_m3: float, r_hd: float, u_value: float, dt_loss_k: float) -> float:
+    """Constant standing loss of the surface model, MW: U k(AR) V^(2/3) (T_store_mean - T_amb) / 1e6 (geometric_storage.py:566-570).
+    T_store_mean - T_amb = (T_RL + dT_TES) - T_amb = t_store_max - 2 hx - t_amb = 79 K for every stage (dT_TES = t_max - T_RL - 2 hx)."""
+    return u_value * surface_k(r_hd) * dt_loss_k * v_m3 ** (2.0 / 3.0) / 1e6
+
+
+def unit_volume_m3(unit_tank_m3: float | None, h_max_m: float | None, r_hd: float) -> float | None:
+    """Single-vessel volume cap: min(unit_tank_m3, pi h_max^3 / (4 r_hd^2)) (geometric_storage.py:216-224)."""
+    caps = [x for x in (unit_tank_m3, math.pi * h_max_m ** 3 / (4.0 * r_hd ** 2) if h_max_m else None) if x]
+    return min(caps) if caps else None
+
+
+def eta_rows(runs: dict, etas=ETA_LEVELS) -> list[dict]:
+    """Storage value S_T (main variant ii) and break-even tank price per eta_strat. eta changes the VOLUME for the same usable energy,
+    V = E / (eta rho cp dT / 3.6e6), hence the tank price (degressive curve) and, at second order, the standing loss (surface ~ V^(2/3));
+    B (operation) and the connection are taken from the solved run (eta = 0.85) unchanged. The loss side effect is reported, not included."""
+    import yaml
+    geo = yaml.safe_load(open(ev.GEO, encoding="utf-8"))
+    t_amb = float(ev._find_key(geo, "t_amb_c"))
+    rows = []
+    for rid in sorted(runs):
+        mt = POINT_ID.match(rid)
+        if not mt or int(mt.group(4)) == 0:
+            continue
+        net, hk, wp, site = mt.group(1), mt.group(2), int(mt.group(3)), mt.group(5)
+        ref = f"{net}-{hk}-WP{wp}-T0-none"
+        if ref not in runs:
+            continue
+        try:
+            v = ev.value_point(runs, rid, ref, net)
+        except Exception:                       # point without solved result files
+            continue
+        if not v["valid"]:
+            continue
+        info, parts = v["_info"], v["_parts"]
+        tc = info["tc"]
+        assert abs(float(tc["eta_strat"]) - ETA_RUN) < 1e-12, (rid, tc["eta_strat"])
+        f, e_usable = parts["f"], info["E"]
+        unit = unit_volume_m3(float(tc.get("unit_tank_m3") or 0) or None, info["h_max_m"], info["r_hd"])
+        dt_loss = float(tc["t_store_max_c"]) - 2.0 * float(tc["tes_hx_approach_k"]) - t_amb
+        q_run = standing_loss_mw(info["V"], info["r_hd"], float(tc["u_value_w_m2k"]), dt_loss)
+        for eta in etas:
+            vol = info["V"] * ETA_RUN / eta
+            n = max(1, math.ceil(vol / unit - 1e-9)) if unit else info["N"]
+            tank = ev.tank_raw_degressive(float(tc["c0_eur"]), float(tc["v0_m3"]), float(tc["exponent_b"]), vol, n)
+            a_tank = tank * f
+            s_t = Iv(v["B"].lo - a_tank - v["A_conn"], v["B"].hi - a_tank - v["A_conn"])
+            be = ev.breakeven_tank_price(v["B"], v["A_conn"], f, vol)
+            q = standing_loss_mw(vol, info["r_hd"], float(tc["u_value_w_m2k"]), dt_loss)
+            d_loss = (q - q_run) * 8760.0
+            rows.append({"id": rid, "network": net, "HK": hk, "site": site, "WP_MW": wp, "E_usable_MWh": e_usable, "dT_K": info["dT"], "eta": eta,
+                         "V_m3": vol, "N_tanks": n, "tank_EUR_per_m3": tank / vol, "A_tank_EUR": a_tank, "A_conn_EUR": v["A_conn"],
+                         "B_lo": v["B"].lo, "B_hi": v["B"].hi, "S_T_lo": s_t.lo, "S_T_hi": s_t.hi, "resolved": s_t.resolved,
+                         "S_T_pt_without_penalty": v["S_T_pt_without_penalty"] + (v["A_tank"] - a_tank),
+                         "breakeven_lo": be.lo, "breakeven_hi": be.hi, "loss_MW": q, "d_loss_MWh_per_a_vs_run": d_loss,
+                         "d_loss_bound_EUR_per_a": abs(d_loss) * HEAT_VALUE_BOUND_EUR_PER_MWh, "imprecise": v["imprecise"],
+                         "is_run_value": abs(eta - ETA_RUN) < 1e-12})
+    return rows
+
+
 # ───────────────────────────── markdown ─────────────────────────────
 def m(x, d=1) -> str:
     return "–" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:,.{d}f}"
@@ -235,6 +310,34 @@ def penalty_markdown(res: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def eta_markdown(rows: list[dict], etas=ETA_LEVELS) -> str:
+    L = ["# Sensitivität η_strat (ohne Solver): Speicherwert und Break-even-Tankpreis\n",
+         "η_strat = nutzbarer Anteil von ρ·c_p·V·ΔT (Modellwert 0,85). Die nutzbare Energie ist fest (146 MWh bzw. 14 MWh), η ändert das **Volumen** V = E/(η·ρ·c_p·ΔT/3,6·10⁶) und damit den Tankpreis auf der degressiven Kurve. "
+         "Betriebseinsparung B und Anbindung (genutzte Spitze, 28,2 k€/MW) bleiben die der gelösten Läufe. Variante (ii), k€/a bzw. €/m³; Intervalle aus den zertifizierten Schranken. "
+         "**η = 0,90 ist der einzige dokumentierte Anker** (DEA-Katalog, Kap. 141, S. 57: „in practice, only approximately 90 % of the storage capacity can be used“); 0,85 steht dort nicht und gilt als Annahme.\n",
+         "**Nebenwirkung auf den Betrieb (nicht eingerechnet):** die Standverluste des Oberflächenmodells wachsen mit V^(2/3), ein kleineres η (größeres V) erhöht sie leicht. Die Tabelle nennt die Verluständerung gegenüber dem gerechneten η = 0,85 "
+         f"in MWh/a und eine Obergrenze ihres Wertes bei {HEAT_VALUE_BOUND_EUR_PER_MWh:.0f} €/MWh (Annahme, kein Modellparameter).\n"]
+    pts = sorted({(r["network"], r["HK"], r["site"], r["WP_MW"], r["id"]) for r in rows})
+    by = {(r["id"], r["eta"]): r for r in rows}
+    hdr = "| Punkt | " + " | ".join(f"η {e:.2f}" for e in etas) + " |"
+    sep = "|---|" + "---|" * len(etas)
+
+    def block(title, f):
+        L.append(f"\n**{title}**\n")
+        L.append(hdr)
+        L.append(sep)
+        for (_, _, _, _, rid) in pts:
+            L.append(f"| {rid} | " + " | ".join(f(by[(rid, e)]) if (rid, e) in by else "–" for e in etas) + " |")
+
+    block("Volumen V [m³] / Tankpreis [€/m³]", lambda r: f"{r['V_m3']:,.0f} / {r['tank_EUR_per_m3']:,.0f}")
+    block("Speicherwert S_T (ii) [k€/a]", lambda r: iv_k(r["S_T_lo"], r["S_T_hi"]) + ("" if r["resolved"] else " (nicht aufgelöst)"))
+    block("Break-even Tankpreis [€/m³] (S_T = 0; negativ = auch ein kostenloser Tank trägt den Speicher nicht, B < Anbindungsannuität)",
+          lambda r: f"[{r['breakeven_lo']:,.0f}; {r['breakeven_hi']:,.0f}]" + (" (< 0)" if r["breakeven_hi"] < 0 else ""))
+    block("Änderung Standverlust gegenüber η = 0,85 [MWh/a] (in Klammern: Obergrenze k€/a)",
+          lambda r: "0 (gerechnet)" if r["is_run_value"] else f"{r['d_loss_MWh_per_a_vs_run']:+,.1f} (≤ {r['d_loss_bound_EUR_per_a'] / 1e3:.2f})")
+    return "\n".join(L) + "\n"
+
+
 def write_csv(name: str, rows: list[dict]) -> None:
     if not rows:
         return
@@ -269,6 +372,9 @@ def main() -> int:
     (OUT / "c3_gleiche_anbindung.md").write_text(c3_markdown(c3, rank), encoding="utf-8")
     (OUT / "hk2rl.md").write_text(rl_markdown(rl), encoding="utf-8")
     (OUT / "penalty_sensitivity.md").write_text(penalty_markdown(res), encoding="utf-8")
+    eta = eta_rows(runs)
+    write_csv("eta_sensitivity.csv", eta)
+    (OUT / "eta_sensitivity.md").write_text(eta_markdown(eta), encoding="utf-8")
     badr = [r for r in res["RECON"] if not r["ok"]]
     resid = max(abs(r["Residuum_EUR"]) for r in res["CAT"])
     print(f"v13 tables -> {OUT}; v13 runs in use: {len(v13_ids)} ({sorted(v13_ids)}); balance gate ok; "

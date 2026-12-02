@@ -204,6 +204,7 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 |---|---|
 | 2026-12-02 23:49 | Tag `p2-v13-stufe1d` (Commit `deb418f`) gesetzt und gepusht. Warteschlange gestartet (Schlüssel `16deddabc055e45c`, 10 Punkte, Reihenfolge C1, C3, C2), Log `output/v13/_launch/stufe1d_queue.log`. Spur A: `SB-HK0-WP8-T146-hub` (CPUs 0–15), Spur B: `SB-HK0-WP0-T146-hub` (CPUs 16–31), Vollstart. RAM frei 107,6 GB, Platte 388 GB frei; die Prozesse der Sitzung 2 (anderes Konto, 36 GB) sind unberührt. |
 | 2026-12-02 23:52 | Echte C1-Aufbauten kontrolliert: `refs.json` T_RL,ref = 61,529 °C (wie Stufe 1c), Protokoll „TES tes_sb = 146,00 MWh / **94,860 MW** at S1 (hub)", „rescaled 51.8 → 94.9 MW (ΔT 27,47 K)", Tank degressiv V = 5.530 m³ → 1.651.290 € (299 €/m³). Die Grenze und der Tankpreis gelten im echten Lauf. |
+| 2026-12-03 00:36 | Beide C1-Spuren lösen (Monatsblöcke, Spur A m01 bei Lücke 0,03 %, Spur B m02 bei 0,02 %), je ca. 6 GB, 92,6 GB RAM frei, keine Eingriffe in die Warteschlange. Antworten zu Mindestfüllstand, IIS und η_strat: Abschnitte 3–6; Code und Tests (28 grün) committet. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -240,4 +241,85 @@ Der Gleichstand liegt damit **zwischen 8,8 und 22,1**, wie vermutet. **„Quelle
 
 Nachrechnung 146 MWh: SB-HK0 (ΔT 27,47 K) Koeffizient 0,03106 MWh/m³ → roh **4.700 m³**, mit 0,85 **5.530 m³**; SB-HK2 (44 K) 2.934 → **3.452 m³**; RL40 (49 K) 2.635 → **3.100 m³**; RL35 (54 K) 2.391 → **2.813 m³**. Das stimmt mit den Läufen überein (5.530 / 3.452).
 
-**Quelle von 0,85, ehrlich eingeordnet:** Der Kommentar in der Config nennt „Danish TTES/PTES monitoring, DEA Tech Data“ und beschreibt den Faktor als **nutzbaren Anteil von ρ·c_p·V·ΔT wegen Thermokline und Vermischung**. Es gibt **keinen Mindestfüllstand** im Speicherblock (Suche nach SOC-Untergrenzen im Block ohne Treffer); „Mindestfüllstand“ sollte im Methodenteil also nicht als Teil des Faktors genannt werden. Kapitel, Tabelle und Seite für 0,85 stehen **nirgends im Repository** (REPORT_v9 nennt nur die Quellenfamilie „DEA/Energinet Technology Data“, das DEA-PDF liegt nicht auf der Platte). Ich habe die Zahl daher **nicht gegen die Primärquelle geprüft** und sie sollte im Methodenteil bis zur Prüfung nicht als belegt geführt werden. Vorschlag: das Originaldokument von ens.dk (Technology Data – Energy storage, Kapitel Large TTES/PTES) laden und Kapitel und Tabelle nachtragen; die Rechnung braucht keinen Solver und stört die Warteschlange nicht. Der Faktor ist außerdem unabhängig von H/D (Limitation in MODEL_AND_DOE_CONTROL, AC2).
+**Quelle von 0,85, ehrlich eingeordnet:** Der Kommentar in der Config nennt „Danish TTES/PTES monitoring, DEA Tech Data“ und beschreibt den Faktor als **nutzbaren Anteil von ρ·c_p·V·ΔT wegen Thermokline und Vermischung**. **Korrektur (2026-12-03):** Meine erste Fassung dieses Absatzes behauptete „es gibt keinen Mindestfüllstand im Speicherblock“. Das war **falsch** (ich hatte nur nach `soc_min`/`min_soc` gesucht, der Parameter heißt `e_min_fraction`). Beleg und Einordnung stehen in Abschnitt 3. Die Prüfung gegen das DEA-Original steht in Abschnitt 5: **0,85 steht dort nicht**, gilt also als **Annahme**. Der Faktor ist außerdem unabhängig von H/D (Limitation in MODEL_AND_DOE_CONTROL, AC2).
+
+### 3  Mindestfüllstand: Beleg (SB und MM, Festauslegung) und Korrektur der Aussage vom 12.11.
+
+**Ja, beide Speicher haben eine untere Füllstandsgrenze von 5 % der nutzbaren Energie.** Der Faktor η_strat und die Grenze sind zwei getrennte Parameter.
+
+| Beleg | Ort |
+|---|---|
+| Parameter und Standardwert 0,0 (aus) | `calion/models/blocks/geometric_storage.py:143` (Konstruktor), `:204` (`self.e_min_fraction`) |
+| Einlesen aus der Config | `calion/models/component_assembler.py:1504` (`p.get("e_min_fraction", 0.0)`), `:1550` (Übergabe an den Block) |
+| Ungleichung je Stunde `E[t] ≥ e_min_fraction · E_max` | `geometric_storage.py:626-629` (Zeilen `{comp}_soc_lo`) |
+| Dasselbe für den freien Anfangsfüllstand `E0 ≥ e_min_fraction · E_max` | `geometric_storage.py:599-600` (`{comp}_soc_lo_0`) |
+| SB: `e_min_fraction: 0.05` | `configs/paper_2/Stadtbach_topo.yaml:835` (Block `tes_sb`) |
+| MM: `e_min_fraction: 0.05` | `configs/paper_2/Memmingen_P2_base.yaml:559` (Block `tes_main`) |
+| Kommentar dort | „5% is a generic literature range (typically 5-10%), not a measured value for this specific tank“ |
+| Im erzeugten Modell | Zeilen `c_u_tes_main_soc_lo_0_` und `c_u_tes_main_soc_lo(1..168)_` in der LP-Datei des MM-Wochenmodells (169 Zeilen) |
+
+`E_max` ist die **nutzbare** Energie (η_strat steckt schon im Energiekoeffizienten, siehe 2). Der Betriebsbereich ist daher **5 bis 100 % der nutzbaren Energie**, bei 146 MWh also 7,3 bis 146 MWh (**138,7 MWh** schaltbar), bei 14 MWh 0,7 bis 14 MWh (13,3 MWh). Die Grenze wirkt in den gelösten Läufen: Aus den Lösungsdateien (`stitched/full_solution_dump.json`, Jahr, 8.760 h) neu gerechnet, ist der Minimalfüllstand in **jedem** gelösten Speicherpunkt genau 5,0 % (7,3 MWh bzw. 0,7 MWh); Stunden auf der Grenze (± 0,001 MWh):
+
+| Punkt | Stunden auf der Grenze |
+|---|---|
+| SB-HK0-WP8-T146-Quelle | 118 |
+| SB-HK0-WP0-T146-Hub (v12, ungültige Anbindung) | 280 |
+| SB-HK0-WP8-T146-Hub (v12, ungültige Anbindung) | 264 |
+| SB-HK2-WP8-T146-Quelle | 54 |
+| SB-HK2-WP0-T146-Hub | 408 |
+| SB-HK2-WP8-T146-Hub | 342 |
+| MM-HK0-WP1-T14-Quelle | 10 |
+| MM-HK2-WP1-T14-Quelle | 23 |
+
+(Die MM-Hubs liegen in einer anderen Ordnerstruktur; ich habe sie hier nicht einzeln ausgewertet.) Für den Methodenteil: η_strat reduziert die **Größe** (Volumen je nutzbarer MWh), `e_min_fraction` reduziert den **schaltbaren Bereich innerhalb** der nutzbaren Energie. Beides gleichzeitig zu nennen ist richtig, „Mindestfüllstand“ gehört aber nicht in die Herleitung von 0,85. Die 5 % sind wie η_strat eine Annahme (Config-Kommentar: Literaturbereich 5–10 %).
+
+**Korrektur der Aussage vom 12.11.** (`REPORT_v12.md`, Abschnitt „Schnelltest WP0-T14-Quelle (MM-HK0)“): Dort steht, ohne WP gebe es wegen „E ≥ 5 % · E_max = 0,7 MWh, Oberflächenverlusten und zyklischem Füllstand“ keinen zulässigen Betrieb. Der **Mindestfüllstand gehört nicht zur Ursache**; er war nur als Mitursache genannt, ohne IIS. Die Grundaussage (Punkt unzulässig, Ecke strukturell Wert 0) bleibt richtig. Ich habe einen Korrekturvermerk unter die Passage in `REPORT_v12.md` gesetzt (der Originaltext bleibt stehen).
+
+### 4  Warum MM-WP0-T14-Quelle unzulässig war (IIS)
+
+Der 870-MB-Schnappschuss des 12.11. wurde damals nicht analysiert (die eingebaute IIS scheiterte). Ich habe das gleiche Modell für ein **Wochenfenster** (168 h, MM-S3-HK0, Festauslegung WP0 / T14 / Quelle, nur im Skript ohne den Runner-Wächter `scenario_runner.py:295-299`, der hp_mw = 0 an der Quelle ablehnt) erzeugt (`wp0src/week.lp`, 92.574 Zeilen, 84.171 Variablen) und die IIS auf der **LP-Relaxation** gerechnet (3,6 s, Status „infeasible“):
+
+| Bestandteil der IIS | Anzahl | Code |
+|---|---|---|
+| Füllstandsbilanz `E[t] = E[t−1] + η_c·Q_c − Q_d/η_d − q_loss` (`c_e_tes_main_soc`) | 168 | `geometric_storage.py:606-610` |
+| Zyklischer Abschluss `E0 − E[168] = 0` (`c_e_tes_main_terminal_`) | 1 | `geometric_storage.py:694` |
+| Ladeverbot ohne WP: `Q_c[t] = 0` (`c_e_tes_main_hot_charge_blocked`) | 168 | `component_assembler.py:622` |
+| Untere Schranke `Q_d[t] ≥ 0` | 168 | Variablengrenze |
+
+**Die Mindestfüllstandszeilen (`soc_lo`) und die Obergrenzen sind nicht Teil der IIS.** Mechanismus: Ohne Ladung (`Q_c = 0`) und mit konstantem Standverlust `q_loss > 0` (MM: 0,0061429 MW) fällt `E` in jeder Stunde mindestens um `q_loss`; die zyklische Gleichung `E[168] = E0` verlangt aber Gleichheit. Das ist für **jede** Verlustrate > 0 unzulässig, unabhängig von Grenzen. Auch ohne `e_min_fraction` wäre der Punkt unzulässig. Einschränkung: Die IIS gilt für das Wochenmodell (LP-Relaxation, gleiche Blockstruktur); das Jahresmodell des Schnelltests selbst habe ich nicht neu analysiert (ein drittes Gurobi-Verfahren auf 870 MB hätte die Lizenz belastet). Die Struktur ist zeitlich identisch, die Ursache ist stundenweise.
+
+### 5  η_strat gegen den DEA-Katalog
+
+**Dokument:** Danish Energy Agency / Energinet, *Technology Data – Energy storage*, Version 0011, ISBN 978-87-94447-46-1, www.ens.dk/technologydata (heruntergeladen 2026-12-03, PDF 16,6 MB; Änderungsblatt: „July 2026, 141, 142: Updated technology descriptions and datasheets for Tank Thermal Energy Storage“).
+
+| Fund | Stelle |
+|---|---|
+| „It should also be noted that in practice, only **approximately 90 %** of the storage capacity can be used.“ [Quelle 7 des Katalogs] | **Kapitel 141 (Tank Thermal Energy Storage), S. 57**, Fließtext vor der Tabelle „Typical capacity“ |
+| Tabelle (Fußnote 14: „Considering 55 K of temperature difference in the tank and **90 % availability**“): 500 / 1.000 / 2.500 / 5.000 / 10.000 / 50.000 m³ → 29 / 58 / 144 / **288** / 576 / 2.878 MWh | Kapitel 141, S. 57 |
+| Formel Q = ρ·V·c·ΔT, c ≈ 4.180 J/(kg·K) | Kapitel 141, S. 57 |
+| Nachrechnung | 5.000 m³ · 4.180 · 55 K / 3,6·10⁹ · 0,90 = 287,5 MWh ≈ 288 (Test `test_dea_capacity_table_is_reproduced_by_the_formula`) |
+
+**Ergebnis:** Der DEA-Katalog nennt als einzigen Anker **≈ 90 %** („availability“ bzw. nutzbarer Anteil der Speicherkapazität), nicht 85 %. **0,85 steht im Katalog nicht** (Volltextsuche nach „0,85“, „0.85“, „85 %“, „usable“, „stratif“, „thermocline“ in Katalog und zugehörigem Technology Brief: kein Treffer für 0,85; „usable capacity“ nur als Beispiel auf einer anderen Seite); 0,85 gilt daher als **Annahme** (Modellwert, Config-Kommentar nennt „Danish TTES/PTES monitoring“ als Familie). Der Katalog ist außerdem keine Aussage über Thermokline/Vermischung im Betrieb; er sagt nur, dass im Mittel etwa 90 % der Kapazität nutzbar sind. Für den Methodenteil: „η_strat = 0,85 (Annahme; DEA-Katalog Kap. 141, S. 57, nennt ≈ 90 % nutzbar, deshalb Sensitivität 0,75–0,95 einschließlich 0,90)“.
+
+**Nebenbefund, nur gemeldet, nicht verfolgt:** Kap. 141, S. 62 gibt für TTES eine Potenzfunktion der spezifischen Investition P = 3.055 · V^−0,309 €/m³, nur gültig für 900–12.000 m³. Das ergibt bei V = 5.530 m³ **213 €/m³**, bei 3.452 m³ 247 €/m³ (Modell: 299 bzw. 344 €/m³ aus der degressiven Kurve des Projekts). Die MM-Tanks (343–650 m³) liegen unter dem Gültigkeitsbereich. Das ist eine Preisanker-Frage (Preisjahr, Umfang), keine Änderung in diesem Auftrag; ich habe nichts angepasst.
+
+### 6  Sensitivität η_strat = 0,75 / 0,85 / 0,95 (ohne Solver; zusätzlich 0,90 als dokumentierter Anker)
+
+`scripts/paper_2/v13_eval.py`, Tabelle `tables/eta_sensitivity.md` und `.csv`. Methode: Die nutzbare Energie ist fest (146 bzw. 14 MWh). η ändert nur `V = E/(η·ρ·c_p·ΔT/3,6·10⁶)` und damit den Tankpreis auf der degressiven Kurve. Betriebseinsparung B und Anbindungsannuität (genutzte Spitze, 28,2 k€/MW) sind die der gelösten Läufe; Variante (ii). Die Spalte η = 0,85 reproduziert die Endtabelle (Test). Break-even-Preis = (B − A_conn)/(f·V), mittlerer Tankpreis über das ganze Volumen.
+
+| Punkt | V [m³] bei 0,75 / 0,85 / 0,95 | S_T (ii) [k€/a] bei 0,75 | 0,85 | 0,95 | Break-even [€/m³] bei 0,75 | 0,85 | 0,95 |
+|---|---|---|---|---|---|---|---|
+| SB-HK0-WP8-Quelle | 6.267 / 5.530 / 4.948 | [143,7; 176,3] | [154,3; 186,9] | [162,9; 195,6] | [615; 689] | [697; 781] | [779; 873] |
+| SB-HK2-WP8-Quelle | 3.912 / 3.452 / 3.089 | [161,8; 216,0] | [169,4; 223,6] | [175,6; 229,9] | [922; 1.119] | [1.044; 1.269] | [1.167; 1.418] |
+| SB-HK2-WP0-Hub | 3.912 / 3.452 / 3.089 | [166,6; 205,3] | [174,3; 212,9] | [180,5; 219,2] | [939; 1.080] | [1.065; 1.225] | [1.190; 1.369] |
+| SB-HK2-WP8-Hub | 3.912 / 3.452 / 3.089 | [78,4; 122,9] | [86,0; 130,5] | [92,2; 136,7] | [617; 780] | [699; 884] | [782; 988] |
+
+Modell-Tankpreis (durchschnittlich, degressiv): SB-HK0 288 / 299 / 309 €/m³, SB-HK2 331 / 344 / 356 €/m³. η = 0,90: SB-HK0-WP8-Quelle S_T [158,8; 191,5] k€/a, Break-even [738; 827] €/m³; SB-HK2-WP8-Quelle [172,7; 226,9] k€/a, [1.106; 1.343] €/m³.
+
+Aussagen:
+- **Das Vorzeichen und die Rangfolge ändern sich nirgends.** η 0,75 → 0,95 verschiebt S_T bei SB um −7,6 / −10,6 bis +6,2 / +8,7 k€/a gegenüber 0,85 (rund ± 5 %); beide Schranken verschieben sich gleich (η wirkt nur über die Tankannuität).
+- **Der Break-even-Preis liegt in allen SB-Speicherpunkten beim mindestens 1,86-fachen des Modellpreises** (SB-HK0-Quelle 2,1 bis 2,5, SB-HK2-Quelle 2,8 bis 3,3, SB-HK2-Hub 1,9 bis 2,2, jeweils untere Schranke). Auch bei η = 0,75 trägt der Speicher den Tank.
+- Der Break-even-Preis in €/m³ hängt direkt von η ab (V ∝ 1/η, daher Preis ∝ η); **je nutzbarer MWh ist er η-unabhängig** (SB-HK0-Quelle [26,4; 29,6] k€/MWh, SB-HK2-Quelle [24,7; 30,0], SB-HK2-Hub WP8 [16,5; 20,9], WP0 [25,2; 29,0]). Für den Methodenteil ist die €/MWh-Angabe die robustere; €/m³ ist verlangt und steht in der Tabelle.
+- **MM:** Alle MM-Punkte haben bei jedem η negativen Speicherwert (−13 bis −30 k€/a). Break-even-Preise der Quellpunkte [57; 111] €/m³ (HK0) bzw. [73; 141] (HK2) liegen weit unter dem Modellpreis (568–688 €/m³). Die MM-WP1-Hubs haben **negative** Break-even-Preise (B < Anbindungsannuität: auch ein kostenloser Tank trägt sie nicht); die Tabelle kennzeichnet sie mit „(< 0)“. Dieser Befund ändert sich mit η nicht.
+- **Nebenwirkung auf den Betrieb, nicht eingerechnet:** Die Standverluste (Oberflächenmodell, ∝ V^(2/3)) wachsen bei kleinerem η leicht. Gegenüber dem gerechneten η = 0,85: SB +21,2 (HK0) bzw. +15,5 (HK2) MWh/a bei η = 0,75, −17,4 bzw. −12,7 MWh/a bei η = 0,95; MM ±3 bis 5 MWh/a. Bewertet mit einer **Obergrenze** von 100 €/MWh (Annahme, kein Modellparameter) sind das höchstens 2,1 k€/a bei SB und 0,5 k€/a bei MM, also kleiner als die Verschiebung durch den Tankpreis. Die Sensitivität „η verändert nur Volumen und Tankkosten, nicht den Betrieb“ gilt daher bis auf diese Randgröße; der Betrieb wurde **nicht neu gerechnet**.
+- Die Sensitivität verändert **nichts an den Läufen oder an der Warteschlange**; sie rechnet aus den vorhandenen Ergebnissen. Die C1-Hubs (SB-HK0) kommen in die Tabelle, sobald die Läufe fertig sind (`python scripts/paper_2/v13_eval.py`).

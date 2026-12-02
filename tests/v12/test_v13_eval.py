@@ -91,3 +91,53 @@ def test_site_pair_missing_point_is_none_and_present_pair_matches_E8(runs, res):
     e8 = next(r for r in res["RANK"] if (r["HK"], r["price_EUR_per_MW"]) == ("HK2", 28200.0))
     assert p["hub"]["S_T"].lo == pytest.approx(e8["S_T_hub_lo"], abs=1e-6) and p["src"]["S_T"].hi == pytest.approx(e8["S_T_source_hi"], abs=1e-6)
     assert (p["diff"].lo, p["diff"].hi) == (pytest.approx(e8["diff_hub_minus_source_lo"], abs=1e-6), pytest.approx(e8["diff_hub_minus_source_hi"], abs=1e-6))
+
+
+# ───────────── eta_strat sensitivity (author 2026-12-03) ─────────────
+def test_surface_factor_matches_the_block_and_unit_volume():
+    from calion.models.blocks.geometric_storage import surface_factor
+    for ar in (1.0, 1.5, 2.0):
+        assert v13.surface_k(ar) == pytest.approx(surface_factor(ar), rel=1e-12)
+    assert v13.unit_volume_m3(50000.0, 45.0, 1.5) == pytest.approx(31808.6, rel=1e-4)       # AC2 note: r_hd 1.5 -> 31,809 m3
+    assert v13.unit_volume_m3(None, None, 1.5) is None
+
+
+def test_dea_capacity_table_is_reproduced_by_the_formula():
+    """DEA catalogue ch. 141 p. 57: 55 K, 90 % availability, 5,000 m3 -> 288 MWh (table 'Typical capacity')."""
+    assert 5000 * 1000 * 4180 * 55 / 3.6e9 * 0.90 == pytest.approx(288.0, abs=1.0)
+
+
+@needs_csv
+def test_standing_loss_formula_reproduces_the_infeasible_model_constant(runs):
+    """0.00614294491661309 MW is the standing-loss constant in the SOC rows of the IIS of the MM-HK0 / 14 MWh model (week LP)."""
+    info = ev.tes_info(runs["MM-HK0-WP1-T14-source"])
+    tc = info["tc"]
+    dt_loss = float(tc["t_store_max_c"]) - 2.0 * float(tc["tes_hx_approach_k"]) - 10.0
+    q = v13.standing_loss_mw(info["V"], info["r_hd"], float(tc["u_value_w_m2k"]), dt_loss)
+    assert q == pytest.approx(0.00614294491661309, rel=2e-4)
+
+
+@needs_csv
+def test_eta_rows_run_value_equals_the_main_result_and_scaling(runs):
+    rows = v13.eta_rows(runs)
+    assert rows, "no solved TES point"
+    by = {(r["id"], r["eta"]): r for r in rows}
+    ids = {r["id"] for r in rows}
+    assert {"SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-source", "MM-HK2-WP1-T14-hub"} <= ids
+    for rid in ids:
+        mt = v13.POINT_ID.match(rid)
+        v = ev.value_point(runs, rid, f"{mt.group(1)}-{mt.group(2)}-WP{mt.group(3)}-T0-none", mt.group(1))
+        run = by[(rid, 0.85)]
+        assert run["S_T_lo"] == pytest.approx(v["S_T"].lo, abs=1e-6) and run["S_T_hi"] == pytest.approx(v["S_T"].hi, abs=1e-6)
+        assert run["V_m3"] == pytest.approx(v["V_m3"], rel=1e-12) and run["d_loss_MWh_per_a_vs_run"] == pytest.approx(0.0, abs=1e-9)
+        assert run["breakeven_lo"] == pytest.approx(v["breakeven_tank"].lo, rel=1e-9)
+        # V ~ 1/eta, larger eta -> smaller tank -> higher S_T and higher break-even price; B and A_conn do not move with eta
+        assert by[(rid, 0.75)]["V_m3"] == pytest.approx(run["V_m3"] * 0.85 / 0.75, rel=1e-12)
+        sts = [by[(rid, e)]["S_T_lo"] for e in v13.ETA_LEVELS]
+        assert all(a < b for a, b in zip(sts, sts[1:]))
+        # break-even = (B - A_conn)/(f V): rises with eta where B > A_conn, falls (more negative) where the connection costs more than the operating saving
+        be = [by[(rid, e)]["breakeven_lo"] for e in v13.ETA_LEVELS]
+        assert all((a < b) if be[0] > 0 else (a > b) for a, b in zip(be, be[1:]))
+        assert (be[0] > 0) == (run["breakeven_lo"] > 0)
+        assert len({by[(rid, e)]["B_lo"] for e in v13.ETA_LEVELS}) == 1 and len({by[(rid, e)]["A_conn_EUR"] for e in v13.ETA_LEVELS}) == 1
+        assert by[(rid, 0.75)]["d_loss_MWh_per_a_vs_run"] > 0 > by[(rid, 0.95)]["d_loss_MWh_per_a_vs_run"]   # surface ~ V^(2/3)
