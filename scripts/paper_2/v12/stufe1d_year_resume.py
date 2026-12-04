@@ -5,22 +5,25 @@ taken ~300 GB of the machine's commit limit (free commit 12 GB, the year model n
 `error_solve`, weg_ab.py writes weg_ab.json without `year_final`, and stufe1d_queue.py logs "done rc=0 width None" and moves on to the
 next point. The 12 month blocks of such a point are finished and stay valid; only the year step has to be repeated.
 
-What this script does (one point at a time, never more than ONE extra Gurobi session beside the two queue lanes):
+Protection rules (author, 2026-12-04; run_guards.py): (a) a retry starts only on a FREE slot, never as a third computation;
+(b) below 50 GB free RAM (or 50 GB free commit) it waits. The first retry of 2026-12-03 ran before these rules, beside both lanes.
+
+What this script does (one point at a time):
   1. watch output/v13/_launch/stufe1d_queue.log for "SB <point> done rc=" lines;
   2. a point whose weg_ab.json has no `year_final` is "pending";
-  3. wait until the machine really has room: available physical RAM >= NEED_PHYS_GB and available commit (RAM + pagefile minus what is
-     already promised) >= NEED_COMMIT_GB, three polls in a row (3 min);
+  3. wait for a free slot (a queue lane that logged 'slot X idle', or the queue gone; at most one other computation running) and then
+     for memory (run_guards.wait_for_memory: three readings in a row above the limits);
   4. move the failed attempt aside (year -> year_oom_attemptN, year.out, weg_ab.json copy), then run exactly the command of the queue
      (scripts/paper_2/v12/weg_ab.py, same scenario/design/work/cap/threads/start mode taken from the failed weg_ab.json). weg_ab re-uses
      every finished month block (run_block "re-uses a finished block (meta.json) on restart"), so only stitch + year solve run again;
   5. up to MAX_TRIES attempts per point, 20 min apart; then runs_log.py as the queue does.
-Nothing about the model, the method or the start mode changes. Code freeze untouched (weg_ab.py, scenario_runner.py, calion/ unchanged).
+Nothing about the model, the method or the start mode changes. scenario_runner.py, calion/ and configs/ are unchanged (code freeze);
+weg_ab.py only got the memory wait of rule (b) before its year step. `--status` prints what the two rules see right now.
 Log: output/v13/_launch/stufe1d_year_resume.log
 """
 from __future__ import annotations
 
 import argparse
-import ctypes
 import json
 import os
 import re
@@ -37,23 +40,11 @@ RLOG = ROOT / "output" / "v13" / "_launch" / "stufe1d_year_resume.log"
 OUT = ROOT / "output" / "v13" / "stufe1" / "SB"
 DES = ROOT / "output" / "v13" / "_designs"
 RUNS_CSV = ROOT / "docs" / "paper_2" / "agent_reports" / "v13" / "runs_v13.csv"
-NEED_PHYS_GB, NEED_COMMIT_GB, POLLS, POLL_S = 60.0, 80.0, 3, 60
+SLOT_POLL_S = 120
 MAX_TRIES, RETRY_WAIT_S = 3, 1200
 DONE_RE = re.compile(r"\] SB (SB-\S+) done rc=")
-
-
-class MEMSTAT(ctypes.Structure):
-    _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
-                ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
-                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
-
-
-def headroom() -> tuple[float, float]:
-    """(available physical RAM [GB], available commit [GB] = commit limit minus commit charge)."""
-    m = MEMSTAT()
-    m.dwLength = ctypes.sizeof(MEMSTAT)
-    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
-    return m.ullAvailPhys / 2**30, m.ullAvailPageFile / 2**30
+sys.path.insert(0, str(ROOT))
+from scripts.paper_2.v12 import run_guards as guards  # noqa: E402
 
 
 def log(msg: str) -> None:
@@ -85,20 +76,30 @@ def pending(handled: set[str]) -> list[str]:
     return out
 
 
-def wait_for_room(dry: bool) -> None:
-    ok = 0
+def wait_for_slot(dry: bool) -> str:
+    """Rule (a), then rule (b). Returns the CPU range of the free slot."""
     while True:
-        phys, commit = headroom()
-        good = phys >= NEED_PHYS_GB and commit >= NEED_COMMIT_GB
-        ok = ok + 1 if good else 0
-        log(f"gate: free RAM {phys:.1f} GB (need {NEED_PHYS_GB:.0f}), free commit {commit:.1f} GB (need {NEED_COMMIT_GB:.0f}) -> "
-            f"{'ok' if good else 'wait'} {ok}/{POLLS}")
-        if ok >= POLLS or dry:
-            return
-        time.sleep(POLL_S)
+        procs = guards.python_processes()
+        n = guards.count_computations(procs)
+        alive = any("stufe1d_queue.py" in c for _, _, c in procs)
+        cpus = guards.free_slot(n, QLOG.read_text(encoding="utf-8", errors="replace") if QLOG.exists() else "", alive)
+        log(f"slot check: {n} computation(s) running, queue {'running' if alive else 'not running'} -> "
+            f"{'free slot ' + cpus if cpus else 'no free slot, wait'}")
+        if dry:
+            ram, com = guards.headroom()
+            log(f"memory now: free RAM {ram:.1f} GB, free commit {com:.1f} GB -> {'ok' if guards.enough(ram, com) else 'would wait'}")
+            return cpus or "16-31"
+        if cpus:
+            guards.wait_for_memory(log=log)
+            procs = guards.python_processes()                       # the slot must still be free after the memory wait
+            if guards.free_slot(guards.count_computations(procs), QLOG.read_text(encoding="utf-8", errors="replace"),
+                                any("stufe1d_queue.py" in c for _, _, c in procs)) == cpus:
+                return cpus
+            continue
+        time.sleep(SLOT_POLL_S)
 
 
-def resume(rid: str, dry: bool) -> bool:
+def resume(rid: str, cpus: str, dry: bool) -> bool:
     work = OUT / rid
     r = json.loads((work / "weg_ab.json").read_text(encoding="utf-8"))
     design = (DES / f"{rid}.yaml").relative_to(ROOT)
@@ -106,7 +107,7 @@ def resume(rid: str, dry: bool) -> bool:
     while (work / f"year_oom_attempt{n}.out").exists():
         n += 1
     cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", r["scenario"], "--design", str(design), "--work",
-           str(work.relative_to(ROOT)), "--cap", "0.25", "--cpus", "16-31", "--threads", "16", "--start-mode", r.get("start_mode", "full")]
+           str(work.relative_to(ROOT)), "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", r.get("start_mode", "full")]
     log(f"{rid}: year step resume #{n}: {' '.join(cmd[1:])}")
     if dry:
         return True
@@ -128,9 +129,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="show gate readings and the command, start nothing")
     ap.add_argument("--once", action="store_true", help="exit when nothing is pending (default: keep watching the queue log)")
+    ap.add_argument("--status", action="store_true", help="print slot and memory as the two rules see them, start nothing")
     a = ap.parse_args()
+    if a.status:
+        wait_for_slot(dry=True)
+        return 0
     handled: set[str] = set()
-    log(f"year-step resume watcher start (dry={a.dry_run}); gate: RAM >= {NEED_PHYS_GB:.0f} GB and commit >= {NEED_COMMIT_GB:.0f} GB, {POLLS} polls")
+    log(f"year-step resume watcher start (dry={a.dry_run}); rules: <= {guards.MAX_COMPUTATIONS} computations, RAM >= {guards.MIN_FREE_RAM_GB:.0f} GB, "
+        f"commit >= {guards.MIN_FREE_COMMIT_GB:.0f} GB, {guards.POLLS_OK} readings")
     while True:
         todo = pending(handled)
         if not todo:
@@ -145,8 +151,7 @@ def main() -> int:
         rid = todo[0]
         ok = False
         for k in range(MAX_TRIES):
-            wait_for_room(a.dry_run)
-            ok = resume(rid, a.dry_run)
+            ok = resume(rid, wait_for_slot(a.dry_run), a.dry_run)
             if ok or a.dry_run:
                 break
             log(f"{rid}: attempt {k + 1}/{MAX_TRIES} without year_final -- retry in {RETRY_WAIT_S} s")

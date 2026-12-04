@@ -40,6 +40,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from scripts.paper_2.v12.decompose import YEAR, run_block  # noqa: E402
+from scripts.paper_2.v12.run_guards import wait_for_memory  # noqa: E402
 
 FMT = "%Y-%m-%d %H:%M"
 
@@ -400,6 +401,8 @@ def main():
         stitched.write_text(json.dumps(full), encoding="utf-8")
         res["start_binaries"] = {"components": len(full["vars"]), "entries": sum(len(v) for v in full["vars"].values()),
                                  "census_missing": [k for k in binv if k not in full["vars"]]}
+    # rule (b), author 2026-12-04: before EVERY year step wait until the shared machine has room (run_guards.py)
+    res["year_memory_gate"] = wait_for_memory(log=lambda s: print(s, flush=True))
     log, rc, t_year = year_solve(args, work, stitched, cpu_group)
     res["timing_s"]["year_total"] = t_year
     res["year_rc"] = rc
