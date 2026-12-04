@@ -217,6 +217,7 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-04 10:48 | Zwei Schutzregeln aktiv (Abschnitt 9), Commit `2c5dcd0`. |
 | 2026-12-04 11:00 | HK2-RL zerlegt und Ladequellen ausgewertet, ohne Solver (Abschnitte 10 und 11). SB-HK2RL40-WP8-T0 im Jahresschritt; cap25: Monate 1–6 von 12 fertig. |
 | 2026-12-04 12:00 | Zusagelimit-Regel vom Autor bestätigt. Eingangsdatenfehler gefunden (Abschnitt 12), COP-Kopplung (13), Durchleiten (14), Zeitprotokoll (15). Wächter mit neuem Protokoll neu gestartet (11:49). Warteschlange läuft unverändert, Entscheidung offen. |
+| 2026-12-04 12:50 | `SB-HK2RL40-WP8-T0-none` fertig (0,123 %, ungenau); `SB-HK2RL35-WP0-T0-none` läuft seit 12:37. cap25: Monate 1–8 von 12 fertig. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -421,7 +422,7 @@ Das zeigt Regel (a) im Betrieb (Speicher reichte, trotzdem kein Start). Einen Wa
 
 Modellcode, Konfigurationen und Abgleichschlüssel (`16deddabc055e45c`) sind unverändert; `weg_ab.py` gehört nicht zum Schlüssel.
 
-### 10  HK2-RL zerlegt (ohne Solver; Stand: nur RL 40 bei WP 0)
+### 10  HK2-RL zerlegt (ohne Solver; Stand: RL 40; Tabelle WP 0, WP 8 darunter)
 
 Skript `scripts/paper_2/v13_decomp.py`, vollständige Tabellen `tables/hk2rl_zerlegung.md` / `.csv` (je Stufe auch WP 8, sobald gerechnet; RL 35 ebenso).
 
@@ -474,6 +475,12 @@ Keine andere Leitung erreicht in einem der Läufe 99 %. Bei WP 8 (ohne Speicher)
 - **Hub:** stündliche Rückverfolgung mit proportionaler Mischung an den Knoten. Das ist eine Zuordnungskonvention; die zweite Sicht (Differenzerzeugung) zeigt dasselbe Bild mit noch mehr KWK. Die Knotenbilanzen schließen (kleinster Rest ≥ 0 bis auf Rundung).
 - **Zyklen an der Quelle:** 2,3 (HK2) bzw. 2,7 GWh/a werden in derselben Stunde geladen und entladen. Warum das optimal ist, habe ich nicht untersucht; im Modell ist es erlaubt (Qc + Qd ≤ Anschlussleistung). Deshalb beide Zyklenzahlen.
 - Die Referenz HK2-WP8-T0 ist ungenau (0,149 %); das betrifft nur die zweite Sicht bei HK2.
+
+**Nachtrag WP 8** (Lauf `SB-HK2RL40-WP8-T0-none` fertig 04.12. 12:36, Breite 0,123 %, ungenau, nach der Regel nicht wiederholt):
+
+- Gegen HK2: Erholung [1,065; 1,129] M€/a; Mengenanteile Transport 91,0 %, Netzverluste 4,2 %, weniger Überschuss 4,9 %.
+- **Gegen HK0 dreht das Vorzeichen:** mit WP 8 ist RL40 um [0,163; 0,211] M€/a **billiger** als HK0 (ohne WP um [0,096; 0,140] teurer). Die WP spart bei RL40 [0,387; 0,438] M€/a, bei HK0 [0,087; 0,128] M€/a (SCOP 3,59 gegen 2,85, Folge des niedrigeren Vorlaufs).
+- Beides unter dem Vorbehalt der Abschnitte 12 (Eingangsdaten) und 13 (Rücklauf nicht im COP).
 - Tests zu 10 und 11: `tests/v12/test_v13_decomp.py` (5 Tests; mit den 7 Tests der Schutzregeln 12 grün).
 
 ### 12  Befund: Die Eingangsdaten sind in allen Läufen je 3 Stunden konstant (2026-12-04)
@@ -486,7 +493,7 @@ Ergebnis: 5.840 von 8.760 Zeitstempeln (66,7 %) werden nicht gefunden; diese Stu
 
 Skript `scripts/paper_2/v13_input_check.py`, vollständig in `tables/eingangsdaten_3h.md`.
 
-**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 22 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
+**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 23 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
 
 | Größe | SB Datei | SB Modell | MM Datei (Stundenmittel) | MM Modell |
 |---|---|---|---|---|
@@ -529,7 +536,7 @@ Skript `scripts/paper_2/v13_cop.py`, vollständig mit Formel und Datei:Zeile in 
 | | HK0 | HK2 | HK2-RL40 |
 |---|---|---|---|
 | Eingangsreihe COP, Jahresmittel | 2,919 | 3,756 | 3,756 |
-| SCOP WP8 ohne Speicher | 2,853 | 3,651 | steht noch aus (Monatsblöcke vorläufig 3,60) |
+| SCOP WP8 ohne Speicher | 2,853 | 3,651 | 3,589 |
 | SCOP WP8, Speicher an der Quelle | 2,927 | 3,447 | steht noch aus |
 | SCOP WP8, Hub (gleiche Anbindung) | steht noch aus | 3,640 | – |
 

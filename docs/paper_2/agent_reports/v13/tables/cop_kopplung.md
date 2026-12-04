@@ -37,7 +37,7 @@ Kontrolle gegen die Läufe (größte Abweichung nachgerechnet gegen exportiert):
 | Rücklauf der Stufe [°C] | gemessen, Mittel 61,5 | 45 | 40 |
 | Eingangsreihe COP, Mittel über 8.760 h | 2,919 | 3,756 | 3,756 |
 | Heißkanal COP, Mittel | 3,008 | 3,008 | 3,008 |
-| SCOP WP8, ohne Speicher | 2,853 | 3,651 | ausstehend |
+| SCOP WP8, ohne Speicher | 2,853 | 3,651 | 3,589 |
 | SCOP WP8, 146 MWh an der Quelle | 2,927 | 3,447 | ausstehend |
 | SCOP WP8, 146 MWh am Hub (gleiche Anbindung, C3) | ausstehend | 3,640 | – |
 | SCOP WP8, 146 MWh am Hub (unbeschränkt) | 2,849 | 3,637 | – |
