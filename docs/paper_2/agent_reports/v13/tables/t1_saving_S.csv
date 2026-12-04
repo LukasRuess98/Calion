@@ -1,7 +1,7 @@
 network,HK,WP_MW,TES_MWh,site,id,source,UB_EUR,LB_EUR,imprecise,S_lo,S_hi,resolved,verdict,note
 SB,HK0,8,0,none,SB-HK0-WP8-T0-none,solved,23132895.42543,23114061.38807,False,87301.15040000156,127786.16903000325,True,guenstiger,wie gerechnet (Preisvariante i)
-SB,HK0,0,146,hub,SB-HK0-WP0-T146-hub,solved,23642909.69,23604037.19705,True,-422713.11416999996,-362189.63994999975,True,teurer,wie gerechnet (Preisvariante i)
-SB,HK0,8,146,hub,SB-HK0-WP8-T146-hub,solved,23577335.21252,23530633.98245,True,-357138.6366899982,-288786.4253499992,True,teurer,wie gerechnet (Preisvariante i)
+SB,HK0,0,146,hub,SB-HK0-WP0-T146-hub,solved,23184857.84236,23148120.5852,True,35338.73347000033,93726.97190000117,True,guenstiger,wie gerechnet (Preisvariante i)
+SB,HK0,8,146,hub,SB-HK0-WP8-T146-hub,solved,23115559.3282,23075546.4397,True,104637.24763000011,166301.11740000173,True,guenstiger,wie gerechnet (Preisvariante i)
 SB,HK0,0,146,source,SB-HK0-WP0-T146-source,analytic,24002092.805155538,23980441.823885538,False,-781896.2293255366,-738594.266785536,True,teurer,wie gerechnet (Preisvariante i)
 SB,HK0,8,146,source,SB-HK0-WP8-T146-source,solved,23555091.43928,23541268.244,False,-334894.8634499982,-299420.6868999973,True,teurer,wie gerechnet (Preisvariante i)
 SB,HK2,8,0,none,SB-HK2-WP8-T0-none,solved,24051412.70714,24015695.24687,True,617409.557690002,689304.1251400001,True,guenstiger,wie gerechnet (Preisvariante i)

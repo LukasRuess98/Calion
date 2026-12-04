@@ -9,8 +9,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py`. k€/a, sofern nicht anders angegeben
 | Netz | HK | WP [MW] | TES [MWh] | Standort | Quelle | S [k€/a] | Urteil | imprecise |
 |---|---|---|---|---|---|---|---|---|
 | SB | HK0 | 8 | 0 | none | solved | [87.3; 127.8] | guenstiger |  |
-| SB | HK0 | 0 | 146 | hub | solved | [-422.7; -362.2] | teurer | ja |
-| SB | HK0 | 8 | 146 | hub | solved | [-357.1; -288.8] | teurer | ja |
+| SB | HK0 | 0 | 146 | hub | solved | [35.3; 93.7] | guenstiger | ja |
+| SB | HK0 | 8 | 146 | hub | solved | [104.6; 166.3] | guenstiger | ja |
 | SB | HK0 | 0 | 146 | source | analytic | [-781.9; -738.6] | teurer |  |
 | SB | HK0 | 8 | 146 | source | solved | [-334.9; -299.4] | teurer |  |
 | SB | HK2 | 8 | 0 | none | solved | [617.4; 689.3] | guenstiger | ja |
@@ -33,8 +33,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py`. k€/a, sofern nicht anders angegeben
 
 | Netz | HK | WP | Standort | TES [MWh] | Zyklen/a | Direktentladung | ΔT_TES [K] |
 |---|---|---|---|---|---|---|---|
-| SB | HK0 | 0 | hub | 146 | 162.0 | 0.00 | 27.5 |
-| SB | HK0 | 8 | hub | 146 | 149.1 | 0.00 | 27.5 |
+| SB | HK0 | 0 | hub | 146 | 161.7 | 0.00 | 27.5 |
+| SB | HK0 | 8 | hub | 146 | 149.3 | 0.00 | 27.5 |
 | SB | HK0 | 8 | source | 146 | 116.8 | 0.10 | 27.5 |
 | SB | HK2 | 0 | hub | 146 | 228.9 | 0.00 | 44.0 |
 | SB | HK2 | 8 | hub | 146 | 210.7 | 0.00 | 44.0 |
@@ -50,8 +50,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py`. k€/a, sofern nicht anders angegeben
 
 | Netz | HK | WP | Standort | 1 | 2 | 3 | 4 | 5 | Σ Betrieb |
 |---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | 0 | hub | Grid_sell_revenue -503.3 | Fuel 51.8 | Demand_charge -8.1 | CO2 4.6 | OM_variable 3.9 | -456.1 |
-| SB | HK0 | 8 | hub | Grid_sell_revenue -436.6 | Fuel 17.3 | Demand_charge 10.9 | Grid_energy 4.3 | Dump -1.6 | -405.1 |
+| SB | HK0 | 0 | hub | Grid_sell_revenue -501.1 | Fuel 49.7 | Demand_charge -8.1 | CO2 3.7 | OM_variable 3.7 | -456.9 |
+| SB | HK0 | 8 | hub | Grid_sell_revenue -441.0 | Fuel 32.0 | Demand_charge -2.2 | OM_variable 2.2 | Dump -1.7 | -409.9 |
 | SB | HK0 | 8 | source | Fuel -447.3 | Grid_sell_revenue 172.2 | CO2 -98.4 | OM_variable -33.1 | Demand_charge -2.2 | -408.2 |
 | SB | HK2 | 0 | hub | Grid_sell_revenue -706.3 | Fuel 55.2 | CO2 -17.0 | OM_variable 2.4 | Dump -2.1 | -667.8 |
 | SB | HK2 | 8 | hub | Grid_sell_revenue -597.8 | Fuel 59.0 | Demand_charge -21.1 | CO2 -15.0 | Grid_energy -7.5 | -583.2 |

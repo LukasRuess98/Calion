@@ -171,7 +171,7 @@ def point_row(work: Path, name: str) -> dict | None:
     if name in NOTES:
         out["note"] = NOTES[name]
     out["method"] = method
-    out["source_dir"] = str(work.relative_to(ROOT)).replace("\\", "/")
+    out["source_dir"] = str(work.resolve().relative_to(ROOT)).replace("\\", "/")   # --out-base may be relative (v13 queue)
     tol = TOL.get(out["network"], 0.10)
     w = out.get("width_pct")
     out["tolerance_pct"] = tol

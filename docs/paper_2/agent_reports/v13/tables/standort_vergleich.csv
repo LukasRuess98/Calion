@@ -1,3 +1,3 @@
 network,HK,WP_MW,TES_MWh,hub_valid,source_valid,S_T_hub_lo,S_T_hub_hi,S_T_source_lo,S_T_source_hi,intervals_overlap,diff_hub_minus_source_lo,diff_hub_minus_source_hi,verdict,diff_interval_verdict,imprecise_point_involved
-SB,HK0,8,146,False,True,,,154271.7019428725,186928.9345828744,,,,nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1),,True
+SB,HK0,8,146,True,True,-1497.9401300027966,57348.98572999984,154271.7019428725,186928.9345828744,False,-169592.83735287585,-115756.753572874,Quelle höher,Quelle höher,True
 SB,HK2,8,146,True,True,85974.08334333281,130514.92689333315,169398.97633586754,223633.12058586557,False,-101941.576972534,-74601.50971253315,Quelle höher,Quelle höher,True

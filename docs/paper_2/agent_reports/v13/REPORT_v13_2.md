@@ -206,6 +206,12 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-02 23:52 | Echte C1-Aufbauten kontrolliert: `refs.json` T_RL,ref = 61,529 °C (wie Stufe 1c), Protokoll „TES tes_sb = 146,00 MWh / **94,860 MW** at S1 (hub)", „rescaled 51.8 → 94.9 MW (ΔT 27,47 K)", Tank degressiv V = 5.530 m³ → 1.651.290 € (299 €/m³). Die Grenze und der Tankpreis gelten im echten Lauf. |
 | 2026-12-03 00:36 | Beide C1-Spuren lösen (Monatsblöcke, Spur A m01 bei Lücke 0,03 %, Spur B m02 bei 0,02 %), je ca. 6 GB, 92,6 GB RAM frei, keine Eingriffe in die Warteschlange. Antworten zu Mindestfüllstand, IIS und η_strat: Abschnitte 3–6; Code und Tests (28 grün) committet. |
 | 2026-12-03 | Entscheidung des Autors: η_strat = 0,85 bleibt Basis; DEA-Tankpreis (213 €/m³ bei 5.530 m³) als Sensitivitätsspalte ohne Solver ergänzt (Abschnitt 7, 30 Tests grün). Warteschlange unberührt. |
+| 2026-12-03 15:08 | Jahresschritt SB-HK0-WP0-T146-Hub: „Out of memory in LP reader“ (fremde Prozesse belegten den Speicher), Monate gültig; Warteschlange ging weiter (Abschnitt 8). |
+| 2026-12-03 20:12 | Fortsetzung des Jahresschritts abgeschlossen (Breite 0,158 %). |
+| 2026-12-03 22:40 | SB-HK0-WP8-T146-Hub fertig (0,173 %): **C1 abgeschlossen**. |
+| 2026-12-04 03:15 | C3 SB-HK2-WP8-T146-Hub-cap42 fertig (0,051 %). |
+| 2026-12-04 07:55 | C2 SB-HK2RL40-WP0-T0 fertig (0,095 %). |
+| 2026-12-04 10:40 | Laufen: SB-HK2RL40-WP8-T0 (Jahresschritt), SB-HK0-WP8-T146-Hub-cap25 (Monat 7 von 12). C1-Bericht siehe Abschnitt 8. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -349,3 +355,36 @@ Aussagen:
 - **MM: S_T bleibt bei jedem Preismodell negativ** (bei η = 0,85 zwischen −21 und −10 k€/a); die Schlussfolgerung „MM trägt den Speicher nicht“ hängt nicht am Tankpreis.
 - Beide DEA-Anker zusammen (Preis 213 € und η = 0,90): SB-HK0-Quelle [190,6; 223,3] k€/a, SB-HK2-Quelle [195,3; 249,5] k€/a. Das ist die günstigste Lesart; die Basis liegt in beiden Parametern auf der konservativen Seite.
 - **Grenzen der Vergleichbarkeit (nicht geprüft, nur benannt):** (1) Umfang: DEA gilt für Tank mit Fundament, Planung und tanknahe Armaturen, **ohne** Technikgebäude, Pumpen, Wärmeübertrager, Rohre und Netzanschluss (S. 61); was die degressive Modellkurve umfasst, habe ich nicht gegen diesen Umfang abgeglichen. (2) Preisjahr: An der Formel steht kein Preisjahr; der Leitfaden des Katalogs (S. 19) nennt reale Preise auf dem Niveau 2020 ohne MwSt. Eine Teuerung seit 2020 würde den DEA-Preis anheben und die Spalte zur Basis hin verschieben. (3) Nur atmosphärische Tanks (S. 61), passend zur Kampagne. Deshalb bleibt die DEA-Spalte eine Sensitivität und die degressive Modellkurve der Hauptwert.
+
+### 8  C1-Bericht (Stand 2026-12-04 10:40) und erste C3- und C2-Ergebnisse
+
+Quelle: `runs_v13.csv`, `tables/` (`endtabelle.md`, `c3_gleiche_anbindung.md`, `hk2rl.md`), Auswertung ohne Solver (`v13_eval.py`; Balance-Gate ok, Abgleich der Annuitäten ohne Abweichung). Alle vier fertigen v13-Läufe: `balance_status = ok`.
+
+**C1: die HK0-Hubs sind bei 94,86 MW gültig.** Die genutzte Spitze max(Q_lade + Q_entlade) ist in beiden Läufen exakt 94,860 MW, die Grenze bindet also.
+
+| Punkt | Intervallbreite | Status | S_T (ii) [k€/a] | Urteil | B [k€/a] | S_T ohne Zyklusstrafe (Punktschätzung) |
+|---|---|---|---|---|---|---|
+| SB-HK0-WP0-T146-Hub | 0,158 % | ungenau (nicht wiederholt) | [35,3; 93,7] | Speicher lohnt | [338,4; 396,8] | 153,9 |
+| SB-HK0-WP8-T146-Hub | 0,173 % | ungenau (nicht wiederholt) | [−1,5; 57,3] | **nicht aufgelöst** | [301,6; 360,4] | 106,8 |
+| zum Vergleich: SB-HK0-WP8-T146-Quelle (genutzt 24,9 MW) | – | – | [154,3; 186,9] | Speicher lohnt | [319,2; 351,9] | 243,2 |
+
+Tankannuität 115,7 k€/a, Anbindungsannuität am Hub 187,4 k€/a (94,86 MW), an der Quelle 49,3 k€/a (24,9 MW). Beide Hub-Läufe liegen über der Toleranz 0,10 %; nach der Regel werden sie nicht wiederholt.
+
+**I_S am HK0-Hub bei WP8: nicht aufgelöst, [−95,2; +22,0] k€/a** (T- und WT-Punkt beide bei 94,86 MW). Ursache ist die Breite der beiden ungenauen Hub-Läufe (36,7 und 40,0 k€/a) zusammen mit den Referenzpunkten.
+
+**C3 bei HK2: bei gleicher Anschlussleistung ist der Hub besser.** `SB-HK2-WP8-T146-hub-cap42` (Breite 0,051 %, ok):
+
+| HK2 / WP8 | genutzte Spitze [MW] | S_T (ii) [k€/a] |
+|---|---|---|
+| Hub, cap_p = Quellspitze (C3) | 42,3 | [236,8; 284,7] |
+| Quelle | 42,3 | [169,4; 223,6] |
+| Hub unbeschränkt (v12) | 127,0 | [86,0; 130,5] |
+
+Differenz Hub − Quelle über die gemeinsame Referenz: **[+48,9; +79,6] k€/a**. Bei gleicher Spitze hebt sich die Anbindungsannuität auf, deshalb ist die Differenz bei 8,8 / 22,1 / 28,2 / 76,3 k€/MW dieselbe. **Die frühere Aussage „Quelle besser bei HK2“ war damit ein Effekt der Anschlussgröße des Hubs**, nicht des Standorts. Einschränkungen: Die Grenze 42,3 MW ist die Spitze des Quellpunkts und für den Hub nicht optimiert. Der Hub lädt und entlädt deutlich mehr (29,3 gegen 11,0 GWh/a entladen); ohne Zyklusstrafe liegt er in der Punktschätzung weiter vorn (392,5 gegen 250,3 k€/a). Die Referenz HK2-WP8-T0 ist ungenau, sie kürzt sich in der Differenz heraus. **HK0 bei gleicher Anschlussleistung (cap25) rechnet noch.**
+
+**C2, erster Punkt (HK2-RL40, WP0-T0, Breite 0,095 %, ok):** TAC(RL40) − TAC(HK0) = [0,096; 0,140] M€/a. Vom HK2-Nachteil (1,43 bis 1,49 M€/a) bleiben **6 bis 10 %**. AVA-Wärme 336,5 GWh/a (HK2: 320,5; HK0: 341,5). WP8 und RL35 stehen noch aus.
+
+**Abweichungen bei den Läufen**
+1. **Speichermangel im Jahresschritt.** Der Jahresschritt von `SB-HK0-WP0-T146-hub` brach am 03.12. um 15:08 mit „Out of memory in LP reader“ ab. Ein Prozess eines anderen Kontos hatte zeitweise rund 300 GB zugesagt, frei waren 12 GB Zusagelimit. `scenario_runner` endet dabei mit rc 0, die Warteschlange meldete deshalb „done rc=0 width None“ und ging zum nächsten Punkt. Die 12 Monatsblöcke blieben gültig.
+2. **Fortsetzung.** Neues Betriebsskript `scripts/paper_2/v12/stufe1d_year_resume.py`: wartet auf freien Speicher (RAM ≥ 60 GB und Zusagelimit ≥ 80 GB, drei Messungen) und wiederholt dann denselben `weg_ab.py`-Aufruf; fertige Monate werden wiederverwendet. Wiederholung 03.12. 15:48 bis 20:12, Start akzeptiert, Breite 0,158 %. Währenddessen liefen drei SB-Rechnungen statt zwei (zwei Monatsspuren und ein Jahresschritt). Modell, Methode und Startmodus sind unverändert. Der erste Versuch liegt als `year_oom_attempt1*` im Arbeitsordner.
+3. **`runs_log.py`** brach bei relativem `--out-base` ab, `runs_v13.csv` blieb deshalb nach dem 03.12. 15:08 leer bzw. ohne Aktualisierung. Behoben (`work.resolve()`), Tabelle neu erzeugt. Keine Rechenergebnisse betroffen.

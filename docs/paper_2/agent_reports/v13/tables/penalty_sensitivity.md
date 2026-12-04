@@ -4,6 +4,8 @@ Die Strafe bleibt in der Hauptrechnung (konservative Annahme, Entscheidung 5 des
 
 | Netz | HK | Standort | WP | S_T mit Strafe (Punkt) | Strafe | **S_T ohne Strafe (Punkt)** | S_T Hauptintervall (certified) | imprecise |
 |---|---|---|---|---|---|---|---|---|
+| SB | HK0 | hub | 0 | 57.0 | 96.9 | **153.9** | [35.3; 93.7] | ja |
+| SB | HK0 | hub | 8 | 17.3 | 89.5 | **106.8** | [-1.5; 57.3] | ja |
 | SB | HK0 | source | 8 | 173.1 | 70.1 | **243.2** | [154.3; 186.9] |  |
 | SB | HK2 | hub | 0 | 210.4 | 136.8 | **347.2** | [174.3; 212.9] | ja |
 | SB | HK2 | hub | 8 | 121.7 | 125.9 | **247.6** | [86.0; 130.5] | ja |

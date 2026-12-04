@@ -10,8 +10,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 
 | Netz | HK | Standort | WP | Status | A_tank | A_conn | Strafe | B (Betriebseinsparung) | **S_T** | Urteil | S_T ohne Strafe (Punkt) | imprecise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 0 | ungültig (>Grenze) |  |  | 97.0 | [337.5; 398.1] | **n/a** | ungültig |  | ja |
-| SB | HK0 | hub | 8 | ungültig (>Grenze) |  |  | 89.3 | [297.0; 362.5] | **n/a** | ungültig |  | ja |
+| SB | HK0 | hub | 0 | ok | 115.7 | 187.4 | 96.9 | [338.4; 396.8] | **[35.3; 93.7]** | Speicher lohnt | 153.9 | ja |
+| SB | HK0 | hub | 8 | ok | 115.7 | 187.4 | 89.5 | [301.6; 360.4] | **[-1.5; 57.3]** | nicht aufgelöst | 106.8 | ja |
 | SB | HK0 | source | 0 | Ecke (analytisch) | 115.7 | 49.3 | 0.0 | [-21.7; 21.7] | **[-186.6; -143.3]** | Speicher lohnt nicht | -164.9 |  |
 | SB | HK0 | source | 8 | ok | 115.7 | 49.3 | 70.1 | [319.2; 351.9] | **[154.3; 186.9]** | Speicher lohnt | 243.2 |  |
 | SB | HK2 | hub | 0 | ok | 83.2 | 237.4 | 136.8 | [494.9; 533.5] | **[174.3; 212.9]** | Speicher lohnt | 347.2 | ja |
@@ -31,8 +31,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 
 | Netz | HK | Standort | WP | genutzte Spitze [MW] | S_T (i) wie gerechnet | S_T (ii) **Haupt** | S_T (iii) Grenze | P (ii) / (iii) [MW] | imprecise |
 |---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 0 | 130.7 (ungültig) | [-422.7; -362.2] | **n/a** | n/a | n/a | ja |
-| SB | HK0 | hub | 8 | 131.3 (ungültig) | [-463.3; -397.7] | **n/a** | n/a | n/a | ja |
+| SB | HK0 | hub | 0 | 94.9 | [35.3; 93.7] | **[35.3; 93.7]** | [35.3; 93.7] | 94.9 / 94.86 | ja |
+| SB | HK0 | hub | 8 | 94.9 | [-1.5; 57.3] | **[-1.5; 57.3]** | [-1.5; 57.3] | 94.9 / 94.86 | ja |
 | SB | HK0 | source | 0 |  | [-781.9; -738.6] | **[-186.6; -143.3]** | [-324.7; -281.4] | 24.9 / 94.86 |  |
 | SB | HK0 | source | 8 | 24.9 | [-441.0; -408.4] | **[154.3; 186.9]** | [16.1; 48.8] | 24.9 / 94.86 |  |
 | SB | HK2 | hub | 0 | 120.2 | [-90.8; -52.1] | **[174.3; 212.9]** | [111.5; 150.2] | 120.2 / 151.95 | ja |
@@ -52,8 +52,8 @@ Erzeugt von `scripts/paper_2/v12_eval.py` (ohne Solver). Alle Werte k€/a als I
 
 | Netz | HK | Standort | WP | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | davon direkt / Vorwärmung [MWh] | Zyklen/a | Spitze [MW] | Break-even Tank [€/m³] | angesetzt degr. [€/m³] | (i) alt [€/m³] |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 0 | [2,312; 2,726] | [14.3; 16.8] | 23,647 | 0 / 23,647 | 162.0 | 130.7 | n/a (ungültig) | 299 | 1218 |
-| SB | HK0 | hub | 8 | [2,034; 2,483] | [13.6; 16.7] | 21,765 | 0 / 21,765 | 149.1 | 131.3 | n/a (ungültig) | 299 | 1218 |
+| SB | HK0 | hub | 0 | [2,318; 2,718] | [14.3; 16.8] | 23,607 | 0 / 23,607 | 161.7 | 94.9 | [390; 541] | 299 | 1218 |
+| SB | HK0 | hub | 8 | [2,066; 2,469] | [13.8; 16.5] | 21,794 | 0 / 21,794 | 149.3 | 94.9 | [295; 447] | 299 | 1218 |
 | SB | HK0 | source | 0 | n/a (Ecke) | n/a |  |  |  |  | n/a | 299 | 1218 |
 | SB | HK0 | source | 8 | [2,186; 2,410] | [18.7; 20.6] | 17,056 | 1,681 / 15,375 | 116.8 | 24.9 | [697; 781] | 299 | 1218 |
 | SB | HK2 | hub | 0 | [3,389; 3,654] | [14.8; 16.0] | 33,414 | 0 / 33,414 | 228.9 | 120.2 | [1,065; 1,225] | 344 | 1229 |
@@ -79,7 +79,7 @@ I_S > 0: Komplemente, < 0: Substitute. Formel aus v12 Teil E2. **Unabhängig von
 
 | Netz | HK | Standort | cap_p T / WT [MW] | gleiche Anschlussleistung | **I_S (gleiche Anschlussleistung)** | Urteil | I_S je Punkt bepreist (ii) [Info] | ΔI_S (ii)−(i) | S_T bei WP=w (ii) | Hinweis |
 |---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | hub | 146.0 / 146.0 | ja | n/a | **ungültig (Spitze über Grenze)** | n/a | n/a | n/a | ungültig: Spitze über Grenze; (i) nur zur Ansicht; imprecise beteiligt |
+| SB | HK0 | hub | 94.9 / 94.9 | ja | [-95.2; 22.0] | **nicht aufgelöst** | [-95.2; 22.0] | 0.0 | [-1.5; 57.3] | imprecise beteiligt |
 | SB | HK0 | source | 146.0 / 146.0 | ja | [297.6; 373.5] | **strukturell** | [297.6; 373.5] | 0.0 | [154.3; 186.9] | Ecke analytisch |
 | SB | HK2 | hub | 146.0 / 146.0 | ja | [-113.4; -30.2] | **Substitute** | [-127.0; -43.7] | -13.5 | [86.0; 130.5] | imprecise beteiligt |
 | SB | HK2 | source | 146.0 / 146.0 | ja | [300.0; 426.6] | **strukturell** | [300.0; 426.6] | 0.0 | [169.4; 223.6] | imprecise beteiligt; Ecke analytisch |
@@ -94,8 +94,8 @@ Spitze = max_t (Q_lade + Q_entlade) (ein gemeinsamer Anschluss, `Qc + Qd ≤ cap
 
 | Netz | HK | WP | Standort | Spitze [MW] | ΔT_TES [K] | Leitungsgrenze ΔT-skaliert [MW] | P/E · E [MW] | wirksame Grenze [MW] | Reserve [MW] | Auslastung | h > Grenze | gültig | als gerechnet (cap_p) [MW] |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | 0 | hub | 130.7 | 27.47 | 94.86 | 146.0 | 94.86 | -35.8 | 138 % | 71 | **NEIN** | 146.0 |
-| SB | HK0 | 8 | hub | 131.3 | 27.47 | 94.86 | 146.0 | 94.86 | -36.5 | 138 % | 66 | **NEIN** | 146.0 |
+| SB | HK0 | 0 | hub | 94.9 | 27.47 | 94.86 | 146.0 | 94.86 | 0.0 | 100 % | 0 | ja | 94.9 |
+| SB | HK0 | 8 | hub | 94.9 | 27.47 | 94.86 | 146.0 | 94.86 | 0.0 | 100 % | 0 | ja | 94.9 |
 | SB | HK0 | 8 | source | 24.9 | 27.47 | 94.86 | 146.0 | 94.86 | 69.9 | 26 % | 0 | ja | 146.0 |
 | SB | HK2 | 0 | hub | 120.2 | 44.00 | 151.95 | 146.0 | 146.00 | 25.8 | 82 % | 0 | ja | 146.0 |
 | SB | HK2 | 8 | hub | 127.0 | 44.00 | 151.95 | 146.0 | 146.00 | 19.0 | 87 % | 0 | ja | 146.0 |
@@ -113,7 +113,7 @@ Urteil nach Auftrag v13.2 Teil B: überlappen die Intervalle von S_T(Hub) und S_
 
 | Netz | HK | WP | S_T Hub (ii) | S_T Quelle (ii) | Intervalle überlappen | Urteil | S_T(Hub) − S_T(Quelle) | Differenz-Urteil | imprecise |
 |---|---|---|---|---|---|---|---|---|---|
-| SB | HK0 | 8 | ungültig | [154.3; 186.9] |  | **nicht entscheidbar: Hub-Punkt ungültig (Neurechnung C1)** | n/a |  | ja |
+| SB | HK0 | 8 | [-1.5; 57.3] | [154.3; 186.9] | nein | **Quelle höher** | [-169.6; -115.8] | Quelle höher | ja |
 | SB | HK2 | 8 | [86.0; 130.5] | [169.4; 223.6] | nein | **Quelle höher** | [-101.9; -74.6] | Quelle höher | ja |
 
 ## E8  Rangfolge Hub gegen Quelle bei WP = w als Funktion des Anschlusspreises (v13.2)
@@ -122,10 +122,10 @@ Anschlusspreis [k€/MW] aus der dokumentierten Spanne (8,8 / 22,1 Skalenregel; 
 
 | Netz | HK | WP | Preis [k€/MW] | Spitze Hub / Quelle [MW] | S_T Hub | S_T Quelle | Urteil | S_T(Hub) − S_T(Quelle) |
 |---|---|---|---|---|---|---|---|---|
-| SB | HK0 | 8 | 8.8 | 131.3 / 24.9 | ungültig | [188.2; 220.8] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
-| SB | HK0 | 8 | 22.1 | 131.3 / 24.9 | ungültig | [164.9; 197.6] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
-| SB | HK0 | 8 | 28.2 | 131.3 / 24.9 | ungültig | [154.3; 186.9] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
-| SB | HK0 | 8 | 76.3 | 131.3 / 24.9 | ungültig | [70.2; 102.9] | **nicht entscheidbar: Hub-Punkt ungültig** | n/a |
+| SB | HK0 | 8 | 8.8 | 94.9 / 24.9 | [127.4; 186.3] | [188.2; 220.8] | **Quelle höher** | [-74.6; -20.7] |
+| SB | HK0 | 8 | 22.1 | 94.9 / 24.9 | [39.0; 97.9] | [164.9; 197.6] | **Quelle höher** | [-139.7; -85.9] |
+| SB | HK0 | 8 | 28.2 | 94.9 / 24.9 | [-1.5; 57.3] | [154.3; 186.9] | **Quelle höher** | [-169.6; -115.8] |
+| SB | HK0 | 8 | 76.3 | 94.9 / 24.9 | [-321.1; -262.3] | [70.2; 102.9] | **Quelle höher** | [-405.2; -351.3] |
 | SB | HK2 | 8 | 8.8 | 127.0 / 42.3 | [258.6; 303.2] | [226.9; 281.2] | **nicht getrennt** | [13.2; 40.5] |
 | SB | HK2 | 8 | 22.1 | 127.0 / 42.3 | [140.3; 184.8] | [187.5; 241.7] | **Quelle höher** | [-65.7; -38.4] |
 | SB | HK2 | 8 | 28.2 | 127.0 / 42.3 | [86.0; 130.5] | [169.4; 223.6] | **Quelle höher** | [-101.9; -74.6] |
@@ -166,9 +166,9 @@ Investition Speicher = Tank (alt: α·V+β·N) × (ANF + O&M); Investition Anbin
 | Lauf | Inv. Speicher | Inv. Anbindung | Inv. sonst | Betrieb | Strafe | Σ | Zielfunktion | Residuum |
 |---|---|---|---|---|---|---|---|---|
 | SB-HK0-WP0-T0-none | 0 | 0 | 1,547,000 | 21,694,848 | 0 | 23,241,847.56 | 23,241,847.56 | -3.49e-06 |
-| SB-HK0-WP0-T146-hub | 471,829 | 288,416 | 1,547,000 | 21,238,776 | 97,024 | 23,643,045.74 | 23,643,045.74 | -1.79e-07 |
+| SB-HK0-WP0-T146-hub | 115,675 | 187,391 | 1,547,000 | 21,237,928 | 96,864 | 23,184,857.84 | 23,184,857.84 | -7.38e-07 |
 | SB-HK0-WP8-T0-none | 0 | 0 | 2,409,535 | 20,723,360 | 0 | 23,132,895.43 | 23,132,895.43 | -4.12e-06 |
-| SB-HK0-WP8-T146-hub | 471,829 | 288,416 | 2,409,535 | 20,318,211 | 89,344 | 23,577,335.21 | 23,577,335.21 | 2.89e-06 |
+| SB-HK0-WP8-T146-hub | 115,675 | 187,391 | 2,409,535 | 20,313,496 | 89,462 | 23,115,559.33 | 23,115,559.33 | -1.55e-06 |
 | SB-HK0-WP8-T146-source | 471,829 | 288,416 | 2,409,535 | 20,315,192 | 70,119 | 23,555,091.44 | 23,555,091.44 | -3.04e-06 |
 | SB-HK2-WP0-T0-none | 0 | 0 | 1,547,000 | 23,157,999 | 0 | 24,704,999.37 | 24,704,999.37 | 5.31e-06 |
 | SB-HK2-WP0-T146-hub | 297,203 | 288,416 | 1,547,000 | 22,490,190 | 136,776 | 24,759,584.80 | 24,759,584.80 | -1.99e-06 |

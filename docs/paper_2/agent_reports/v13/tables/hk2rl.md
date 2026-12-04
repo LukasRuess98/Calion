@@ -4,16 +4,16 @@ M€/a bzw. GWh/a, Intervalle aus den zertifizierten Schranken. Der HK2-Nachteil
 
 | Größe | HK0 (Messung) | HK2 (RL 45) | HK2-RL40 | HK2-RL35 |
 |---|---|---|---|---|
-| TAC WP0-T0 [M€/a] | [23.220; 23.242] | [24.669; 24.705] (imprecise) | – | – |
-| TAC − TAC(HK0) [M€/a] | [-0.022; 0.022] | [1.427; 1.485] | – | – |
-| TAC − TAC(HK2) [M€/a] | [-1.485; -1.427] | [-0.036; 0.036] | – | – |
-| Anteil des HK2-Nachteils, der verbleibt | [-2 %; 2 %] | [96 %; 104 %] | – | – |
-| AVA-Wärme WP0 [GWh/a] | 341.5 | 320.5 | – | – |
+| TAC WP0-T0 [M€/a] | [23.220; 23.242] | [24.669; 24.705] (imprecise) | [23.338; 23.360] | – |
+| TAC − TAC(HK0) [M€/a] | [-0.022; 0.022] | [1.427; 1.485] | [0.096; 0.140] | – |
+| TAC − TAC(HK2) [M€/a] | [-1.485; -1.427] | [-0.036; 0.036] | [-1.367; -1.308] | – |
+| Anteil des HK2-Nachteils, der verbleibt | [-2 %; 2 %] | [96 %; 104 %] | [6 %; 10 %] | – |
+| AVA-Wärme WP0 [GWh/a] | 341.5 | 320.5 | 336.5 | – |
 | AVA-Wärme WP8 [GWh/a] | 341.2 | 320.6 | – | – |
-| Gaskessel WP0 [GWh/a] | 58.9 | 68.0 | – | – |
-| Speicherwert S_T WP8, Quelle, (ii) [k€/a] | [154.3; 186.9] | [169.4; 223.6] | – | – |
-| … Punktschätzung ohne Strafe [k€/a] | 243.2 | 250.3 | – | – |
-| Betriebseinsparung B [k€/a] | [319.2; 351.9] | [336.2; 390.4] | – | – |
+| Gaskessel WP0 [GWh/a] | 58.9 | 68.0 | 60.5 | – |
+| Speicherwert S_T WP8, Quelle, (ii) [k€/a] | [154.3; 186.9] | [169.4; 223.6] | n/a | – |
+| … Punktschätzung ohne Strafe [k€/a] | 243.2 | 250.3 |  | – |
+| Betriebseinsparung B [k€/a] | [319.2; 351.9] | [336.2; 390.4] | n/a | – |
 | Break-even Tankpreis [€/m³] | [697; 781] | [1,044; 1,269] | – | – |
 | angesetzter Tankpreis degr. [€/m³] | 299 | 344 | – | – |
 | Tankvolumen 146 MWh [m³] / ΔT_TES [K] | 5,530 / 27.47 | 3,452 / 44.00 | – | – |
