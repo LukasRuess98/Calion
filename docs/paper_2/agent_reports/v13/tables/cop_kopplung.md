@@ -39,7 +39,7 @@ Kontrolle gegen die Läufe (größte Abweichung nachgerechnet gegen exportiert):
 | Heißkanal COP, Mittel | 3,008 | 3,008 | 3,008 |
 | SCOP WP8, ohne Speicher | 2,853 | 3,651 | 3,589 |
 | SCOP WP8, 146 MWh an der Quelle | 2,927 | 3,447 | ausstehend |
-| SCOP WP8, 146 MWh am Hub (gleiche Anbindung, C3) | ausstehend | 3,640 | – |
+| SCOP WP8, 146 MWh am Hub (gleiche Anbindung, C3) | 2,849 | 3,640 | – |
 | SCOP WP8, 146 MWh am Hub (unbeschränkt) | 2,849 | 3,637 | – |
 
 Eingangsreihe HK2-RL40 = HK2 (größte Abweichung 0.0e+00). Unterschiede im SCOP zwischen HK2 und RL40 kommen nur aus den Betriebsstunden.

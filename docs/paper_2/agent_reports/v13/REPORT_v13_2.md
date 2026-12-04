@@ -218,6 +218,7 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-04 11:00 | HK2-RL zerlegt und Ladequellen ausgewertet, ohne Solver (Abschnitte 10 und 11). SB-HK2RL40-WP8-T0 im Jahresschritt; cap25: Monate 1–6 von 12 fertig. |
 | 2026-12-04 12:00 | Zusagelimit-Regel vom Autor bestätigt. Eingangsdatenfehler gefunden (Abschnitt 12), COP-Kopplung (13), Durchleiten (14), Zeitprotokoll (15). Wächter mit neuem Protokoll neu gestartet (11:49). Warteschlange läuft unverändert, Entscheidung offen. |
 | 2026-12-04 12:50 | `SB-HK2RL40-WP8-T0-none` fertig (0,123 %, ungenau); `SB-HK2RL35-WP0-T0-none` läuft seit 12:37. cap25: Monate 1–8 von 12 fertig. |
+| 2026-12-04 21:00 | `SB-HK0-WP8-T146-hub-cap25` fertig (0,153 %, ungenau): C3 vollständig. `SB-HK2RL35-WP0-T0-none` fertig (0,090 %). Es laufen `SB-HK2RL35-WP8-T0-none` und `SB-HK2RL40-WP8-T146-source`; danach fehlt noch `SB-HK2RL35-WP8-T146-source`. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -386,7 +387,19 @@ Tankannuität 115,7 k€/a, Anbindungsannuität am Hub 187,4 k€/a (94,86 MW), 
 | Quelle | 42,3 | [169,4; 223,6] |
 | Hub unbeschränkt (v12) | 127,0 | [86,0; 130,5] |
 
-Differenz Hub − Quelle über die gemeinsame Referenz: **[+48,9; +79,6] k€/a**. Bei gleicher Spitze hebt sich die Anbindungsannuität auf, deshalb ist die Differenz bei 8,8 / 22,1 / 28,2 / 76,3 k€/MW dieselbe. **Die frühere Aussage „Quelle besser bei HK2“ war damit ein Effekt der Anschlussgröße des Hubs**, nicht des Standorts. Einschränkungen: Die Grenze 42,3 MW ist die Spitze des Quellpunkts und für den Hub nicht optimiert. Der Hub lädt und entlädt deutlich mehr (29,3 gegen 11,0 GWh/a entladen); ohne Zyklusstrafe liegt er in der Punktschätzung weiter vorn (392,5 gegen 250,3 k€/a). Die Referenz HK2-WP8-T0 ist ungenau, sie kürzt sich in der Differenz heraus. **HK0 bei gleicher Anschlussleistung (cap25) rechnet noch.**
+Differenz Hub − Quelle über die gemeinsame Referenz: **[+48,9; +79,6] k€/a**. Bei gleicher Spitze hebt sich die Anbindungsannuität auf, deshalb ist die Differenz bei 8,8 / 22,1 / 28,2 / 76,3 k€/MW dieselbe. **Die frühere Aussage „Quelle besser bei HK2“ war damit ein Effekt der Anschlussgröße des Hubs**, nicht des Standorts. Einschränkungen: Die Grenze 42,3 MW ist die Spitze des Quellpunkts und für den Hub nicht optimiert. Der Hub lädt und entlädt deutlich mehr (29,3 gegen 11,0 GWh/a entladen); ohne Zyklusstrafe liegt er in der Punktschätzung weiter vorn (392,5 gegen 250,3 k€/a). Die Referenz HK2-WP8-T0 ist ungenau, sie kürzt sich in der Differenz heraus. HK0 folgt im nächsten Absatz.
+
+**C3 bei HK0 (Stand 04.12. 20:50): bei gleicher Anschlussleistung liegt die Quelle vorn.** `SB-HK0-WP8-T146-hub-cap25` (Breite 0,153 %, ungenau, nach der Regel nicht wiederholt; Monate 4 bis 6 mit zweitem Durchgang):
+
+| HK0 / WP8 | genutzte Spitze [MW] | S_T (ii) [k€/a] | B [k€/a] |
+|---|---|---|---|
+| Hub, cap_p = Quellspitze (C3) | 24,9 | [81,7; 135,8] | [246,6; 300,8] |
+| Quelle | 24,9 | [154,3; 186,9] | [319,2; 351,9] |
+| Hub unbeschränkt (C1) | 94,9 | [−1,5; 57,3] | [301,6; 360,4] |
+
+Differenz Hub − Quelle über die gemeinsame Referenz: **[−86,4; −37,3] k€/a**. **Dieses Urteil ist offen:** der Quellpunkt enthält WP-Wärme über der Abwärmegrenze (Abschnitt 14: 4,7 GWh/a nach Modellregel, 1,9 GWh/a physikalisch). Wie viel Speicherwert daran hängt, lässt sich ohne Solver nicht beziffern. Bei HK2 ist das anders: dort gewinnt der Hub trotz des Vorteils der Quelle.
+
+**Nachtrag C2 (04.12. 17:20):** `SB-HK2RL35-WP0-T0-none` fertig (0,090 %, ok): TAC [22,932; 22,953] M€/a, also **[0,267; 0,309] M€/a billiger als HK0** und [1,716; 1,773] billiger als HK2; Einspeiseleitungen 822 Stunden voll (RL40: 2.028, HK2: 4.608).
 
 **C2, erster Punkt (HK2-RL40, WP0-T0, Breite 0,095 %, ok):** TAC(RL40) − TAC(HK0) = [0,096; 0,140] M€/a. Vom HK2-Nachteil (1,43 bis 1,49 M€/a) bleiben **6 bis 10 %**. AVA-Wärme 336,5 GWh/a (HK2: 320,5; HK0: 341,5). WP8 und RL35 stehen noch aus.
 
@@ -457,7 +470,7 @@ Keine andere Leitung erreicht in einem der Läufe 99 %. Bei WP 8 (ohne Speicher)
 
 ### 11  Speicher an Hub und Quelle: Entlademenge, Ladequellen, Zyklen (ohne Solver)
 
-146 MWh, WP 8 MW. Tabelle `tables/speicher_ladequellen.md` / `.csv`. **HK0-Hub bei 25 MW rechnet noch.**
+146 MWh, WP 8 MW. Tabelle `tables/speicher_ladequellen.md` / `.csv`. **HK0-Hub bei 25 MW (fertig 04.12. 20:50, ungenau):** entladen 17,05 GWh/a, 116,8 Zyklen (an der Quelle 17,06 und 116,8; getrennte Läufe mit verschiedenen Fahrplänen), kein gleichzeitiges Laden und Entladen; Ladestrom KWK 62,9 %, AVA 34,3 %, WP 2,7 %; zusätzlich erzeugt in Ladestunden WP +0,8 / KWK +15,1 / AVA +2,0 GWh bei 18,0 GWh Netto-Ladung.
 
 | | HK2 Hub 42,3 MW | HK2 Quelle (42,3 MW) | HK0 Quelle (24,9 MW) |
 |---|---|---|---|
@@ -493,7 +506,7 @@ Ergebnis: 5.840 von 8.760 Zeitstempeln (66,7 %) werden nicht gefunden; diese Stu
 
 Skript `scripts/paper_2/v13_input_check.py`, vollständig in `tables/eingangsdaten_3h.md`.
 
-**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 23 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
+**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 25 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
 
 | Größe | SB Datei | SB Modell | MM Datei (Stundenmittel) | MM Modell |
 |---|---|---|---|---|
@@ -538,7 +551,7 @@ Skript `scripts/paper_2/v13_cop.py`, vollständig mit Formel und Datei:Zeile in 
 | Eingangsreihe COP, Jahresmittel | 2,919 | 3,756 | 3,756 |
 | SCOP WP8 ohne Speicher | 2,853 | 3,651 | 3,589 |
 | SCOP WP8, Speicher an der Quelle | 2,927 | 3,447 | steht noch aus |
-| SCOP WP8, Hub (gleiche Anbindung) | steht noch aus | 3,640 | – |
+| SCOP WP8, Hub (gleiche Anbindung) | 2,849 | 3,640 | – |
 
 HK2 und RL40 haben dieselbe COP-Reihe: **keine Kopplung an den Rücklauf.** Unterschiede im SCOP kommen aus den Betriebsstunden.
 
@@ -560,7 +573,7 @@ Gegenüber der Erholung von 1,31 M€/a sind das rund 2 %. **Größer ist die Ve
 | Modellregel (abgegebene WP-Wärme beider Kanäle gegen die Grenze) | 4,67 (von 18,0 Heißkanal) | 6,52 (von 11,6) | 0,00 |
 | physikalisch (Entnahme = Wärme − Strom gegen die Grenze) | 1,86 in 851 h | 3,03 in 1.088 h | 0,00 |
 
-In beiden Lesarten bekommt der Quellstandort Wärme, die es nicht gibt. **Sein Speicherwert ist damit überschätzt.** Folge für frühere Aussagen: „Quelle besser bei HK2“ (B3, B5, Antwort 1, auch die Robustheit über 22,1 bis 76,3 k€/MW) stützt sich auf diesen Quellpunkt und ist so nicht belastbar. Der C3-Befund (bei gleicher Anschlussleistung Hub besser) wird durch den Fehler eher stärker. Korrektur: Heißkanal in dieselbe Grenze nehmen, am besten als Entnahme `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG` (ändert auch den Netzkanal) oder nach der heutigen Regel `Q_wrg + Q_hot ≤ WRG`. Nichts geändert.
+In beiden Lesarten bekommt der Quellstandort Wärme, die es nicht gibt. **Sein Speicherwert ist damit überschätzt.** Folge für frühere Aussagen: „Quelle besser bei HK2“ (B3, B5, Antwort 1, auch die Robustheit über 22,1 bis 76,3 k€/MW) stützt sich auf diesen Quellpunkt und ist so nicht belastbar. Der C3-Befund bei HK2 (bei gleicher Anschlussleistung Hub besser) wird durch den Fehler eher stärker; der C3-Befund bei HK0 (Quelle besser, [37,3; 86,4] k€/a) ist dadurch offen. Korrektur: Heißkanal in dieselbe Grenze nehmen, am besten als Entnahme `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG` (ändert auch den Netzkanal) oder nach der heutigen Regel `Q_wrg + Q_hot ≤ WRG`. Nichts geändert.
 
 Nebenbefund: Die Spalte `COP_hp_wrg` in `dispatch_hourly.csv` ist bei Quell-Läufen Netzwärme durch Gesamtstrom und damit zu niedrig. `HP_SCOP` in den Lauf-Tabellen ist richtig (mit Heißkanal).
 

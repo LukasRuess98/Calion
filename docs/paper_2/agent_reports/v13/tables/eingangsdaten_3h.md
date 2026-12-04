@@ -68,6 +68,7 @@ Zeitstempel 2025 mit dem Leser des Modells: 35 032, davon nicht auf einer ganzen
 | SB-HK0-WP0-T146-hub | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK0-WP8-T0-none | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK0-WP8-T146-hub | 100,0 % | 100,0 % | 100,0 % | 639,973 |
+| SB-HK0-WP8-T146-hub-cap25 | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK0-WP8-T146-source | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2-WP0-T0-none | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2-WP0-T146-hub | 100,0 % | 100,0 % | 100,0 % | 639,973 |
@@ -75,6 +76,7 @@ Zeitstempel 2025 mit dem Leser des Modells: 35 032, davon nicht auf einer ganzen
 | SB-HK2-WP8-T146-hub | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2-WP8-T146-hub-cap42 | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2-WP8-T146-source | 100,0 % | 100,0 % | 100,0 % | 639,973 |
+| SB-HK2RL35-WP0-T0-none | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2RL40-WP0-T0-none | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 | SB-HK2RL40-WP8-T0-none | 100,0 % | 100,0 % | 100,0 % | 639,973 |
 

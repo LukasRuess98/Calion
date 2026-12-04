@@ -1,33 +1,33 @@
 # HK2-RL zerlegt: woher kommt die Erholung? (ohne Solver, aus den Ergebnisdateien)
 
-Noch ausstehend (nicht gerechnet): SB-HK2RL35-WP0-T0-none, SB-HK2RL35-WP8-T0-none.
+Noch ausstehend (nicht gerechnet): SB-HK2RL35-WP8-T0-none.
 
 ## WP 0 MW, ohne Speicher
 
-| Größe | HK0 | HK2 (RL 45) | HK2-RL40 |
-|---|---|---|---|
-| TAC [M€/a] | [23,220; 23,242] | [24,669; 24,705] ungenau | [23,338; 23,360] |
-| AVA-Wärme [GWh/a] | 341,49 | 320,51 | 336,45 |
-| Netzverluste [GWh/a] | 19,67 | 13,24 | 12,52 |
-| Überschuss G − D − L [GWh/a] | 0,53 | 2,07 | 1,10 |
-| Stunden ≥ 99 % Massenstrom: ava_to_ost | 0 | 3 186 | 840 |
-| Stunden ≥ 99 % Massenstrom: bmhkw_to_ost | 286 | 3 024 | 1 524 |
-| Stunden ≥ 99 % Massenstrom: gtost_to_ost | 12 | 168 | 60 |
-| Stunden mit mindestens einer Einspeiseleitung ≥ 99 % | 298 | 4 608 | 2 028 |
-| Höchste Stundenzahl ≥ 99 % einer anderen Leitung | 0 | 0 | 0 |
-| Mittlerer COP der WP | keine WP | keine WP | keine WP |
-| Stromerlös [M€/a] | 11,320 | 10,517 | 10,814 |
-| Brennstoff [M€/a] | 25,547 | 26,048 | 25,235 |
-| CO₂ [M€/a] | 6,729 | 6,949 | 6,649 |
-| Übrige Zeilen (O&M, Netzentgelte, Dump, Kapital) [M€/a] | 2,285 | 2,225 | 2,291 |
-| Zielfunktion (Brennstoff + CO₂ + Übrige − Erlös) [M€/a] | 23,242 | 24,705 | 23,360 |
-| Erzeugung AVA_FEED [GWh/a] | 341,49 | 320,51 | 336,45 |
-| Erzeugung BMHKW [GWh/a] | 90,83 | 93,99 | 90,09 |
-| Erzeugung GTOST [GWh/a] | 37,48 | 32,49 | 34,72 |
-| Erzeugung HKW [GWh/a] | 126,28 | 134,35 | 126,51 |
-| Erzeugung HWS_BOILER [GWh/a] | 26,82 | 30,86 | 27,63 |
-| Erzeugung HWW_BOILER [GWh/a] | 32,08 | 37,09 | 32,82 |
-| Erzeugung P2H [GWh/a] | 5,18 | 5,99 | 5,37 |
+| Größe | HK0 | HK2 (RL 45) | HK2-RL40 | HK2-RL35 |
+|---|---|---|---|---|
+| TAC [M€/a] | [23,220; 23,242] | [24,669; 24,705] ungenau | [23,338; 23,360] | [22,932; 22,953] |
+| AVA-Wärme [GWh/a] | 341,49 | 320,51 | 336,45 | 338,22 |
+| Netzverluste [GWh/a] | 19,67 | 13,24 | 12,52 | 11,79 |
+| Überschuss G − D − L [GWh/a] | 0,53 | 2,07 | 1,10 | 0,66 |
+| Stunden ≥ 99 % Massenstrom: ava_to_ost | 0 | 3 186 | 840 | 129 |
+| Stunden ≥ 99 % Massenstrom: bmhkw_to_ost | 286 | 3 024 | 1 524 | 693 |
+| Stunden ≥ 99 % Massenstrom: gtost_to_ost | 12 | 168 | 60 | 45 |
+| Stunden mit mindestens einer Einspeiseleitung ≥ 99 % | 298 | 4 608 | 2 028 | 822 |
+| Höchste Stundenzahl ≥ 99 % einer anderen Leitung | 0 | 0 | 0 | 0 |
+| Mittlerer COP der WP | keine WP | keine WP | keine WP | keine WP |
+| Stromerlös [M€/a] | 11,320 | 10,517 | 10,814 | 11,093 |
+| Brennstoff [M€/a] | 25,547 | 26,048 | 25,235 | 25,157 |
+| CO₂ [M€/a] | 6,729 | 6,949 | 6,649 | 6,611 |
+| Übrige Zeilen (O&M, Netzentgelte, Dump, Kapital) [M€/a] | 2,285 | 2,225 | 2,291 | 2,278 |
+| Zielfunktion (Brennstoff + CO₂ + Übrige − Erlös) [M€/a] | 23,242 | 24,705 | 23,360 | 22,953 |
+| Erzeugung AVA_FEED [GWh/a] | 341,49 | 320,51 | 336,45 | 338,22 |
+| Erzeugung BMHKW [GWh/a] | 90,83 | 93,99 | 90,09 | 90,16 |
+| Erzeugung GTOST [GWh/a] | 37,48 | 32,49 | 34,72 | 36,45 |
+| Erzeugung HKW [GWh/a] | 126,28 | 134,35 | 126,51 | 124,00 |
+| Erzeugung HWS_BOILER [GWh/a] | 26,82 | 30,86 | 27,63 | 26,90 |
+| Erzeugung HWW_BOILER [GWh/a] | 32,08 | 37,09 | 32,82 | 31,69 |
+| Erzeugung P2H [GWh/a] | 5,18 | 5,99 | 5,37 | 5,00 |
 
 ## WP 8 MW, ohne Speicher
 
@@ -62,48 +62,48 @@ Noch ausstehend (nicht gerechnet): SB-HK2RL35-WP0-T0-none, SB-HK2RL35-WP8-T0-non
 
 Verdrängte Nicht-AVA-Wärme = ΔAVA − ΔVerluste − ΔÜberschuss (Wärmebilanz, exakt; Δ = Stufe − Bezug). Gegen HK2 ist das die Erholung.
 
-| Größe | HK2-RL40, WP 0 | HK2-RL40, WP 8 |
-|---|---|---|
-| TAC(Bezug) − TAC(Stufe) [M€/a] | [1,308; 1,367] | [1,065; 1,129] |
-| ΔAVA-Wärme [GWh/a] | +15,94 | +15,81 |
-| ΔNetzverluste [GWh/a] | -0,73 | -0,73 |
-| ΔÜberschuss [GWh/a] | -0,97 | -0,84 |
-| Verdrängte Nicht-AVA-Wärme [GWh/a] | +17,63 | +17,38 |
-| Anteil Transport (mehr AVA-Wärme im Netz) | 90,4 % | 91,0 % |
-| Anteil Netzverluste (Wärmemenge) | 4,1 % | 4,2 % |
-| Anteil weniger Überschuss | 5,5 % | 4,9 % |
-| Verluste in Geld, Obergrenze [k€/a] | 62 | 62 |
-| … höchstens dieser Anteil der Erholung | 4,7 % | 5,8 % |
-| Stunden mit gesättigter Einspeisung im Bezug (HK2 (RL 45)) | 4 608 | 4 578 |
-| ΔAVA in diesen Stunden [GWh/a] | +14,74 | +14,72 |
-| ΔAVA in allen übrigen Stunden [GWh/a] | +1,20 | +1,09 |
-| ΔStromerlös [M€/a] | +0,297 | +0,398 |
-| ΔBrennstoff [M€/a] | -0,813 | -0,504 |
-| ΔCO₂ [M€/a] | -0,300 | -0,221 |
-| ΔÜbrige [M€/a] | +0,066 | +0,021 |
-| COP Stufe / Bezug | – | 3,59 / 3,65 |
-| COP-Reihe: gemeinsame WP-Stunden, größte Abweichung | – | 4 842 h, 9e-16 |
+| Größe | HK2-RL40, WP 0 | HK2-RL35, WP 0 | HK2-RL40, WP 8 |
+|---|---|---|---|
+| TAC(Bezug) − TAC(Stufe) [M€/a] | [1,308; 1,367] | [1,716; 1,773] | [1,065; 1,129] |
+| ΔAVA-Wärme [GWh/a] | +15,94 | +17,71 | +15,81 |
+| ΔNetzverluste [GWh/a] | -0,73 | -1,45 | -0,73 |
+| ΔÜberschuss [GWh/a] | -0,97 | -1,41 | -0,84 |
+| Verdrängte Nicht-AVA-Wärme [GWh/a] | +17,63 | +20,57 | +17,38 |
+| Anteil Transport (mehr AVA-Wärme im Netz) | 90,4 % | 86,1 % | 91,0 % |
+| Anteil Netzverluste (Wärmemenge) | 4,1 % | 7,1 % | 4,2 % |
+| Anteil weniger Überschuss | 5,5 % | 6,9 % | 4,9 % |
+| Verluste in Geld, Obergrenze [k€/a] | 62 | 124 | 62 |
+| … höchstens dieser Anteil der Erholung | 4,7 % | 7,2 % | 5,8 % |
+| Stunden mit gesättigter Einspeisung im Bezug (HK2 (RL 45)) | 4 608 | 4 608 | 4 578 |
+| ΔAVA in diesen Stunden [GWh/a] | +14,74 | +16,57 | +14,72 |
+| ΔAVA in allen übrigen Stunden [GWh/a] | +1,20 | +1,14 | +1,09 |
+| ΔStromerlös [M€/a] | +0,297 | +0,577 | +0,398 |
+| ΔBrennstoff [M€/a] | -0,813 | -0,891 | -0,504 |
+| ΔCO₂ [M€/a] | -0,300 | -0,338 | -0,221 |
+| ΔÜbrige [M€/a] | +0,066 | +0,053 | +0,021 |
+| COP Stufe / Bezug | – | – | 3,59 / 3,65 |
+| COP-Reihe: gemeinsame WP-Stunden, größte Abweichung | – | – | 4 842 h, 9e-16 |
 
 ## Zerlegung gegen HK0
 
 Verdrängte Nicht-AVA-Wärme = ΔAVA − ΔVerluste − ΔÜberschuss (Wärmebilanz, exakt; Δ = Stufe − Bezug). Gegen HK0 unterscheiden sich Vorlauf UND Rücklauf; die Teile haben verschiedene Vorzeichen, Anteile sind dort nur Rechengrößen.
 
-| Größe | HK2-RL40, WP 0 | HK2-RL40, WP 8 |
-|---|---|---|
-| TAC(Bezug) − TAC(Stufe) [M€/a] | [-0,140; -0,096] | [0,163; 0,211] |
-| ΔAVA-Wärme [GWh/a] | -5,04 | -4,80 |
-| ΔNetzverluste [GWh/a] | -7,15 | -7,15 |
-| ΔÜberschuss [GWh/a] | +0,57 | +0,59 |
-| Verdrängte Nicht-AVA-Wärme [GWh/a] | +1,54 | +1,76 |
-| Stunden mit gesättigter Einspeisung im Bezug (HK0) | 298 | 298 |
-| ΔAVA in diesen Stunden [GWh/a] | +0,48 | +0,48 |
-| ΔAVA in allen übrigen Stunden [GWh/a] | -5,52 | -5,28 |
-| ΔStromerlös [M€/a] | -0,506 | -0,484 |
-| ΔBrennstoff [M€/a] | -0,313 | -0,513 |
-| ΔCO₂ [M€/a] | -0,081 | -0,172 |
-| ΔÜbrige [M€/a] | +0,006 | +0,019 |
-| COP Stufe / Bezug | – | 3,59 / 2,85 |
-| COP-Reihe: gemeinsame WP-Stunden, größte Abweichung | – | 4 353 h, 1 |
+| Größe | HK2-RL40, WP 0 | HK2-RL35, WP 0 | HK2-RL40, WP 8 |
+|---|---|---|---|
+| TAC(Bezug) − TAC(Stufe) [M€/a] | [-0,140; -0,096] | [0,267; 0,309] | [0,163; 0,211] |
+| ΔAVA-Wärme [GWh/a] | -5,04 | -3,27 | -4,80 |
+| ΔNetzverluste [GWh/a] | -7,15 | -7,87 | -7,15 |
+| ΔÜberschuss [GWh/a] | +0,57 | +0,13 | +0,59 |
+| Verdrängte Nicht-AVA-Wärme [GWh/a] | +1,54 | +4,48 | +1,76 |
+| Stunden mit gesättigter Einspeisung im Bezug (HK0) | 298 | 298 | 298 |
+| ΔAVA in diesen Stunden [GWh/a] | +0,48 | -0,27 | +0,48 |
+| ΔAVA in allen übrigen Stunden [GWh/a] | -5,52 | -3,00 | -5,28 |
+| ΔStromerlös [M€/a] | -0,506 | -0,227 | -0,484 |
+| ΔBrennstoff [M€/a] | -0,313 | -0,390 | -0,513 |
+| ΔCO₂ [M€/a] | -0,081 | -0,118 | -0,172 |
+| ΔÜbrige [M€/a] | +0,006 | -0,007 | +0,019 |
+| COP Stufe / Bezug | – | – | 3,59 / 2,85 |
+| COP-Reihe: gemeinsame WP-Stunden, größte Abweichung | – | – | 4 353 h, 1 |
 
 ## Lesehilfe
 
