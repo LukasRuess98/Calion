@@ -212,6 +212,8 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-04 03:15 | C3 SB-HK2-WP8-T146-Hub-cap42 fertig (0,051 %). |
 | 2026-12-04 07:55 | C2 SB-HK2RL40-WP0-T0 fertig (0,095 %). |
 | 2026-12-04 10:40 | Laufen: SB-HK2RL40-WP8-T0 (Jahresschritt), SB-HK0-WP8-T146-Hub-cap25 (Monat 7 von 12). C1-Bericht siehe Abschnitt 8. |
+| 2026-12-04 10:48 | Zwei Schutzregeln aktiv (Abschnitt 9), Commit `2c5dcd0`. |
+| 2026-12-04 11:00 | HK2-RL zerlegt und Ladequellen ausgewertet, ohne Solver (Abschnitte 10 und 11). SB-HK2RL40-WP8-T0 im Jahresschritt; cap25: Monate 1–6 von 12 fertig. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -386,5 +388,88 @@ Differenz Hub − Quelle über die gemeinsame Referenz: **[+48,9; +79,6] k€/a*
 
 **Abweichungen bei den Läufen**
 1. **Speichermangel im Jahresschritt.** Der Jahresschritt von `SB-HK0-WP0-T146-hub` brach am 03.12. um 15:08 mit „Out of memory in LP reader“ ab. Ein Prozess eines anderen Kontos hatte zeitweise rund 300 GB zugesagt, frei waren 12 GB Zusagelimit. `scenario_runner` endet dabei mit rc 0, die Warteschlange meldete deshalb „done rc=0 width None“ und ging zum nächsten Punkt. Die 12 Monatsblöcke blieben gültig.
-2. **Fortsetzung.** Neues Betriebsskript `scripts/paper_2/v12/stufe1d_year_resume.py`: wartet auf freien Speicher (RAM ≥ 60 GB und Zusagelimit ≥ 80 GB, drei Messungen) und wiederholt dann denselben `weg_ab.py`-Aufruf; fertige Monate werden wiederverwendet. Wiederholung 03.12. 15:48 bis 20:12, Start akzeptiert, Breite 0,158 %. Währenddessen liefen drei SB-Rechnungen statt zwei (zwei Monatsspuren und ein Jahresschritt). Modell, Methode und Startmodus sind unverändert. Der erste Versuch liegt als `year_oom_attempt1*` im Arbeitsordner.
+2. **Fortsetzung.** Neues Betriebsskript `scripts/paper_2/v12/stufe1d_year_resume.py`: wartet auf freien Speicher (RAM ≥ 60 GB und Zusagelimit ≥ 80 GB, drei Messungen) und wiederholt dann denselben `weg_ab.py`-Aufruf; fertige Monate werden wiederverwendet. Wiederholung 03.12. 15:48 bis 20:12, Start akzeptiert, Breite 0,158 %. Währenddessen liefen drei SB-Rechnungen statt zwei (zwei Monatsspuren und ein Jahresschritt). Modell, Methode und Startmodus sind unverändert. Der erste Versuch liegt als `year_oom_attempt1*` im Arbeitsordner. **Seit 04.12. gelten die Regeln aus Abschnitt 9** (die Schwellen 60/80 GB sind ersetzt).
 3. **`runs_log.py`** brach bei relativem `--out-base` ab, `runs_v13.csv` blieb deshalb nach dem 03.12. 15:08 leer bzw. ohne Aktualisierung. Behoben (`work.resolve()`), Tabelle neu erzeugt. Keine Rechenergebnisse betroffen.
+
+### 9  Zwei Schutzregeln für die geteilte Maschine (Autor, 2026-12-04)
+
+| Regel | Umsetzung (Datei:Zeile, `scripts/paper_2/v12/`) | Test (`tests/v12/test_stufe1d_guards.py`) |
+|---|---|---|
+| **(a)** Wiederholung nur auf einem freien Slot, nie als dritte Rechnung | `run_guards.py:23` `MAX_COMPUTATIONS = 2`; `:61` zählt Rechnungen (Treiber + sein Löser = eine); `:69` `free_slot`: bei zwei laufenden nie, eine Spur der Warteschlange gilt erst nach „slot … idle“ als frei; `stufe1d_year_resume.py:79` `wait_for_slot` prüft den Slot vor **und nach** dem Warten auf Speicher | `test_rule_a_no_third_computation`, `test_a_driver_and_its_runner_are_one_computation` |
+| **(b)** vor jedem Jahresschritt freien RAM prüfen, unter 50 GB warten | `run_guards.py:19` `MIN_FREE_RAM_GB = 50`; `:44` `wait_for_memory` (drei Messungen in Folge, Abstand 60 s); `weg_ab.py:405` Aufruf unmittelbar vor `year_solve` (Zeile 406), Messwerte landen in `weg_ab.json` unter `year_memory_gate` | `test_limits_ram_and_commit`, `test_wait_needs_three_good_readings_in_a_row`, `test_every_year_step_of_a_new_driver_waits_first` |
+
+**Zusatz von mir, bitte bestätigen oder streichen:** Zusätzlich zum RAM wird das freie Zusagelimit (Commit) verlangt, ebenfalls ≥ 50 GB (`run_guards.py:20`). Der Abbruch vom 03.12. passierte bei rund 55 GB freiem RAM und rund 12 GB freiem Zusagelimit; eine reine RAM-Prüfung hätte ihn nicht verhindert.
+
+**Beleg im Betrieb** (`output/v13/_launch/stufe1d_year_resume.log`):
+
+```
+[2026-12-04 10:47:47] slot check: 2 computation(s) running, queue running -> no free slot, wait
+[2026-12-04 10:47:47] memory now: free RAM 70.6 GB, free commit 212.3 GB -> ok
+[2026-12-04 10:48:15] year-step resume watcher start (dry=False); rules: <= 2 computations, RAM >= 50 GB, commit >= 50 GB, 3 readings
+```
+
+Das zeigt Regel (a) im Betrieb (Speicher reichte, trotzdem kein Start). Einen Wartefall von Regel (b) gab es seit 10:48 noch nicht; er ist nur durch die Tests belegt.
+
+**Reichweite:**
+- Jeder Treiber, den die Warteschlange **ab jetzt** startet, liest die neue `weg_ab.py` und wartet vor seinem Jahresschritt; Nachweis je Lauf: `year_memory_gate` in `weg_ab.json`.
+- Der schon laufende Treiber `cap25` hat den alten Code. Für ihn hält `year_step_guard.py` (PID 15540) **unseren eigenen** Jahresprozess in den ersten 120 s an, falls der Speicher nicht reicht, und gibt ihn danach wieder frei (Test `test_suspend_and_resume_really_stop_a_process`). Fremde Prozesse werden nicht berührt. Falls das nicht gewünscht ist: Guard beenden.
+- Der Jahresschritt von `SB-HK2RL40-WP8-T0` lief seit 08:20, also vor der Regel, und ist nicht abgedeckt.
+- Die Wiederholung vom 03.12. lief vor diesen Regeln als dritte Rechnung (Abschnitt 8, Abweichung 2).
+
+Modellcode, Konfigurationen und Abgleichschlüssel (`16deddabc055e45c`) sind unverändert; `weg_ab.py` gehört nicht zum Schlüssel.
+
+### 10  HK2-RL zerlegt (ohne Solver; Stand: nur RL 40 bei WP 0)
+
+Skript `scripts/paper_2/v13_decomp.py`, vollständige Tabellen `tables/hk2rl_zerlegung.md` / `.csv` (je Stufe auch WP 8, sobald gerechnet; RL 35 ebenso).
+
+| WP 0 | HK0 | HK2 (RL 45) | HK2-RL40 |
+|---|---|---|---|
+| AVA-Wärme [GWh/a] | 341,5 | 320,5 | 336,5 |
+| Stunden ≥ 99 %: ava / bmhkw / gtost → Ost | 0 / 286 / 12 | 3.186 / 3.024 / 168 | 840 / 1.524 / 60 |
+| Stunden mit mindestens einer vollen Einspeiseleitung | 298 | 4.608 | 2.028 |
+| Netzverluste [GWh/a] | 19,67 | 13,24 | 12,52 |
+| Mittlerer COP | keine WP | keine WP | keine WP |
+| Stromerlös [M€/a] | 11,320 | 10,517 | 10,814 |
+| Brennstoff [M€/a] | 25,547 | 26,048 | 25,235 |
+| CO₂ [M€/a] | 6,729 | 6,949 | 6,649 |
+
+Keine andere Leitung erreicht in einem der Läufe 99 %. Bei WP 8 (ohne Speicher): COP 2,85 (HK0) und 3,65 (HK2).
+
+**Gegen HK2: Erholung [1,308; 1,367] M€/a.** Aufteilung der verdrängten Nicht-AVA-Wärme (17,63 GWh/a, exakte Wärmebilanz):
+
+| Anteil | Menge | Beitrag |
+|---|---|---|
+| **Transportkapazität** (mehr AVA-Wärme im Netz) | +15,94 GWh AVA | **90,4 %** |
+| weniger Überschuss | −0,97 GWh | 5,5 % |
+| **Netzverluste** | −0,73 GWh | **4,1 %** (in Geld höchstens 62 k€/a = 4,7 %) |
+| **COP** | – | **0** |
+
+- Von den 15,94 GWh zusätzlicher AVA-Wärme fallen **14,74 GWh in die 4.608 Stunden**, in denen unter HK2 eine Einspeiseleitung voll ist.
+- Kostenzeilen RL40 − HK2: Brennstoff −0,813, CO₂ −0,300, Stromerlös +0,297, übrige +0,066 M€/a.
+- Die Anteile sind **Mengenanteile**. Eine additive Aufteilung in Geld gibt die Rechnung ohne Solver nicht her; nur für die Verluste ist eine Obergrenze angegeben (jede MWh zum teuersten Gaskessel, 85,06 €/MWh).
+- **COP = 0 folgt aus der Modellannahme**, es ist kein Befund: Der Rücklauf geht nicht in den COP ein (COP aus Vorlauf-Heizkurve und Quellentemperatur), HK2-RL hat den HK2-Vorlauf. Kontrolle an den 12 Monatsblöcken von RL40-WP8: in 5.253 gemeinsamen WP-Stunden Abweichung der COP-Reihe < 1e-15. Real würde ein niedrigerer Rücklauf den COP eher verbessern; das fehlt im Modell.
+
+**Gegen HK0: RL40 bleibt [0,096; 0,140] M€/a teurer**, obwohl es 7,15 GWh weniger Netzverluste hat. AVA −5,04 GWh, Einspeiseleitungen 2.028 statt 298 Stunden voll, Überschuss +0,57 GWh. Stromerlös −0,506, Brennstoff −0,313, CO₂ −0,081 M€/a: weniger KWK im Osten (GTOST −2,8, BMHKW −0,7 GWh), mehr Gaskessel (+1,6 GWh). Gegen HK0 ändern sich Vorlauf und Rücklauf gleichzeitig und die Teile haben verschiedene Vorzeichen; Prozentanteile gebe ich dort nicht an.
+
+### 11  Speicher an Hub und Quelle: Entlademenge, Ladequellen, Zyklen (ohne Solver)
+
+146 MWh, WP 8 MW. Tabelle `tables/speicher_ladequellen.md` / `.csv`. **HK0-Hub bei 25 MW rechnet noch.**
+
+| | HK2 Hub 42,3 MW | HK2 Quelle (42,3 MW) | HK0 Quelle (24,9 MW) |
+|---|---|---|---|
+| entladen [GWh/a] | 29,31 | 10,99 | 17,06 |
+| Zyklen | 200,7 | 75,3 | 116,8 |
+| davon ohne gleichzeitiges Laden und Entladen | 200,7 | 59,3 | 98,2 |
+| Ladestrom: WP | 3,2 % | 100 % | 100 % |
+| Ladestrom: KWK | 64,2 % | 0 | 0 |
+| Ladestrom: AVA | 32,5 % | 0 | 0 |
+| Ladestrom: sonstige | 0 | 0 | 0 |
+| zusätzlich erzeugt in Ladestunden gegen „ohne Speicher“: WP / KWK / AVA [GWh] | +1,4 / +25,3 / +4,1 | +7,1 / +3,0 / 0,0 | +6,9 / +9,1 / −0,1 |
+| Netto-Ladung in diesen Stunden [GWh] | 30,7 | 9,3 | 15,3 |
+
+- **Quelle:** „100 % WP“ ist eine Modell-Nebenbedingung (Speicher lädt nur aus dem Heißkanal, im Dump geprüft). Gegen den Lauf ohne Speicher steigt die WP-Erzeugung in den Ladestunden nur um 77 % (HK2) bzw. 45 % (HK0) der Netto-Ladung; den Rest liefert zusätzliche KWK, die die ins Netz fehlende WP-Wärme ersetzt. Für den Text: Ladequelle **bilanziell** WP, **wirtschaftlich** zu einem großen Teil KWK.
+- **Hub:** stündliche Rückverfolgung mit proportionaler Mischung an den Knoten. Das ist eine Zuordnungskonvention; die zweite Sicht (Differenzerzeugung) zeigt dasselbe Bild mit noch mehr KWK. Die Knotenbilanzen schließen (kleinster Rest ≥ 0 bis auf Rundung).
+- **Zyklen an der Quelle:** 2,3 (HK2) bzw. 2,7 GWh/a werden in derselben Stunde geladen und entladen. Warum das optimal ist, habe ich nicht untersucht; im Modell ist es erlaubt (Qc + Qd ≤ Anschlussleistung). Deshalb beide Zyklenzahlen.
+- Die Referenz HK2-WP8-T0 ist ungenau (0,149 %); das betrifft nur die zweite Sicht bei HK2.
+- Tests zu 10 und 11: `tests/v12/test_v13_decomp.py` (5 Tests; mit den 7 Tests der Schutzregeln 12 grün).
+
