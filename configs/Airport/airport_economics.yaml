@@ -1,0 +1,166 @@
+# =============================================================================
+# AIRPORT (AEM, Memmingerberg) – ÖKONOMIE  (von Hand gepflegt)
+# =============================================================================
+# Kosten-, Erlös- und Emissionsparameter für Dispatch-MILP und MPC.
+# Alle Preise netto (ohne USt), Preisbasis 2026, Energiemengen bezogen auf Heizwert Hi.
+# Jede Annahme trägt eine ID (z. B. A03). Alle IDs sind in docs/ANNAHMEN_VOR_ORT.md gesammelt
+# und werden beim Vor-Ort-Termin mit AEM bestätigt oder ersetzt.
+#
+# Quellen:
+#   [DAQ]  RAW/Datenakquise_eProNet_ökonomisch.xlsm – Abfrage an e-con, Standort MEMMINGEN-NORD (!)
+#   [ECON] RAW/AEM - Airport/26-11-19_AEM_Wärmenetz.pptx (e-con BEW Modul 1)
+#   [LAW]  BEHG-Preiskorridor 2026/2027: 55–65 €/t; EnergieStG §2 Abs. 3: Erdgas Heizzwecke 5,50 €/MWh,
+#          Heizöl leicht 61,35 €/1000 l; Konvertierungsumlage 2026: 0,18 €/MWh; Gasspeicherumlage 2026: 0
+#   [MKT]  BDEW Erdgasdaten 11.11.2026 (THE-Spot 88,0 €/MWh, Frontjahr 71,0 €/MWh); DEPI-Pelletpreis
+#          Nov. 2026 (Süd 467 €/t bei 6 t, 448 €/t bei 26 t, brutto); TECSON Heizöl 16.11.2026 (170 €/100 l, brutto)
+#   [DATA] data/airport_external_15min.csv (Day-Ahead DE-LU, CO2-Intensität, Gas-Index)
+# =============================================================================
+
+meta:
+  currency: EUR
+  price_basis_year: 2026
+  vat: excluded
+  energy_basis: Hi
+  plant_config: airport_plant.yaml
+  assumptions_register: docs/ANNAHMEN_VOR_ORT.md
+
+# -----------------------------------------------------------------------------
+# CO2
+# -----------------------------------------------------------------------------
+co2:
+  price_behg_eur_per_t: 60.0            # A06 – Mitte des Korridors 55–65 €/t [LAW]
+  price_behg_range_eur_per_t: [55.0, 65.0]
+  applies_to: [erdgas, heizoel]          # biogene Brennstoffe nicht BEHG-pflichtig
+  emission_factors_g_per_kwh:            # A17 – direkte Emissionen je kWh Brennstoff (Hi)
+    erdgas: 201                          # UBA [DAQ]
+    heizoel: 288                         # UBA [DAQ]
+    holzpellets: 20                      # BAFA [DAQ]
+    rohbiogas: 0                         # biogen
+  electricity_grid:
+    hourly_series: {column: co2_grid_g_kwh, file: data/airport_external_15min.csv}
+    static_g_per_kwh: 363                # [DAQ] OWID; im Excel als "0,363 g" eingetragen – gemeint kg/kWh
+    green_tariff_g_per_kwh: 0
+    feed_in_credit_g_per_kwh: -363
+    district_heating_reference_g_per_kwh: 280
+
+# -----------------------------------------------------------------------------
+# Brennstoffe
+# -----------------------------------------------------------------------------
+fuels:
+  erdgas:
+    price_model: indexed                 # A01 – umschaltbar: indexed | fixed
+    # Summe = Commodity + adders; adders gelten für beide Modelle
+    adders_eur_per_mwh:
+      supplier_margin: 3.00              # A02
+      grid_fee: 12.00                    # A03 – Gasnetzentgelt inkl. Messung (Spanne 8–15)
+      energy_tax: 5.50                   # [LAW]
+      conversion_levy: 0.18              # [LAW]
+      storage_levy: 0.00                 # [LAW] 2026 auf 0 gesetzt
+      behg: 12.06                        # = 60 €/t * 0,201 t/MWh (wird aus co2 berechnet)
+    adders_total_eur_per_mwh: 32.74
+    indexed:
+      index_column: gas_index_eur_mwh    # data/airport_external_15min.csv
+      index_source: "TTF-Frontmonat (Yahoo TTF=F) als Proxy"   # A05 – Ziel im neuen Repo: THE-Spot über THE-XML-Schnittstelle
+      index_trend_year_eur_per_mwh: {mean: 51.4, min: 26.6, max: 103.9}
+      formula: "c_gas(t) = gas_index_eur_mwh(t) + adders_total_eur_per_mwh"
+    fixed:
+      commodity_eur_per_mwh: 51.4        # A04 – Mittel des Index im Trendjahr (vergleichbar mit indexed)
+      alternatives_eur_per_mwh:
+        econ_mm_nord_2026: 31.10         # [DAQ] Gaskessel MM-Nord, alter Vertragsstand
+        front_year_2027: 71.0            # [MKT] BDEW 11.11.2026 – für Zukunftsläufe
+      total_eur_per_mwh: 84.14           # 51,4 + 32,74
+  heizoel:
+    price_model: fixed
+    fixed:
+      total_eur_per_mwh: 140.0           # A08 – 170 €/100 l brutto ≈ 143 €/MWh netto inkl. Energiesteuer und CO2-Preis
+    note: "nur Reservekessel 1/2 – für den Dispatch unkritisch"
+  holzpellets:
+    price_model: fixed
+    fixed:
+      total_eur_per_mwh: 70.0            # A07 – DEPI Süd 26 t: 448 €/t brutto ≈ 376 €/t netto ≈ 77 €/MWh (4,9 MWh/t), Mengenrabatt
+  rohbiogas:
+    price_model: fixed
+    fixed:
+      total_eur_per_mwh: 80.0            # A09 – [ECON] Folie 35 "Rohbiogas Einsatz 8 ct/kWh"
+    contract_note: "Mindest-/Höchstmengen und Lieferfenster siehe airport_plant.yaml -> biogas"
+
+# -----------------------------------------------------------------------------
+# Strom
+# -----------------------------------------------------------------------------
+electricity:
+  day_ahead:
+    column: price_da_eur_mwh
+    file: data/airport_external_15min.csv
+    resolution: 15min
+    stats_trend_year_eur_per_mwh: {mean: 117.2, p10: 13.7, p50: 112.5, p90: 202.0, bhkw2_weighted: 141.0}
+  chp_revenue:
+    bhkw2:                               # A10
+      scheme: eeg_marktpraemie
+      anzulegender_wert_eur_per_mwh: 144.7
+      formula: "r(t) = max(price_da(t), 144.7) bis zur Jahresgrenze; darüber r(t) = price_da(t)"
+      cap_mwh_el_per_year: 5905          # Bemessungsleistung 45 % * 1.498 kW
+      flex_premium_eur_per_kw_a: 65      # §50 EEG; neu 100 €/kW/a; Bedingung siehe airport_plant.yaml
+      mpc_note: "Jahresgrenze im MPC als Schattenpreis bzw. Restmenge bis Jahresende abbilden"
+      new_model_alternative: {anzulegender_wert_eur_per_mwh: 170.0, eligible_quarter_hours: 11680,
+                              note: "EEG 2023 neu: nur 11.680 ertragsreichste Viertelstunden (2.920 h)"}
+    bhkw1:                               # A11
+      scheme: day_ahead
+      kwkg_bonus_eur_per_mwh: 0.0        # Förderung vermutlich ausgelaufen (IBN 2014, 30.000 Vbh ≈ 2021)
+      own_use_share: 0.03                # Zähler 2025: 16,9 MWh Eigenstrom / 512 MWh Erzeugung
+      energy_tax_relief_kwk: false       # A12 – §53a EnergieStG nicht angesetzt
+  purchase:                              # A18 – nur relevant für künftige WP/E-Kessel; Werte e-con MM-Nord
+    tariff_type: "Dynamischer Monatswert"
+    energy_price_eur_per_kwh_all_in: 0.22
+    demand_charge_eur_per_kw: 6.54       # Bezugszeitraum unklar
+    feed_in_generic_eur_per_kwh: 0.07
+
+# -----------------------------------------------------------------------------
+# Betrieb (Strafterme und Dynamik für MILP/MPC)
+# -----------------------------------------------------------------------------
+operation_costs:
+  start_cost_eur:                        # A13 – Startwert, später gegen gemessene Starts kalibrieren
+    bhkw2: 20.0
+    bhkw1: 5.0
+    pellet: 5.0
+    kessel3: 10.0
+    kessel1: 10.0
+    kessel2: 10.0
+  min_up_time_h:                         # A14
+    bhkw2: 2.0
+    bhkw1: 1.0
+    pellet: 2.0
+    kessel3: 0.5
+  min_down_time_h:
+    bhkw2: 2.0
+    bhkw1: 1.0
+    pellet: 1.0
+    kessel3: 0.5
+  variable_om_eur_per_mwh_th:            # nicht angesetzt (keine Daten)
+    bhkw2: 0.0
+    bhkw1: 0.0
+  storage_loss_per_day: 0.005            # A15
+  emergency_cooler_penalty_eur_per_mwh: 1.0   # A16 – verworfene Wärme nur, wenn nötig
+  unserved_heat_penalty_eur_per_mwh: 1000.0
+
+# -----------------------------------------------------------------------------
+# Referenz: Grenzkosten Wärme [€/MWh_th]
+#   Kessel: c_fuel / eta_th          BHKW: c_fuel / eta_th - (eta_el/eta_th) * r_el
+# -----------------------------------------------------------------------------
+reference_marginal_heat_cost_eur_per_mwh_th:
+  bhkw2_biogas_eeg: 39.1
+  pellet: 82.4
+  kessel3_gas: {nov_2025: 70.8, trend_year_mean: 97.5, nov_2026: 134.2}
+  bhkw1_gas:   {nov_2025: 43.8, trend_year_mean: 83.0, nov_2026: 26.9}
+  note: "Mit Index-Gaspreis wechselt die Reihenfolge im Laufe des Trendjahres (Kessel 3 wird teurer als Pellets)."
+
+# -----------------------------------------------------------------------------
+# Rohwerte aus der Datenakquise MM-Nord (nur Dokumentation, nicht für AEM verwenden)
+# -----------------------------------------------------------------------------
+daq_raw_mm_nord:
+  hackschnitzel: {q_th_kw: 3300, price_eur_per_kwh: 0.02714, ef_g_per_kwh: 20}
+  gasspitzenkessel: {q_th_kw: 13000, split: "8 MW + 5 MW", fuel: "Gas oder Öl", price_eur_per_kwh: 0.0311}
+  bhkw: {p_el_kw: 200, q_th_kw: 200, fuel: gas, price_eur_per_kwh: 0.0065, note: "Brennstoffpreis unplausibel niedrig"}
+  waermepumpe_geplant: {q_th_kw: 2000, cop_pauschal: 2.6, profile: "8.784 h (2024), 0/1.500 kW, 8,6 GWh/a"}
+  waerme: {annual_kwh: 22000000, min_supply_temp_c: 95}
+  strom: {annual_kwh: "14–16 Mio.", grid_connection_kw: 2000, pv_existing_mwh_a: 23}
+  biomass_heating_value_kwh_per_m3: 5

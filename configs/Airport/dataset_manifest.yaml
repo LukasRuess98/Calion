@@ -1,0 +1,61 @@
+dataset: Airport AEM – Dispatch/Prognose-Grundlage
+files:
+- path: data/airport_external_15min.csv
+  rows: 35040
+  columns: 6
+  resolution: 15min
+  first_utc: '2025-11-12 23:00:00+00:00'
+  last_utc: '2026-11-12 22:45:00+00:00'
+  sha256: b6dc4b14c2a476dce559703221ddde8b50ed64ce68d809b0e876b82a0166e64d
+- path: data/airport_plant_15min.csv
+  rows: 35040
+  columns: 59
+  resolution: 15min
+  first_utc: '2025-11-12 23:00:00+00:00'
+  last_utc: '2026-11-12 22:45:00+00:00'
+  sha256: c5f80b97d8f7b972c3c25c6eb524711983fc958437faf6b674e1b63134437969
+- path: data/airport_stations_1h.csv
+  rows: 8760
+  columns: 60
+  resolution: 1h
+  first_utc: '2025-11-12 23:00:00+00:00'
+  last_utc: '2026-11-12 22:00:00+00:00'
+  sha256: 10790992744bf0ab51cedf30a0343ab24b8702e31edb260ad6b71c0c6bfbc5a4
+- path: data/airport_strands_15min.csv
+  rows: 35040
+  columns: 21
+  resolution: 15min
+  first_utc: '2025-11-12 23:00:00+00:00'
+  last_utc: '2026-11-12 22:45:00+00:00'
+  sha256: b4d23449d595b6ec13d96a039b97502f022f3f7cdc2820c2ba21d1c5e668d505
+- path: data/airport_timeseries_1h.csv
+  rows: 8760
+  columns: 76
+  resolution: 1h
+  first_utc: '2025-11-12 23:00:00+00:00'
+  last_utc: '2026-11-12 22:00:00+00:00'
+  sha256: fa68f29c1d6ec350a0cd71852f55f304f0e8d8de724f4785f78629734995d7e6
+- path: data/external/dwd_03244_memmingen_hourly.csv
+  sha256: 9a8cab54a6a622a6c305091f375ee230cba81e9d96f359f538cd18c98c1660c3
+- path: data/external/energycharts_co2eq_DE.json
+  sha256: b25777679ea2d9e40a8328b7a92ef94993dd5bccd1028317960eb9fa0c932616
+- path: data/external/energycharts_price_DE-LU.json
+  sha256: 74a3201e09d12987ebddff55799444ab1a7855168e3058003b71312cc0864044
+- path: data/external/holidays_BY.csv
+  sha256: 0a0236394f0779576182b261bf1db4f1a6d7f09f9631f64f9f6f728047ba9cc6
+- path: data/external/ttf_front_month_daily_yahoo.csv
+  sha256: c020a614b30d56d882f3f61b38bdd9340797edf5c7e0a9dde46a735d5295bbff
+- path: data/stations.csv
+  sha256: bc1e66ffb923aa0020e9b02c156dbc14e36e76b6b24852fca8bf500887e99e67
+- path: data/meter_mapping.csv
+  sha256: ede5b0a4d2db8ceaf2afe6de6895fdfffd097d9b32a2cca37ea442f11f5d7141
+- path: airport_plant.yaml
+  sha256: c9ea50336ddb7fe1db97e0f585d1998e207b6e82476346c49b57903b24ace00a
+- path: airport_economics.yaml
+  sha256: e768527b9b3ddd6d4a599939d72f3f453a15373b7d4d347d02a926cf29e73e4b
+- path: airport_strands.yaml
+  sha256: 015d8f05c811c7bf20dd675b857ff1b4e8133d0ca3d02d0190540a77420b9494
+- path: airport_network.yaml
+  sha256: e7a496249747f9b29a8dcbb9a7099321fc0549c404e5379b2248c1a02dbe1a14
+- path: splits.yaml
+  sha256: 8c622637477f6e0027753b1416d939454163fd0eb3734a234f42313b6b887be6

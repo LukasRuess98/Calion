@@ -1,0 +1,533 @@
+# =============================================================================
+# AIRPORT (AEM, Memmingerberg) – FEINNETZ  (automatisch erzeugt, nicht von Hand ändern)
+# =============================================================================
+# Erzeugt mit: configs/Airport/tools/build_airport_configs.py
+# Quelle Topologie: e-con GIS (26-11-25_FW-Netz_AEM.gpkg), Stationen: GeoPDFs Bestandskunden
+# Änderungen an Stationen/Zählerzuordnung -> data/stations.csv, data/meter_mapping.csv, dann neu erzeugen.
+#
+# Netz = Baum (keine Maschen), Wurzel = Heizzentrale 'HZ'. Leitungsrichtung from -> to = vom
+# Erzeuger weg (Vorlauf). Je Leitung ist das Rohrpaar (VL+RL) gemeint.
+# Wärmeverlust einer Leitung:  Q_loss = u_per_pipe * L * [(T_VL - T_E) + (T_RL - T_E)]
+#                              = ua_w_k/2 * (T_VL + T_RL - 2 T_E)
+# =============================================================================
+
+meta:
+  name: Airport AEM – Feinnetz
+  level: feinnetz
+  plant_config: airport_plant.yaml
+  strand_config: airport_strands.yaml
+  crs: EPSG:25832
+  timezone_data: UTC (Spalte time_local = Europe/Berlin)
+  period_local:
+  - 2025-11-13 00:00
+  - 2026-11-12 23:45
+  n_nodes: 187
+  n_pipes: 186
+  n_stations: 54
+  trench_length_m: 9399.8
+assumptions:
+  soil_temperature_c: 10.0
+  lambda_insulation_w_mk: 0.027
+  lambda_soil_w_mk: 1.5
+  cover_depth_m: 0.8
+  u_value_method: EN 13941 / Wallentén aus Mantelrohr-Ø (GIS) und Stahlrohr-Ø (DN); Einzelrohr-Paar inkl. Wechselwirkung,
+    Doppelrohr symmetrischer Anteil
+  dn_gaps: 'fehlende DN: 1) aus parallelem Rücklauf, 2) vom vorgelagerten Rohr, Hausanschluss max. DN32 (Spalte dn_source)'
+  gis_gaps_closed: Gebäude 31a/32A/Simulator (15,5 m) und Kolbhalle/Alte Turnhalle (5,6 m) an Strang West angebunden
+  ost_nord_split: Ost und Nord teilen im GIS die ersten ~7 m; als getrennte Abgänge modelliert
+  plant_location_xy:
+  - 591490.0
+  - 5315735.8
+timeseries:
+  station_loads:
+    file: data/airport_stations_1h.csv
+    unit: kW
+    resolution: 1h
+    columns: je Station die station id; rest_<strang> = Strangabgang - Summe Stationen
+  strand_loads:
+    file: data/airport_strands_15min.csv
+    unit: kW
+    resolution: 15min
+
+nodes:
+  - {id: HZ, type: plant, strand: null, x: 591490.0, y: 5315735.8, stations: []}
+  - {id: N001, type: junction, strand: nord, x: 591471.01, y: 5315861.91, stations: []}
+  - {id: N002, type: junction, strand: nord, x: 591464.06, y: 5315862.57, stations: []}
+  - {id: N003, type: junction, strand: nord, x: 591505.93, y: 5315869.58, stations: []}
+  - {id: N004, type: junction, strand: nord, x: 591440.08, y: 5315858.44, stations: []}
+  - {id: N005, type: station, strand: nord, x: 591462.14, y: 5315874.55, stations: [HA_N32]}
+  - {id: N006, type: junction, strand: nord, x: 591544.28, y: 5315890.25, stations: []}
+  - {id: N007, type: station, strand: nord, x: 591503.21, y: 5315881.82, stations: [HA_N34]}
+  - {id: N008, type: junction, strand: nord, x: 591398.74, y: 5315945.1, stations: []}
+  - {id: N009, type: junction, strand: nord, x: 591424.09, y: 5315855.65, stations: []}
+  - {id: N010, type: station, strand: nord, x: 591541.53, y: 5315901.89, stations: [HA_N37]}
+  - {id: N011, type: station, strand: nord, x: 591394.16, y: 5315947.2, stations: [HA_N41]}
+  - {id: N012, type: station, strand: nord, x: 591457.53, y: 5315984.25, stations: [HA_N42]}
+  - {id: N013, type: station, strand: nord, x: 591421.6, y: 5315867.38, stations: [HA_N31]}
+  - {id: O001, type: junction, strand: ost, x: 591497.92, y: 5315769.35, stations: []}
+  - {id: O002, type: junction, strand: ost, x: 591510.29, y: 5315771.91, stations: []}
+  - {id: O003, type: junction, strand: ost, x: 591550.8, y: 5315779.1, stations: []}
+  - {id: O004, type: station, strand: ost, x: 591552.08, y: 5315770.14, stations: [HA_N19]}
+  - {id: O005, type: junction, strand: ost, x: 591588.76, y: 5315787.18, stations: []}
+  - {id: O006, type: junction, strand: ost, x: 591600.4, y: 5315731.59, stations: []}
+  - {id: O007, type: junction, strand: ost, x: 591572.37, y: 5315872.27, stations: []}
+  - {id: O008, type: junction, strand: ost, x: 591516.74, y: 5315693.21, stations: []}
+  - {id: O009, type: junction, strand: ost, x: 591626.08, y: 5315737.01, stations: []}
+  - {id: O010, type: junction, strand: ost, x: 591605.53, y: 5315878.95, stations: []}
+  - {id: O011, type: junction, strand: ost, x: 591539.75, y: 5315868.31, stations: []}
+  - {id: O012, type: station, strand: ost, x: 591517.13, y: 5315686.86, stations: [HA_N08]}
+  - {id: O013, type: station, strand: ost, x: 591628.37, y: 5315723.23, stations: [HA_N12]}
+  - {id: O014, type: junction, strand: ost, x: 591723.67, y: 5315756.5, stations: []}
+  - {id: O015, type: station, strand: ost, x: 591620.69, y: 5315885.23, stations: [HA_N36]}
+  - {id: O016, type: junction, strand: ost, x: 591603.88, y: 5315887.44, stations: []}
+  - {id: O017, type: station, strand: ost, x: 591654.4, y: 5315674.41, stations: [HA_N06]}
+  - {id: O018, type: junction, strand: ost, x: 591735.44, y: 5315758.93, stations: []}
+  - {id: O019, type: junction, strand: ost, x: 591747.72, y: 5315761.55, stations: []}
+  - {id: O020, type: junction, strand: ost, x: 591760.69, y: 5315752.66, stations: []}
+  - {id: O021, type: junction, strand: ost, x: 591743.36, y: 5315782.73, stations: []}
+  - {id: O022, type: junction, strand: ost, x: 591808.81, y: 5315759.08, stations: []}
+  - {id: O023, type: station, strand: ost, x: 591759.6, y: 5315748.24, stations: [HA_N17]}
+  - {id: O024, type: junction, strand: ost, x: 591808.75, y: 5315796.42, stations: []}
+  - {id: O025, type: junction, strand: ost, x: 591741.62, y: 5315795.87, stations: []}
+  - {id: O026, type: station, strand: ost, x: 591785.96, y: 5315707.78, stations: [HA_N11]}
+  - {id: O027, type: junction, strand: ost, x: 591893.49, y: 5315797.39, stations: []}
+  - {id: O028, type: station, strand: ost, x: 591808.5, y: 5315782.65, stations: [HA_N21]}
+  - {id: O029, type: station, strand: ost, x: 591883.32, y: 5315784.78, stations: [HA_N22]}
+  - {id: O030, type: junction, strand: ost, x: 591901.63, y: 5315811.06, stations: []}
+  - {id: O031, type: junction, strand: ost, x: 591908.11, y: 5315825.55, stations: []}
+  - {id: O032, type: station, strand: ost, x: 591930.12, y: 5315830.05, stations: [HA_N46]}
+  - {id: O033, type: station, strand: ost, x: 591886.29, y: 5315832.85, stations: [HA_N25]}
+  - {id: S001, type: junction, strand: sued, x: 591941.05, y: 5314910.18, stations: []}
+  - {id: S002, type: junction, strand: sued, x: 591907.36, y: 5314823.03, stations: []}
+  - {id: S003, type: junction, strand: sued, x: 591943.6, y: 5314913.5, stations: []}
+  - {id: S004, type: junction, strand: sued, x: 591932.62, y: 5314797.94, stations: []}
+  - {id: S005, type: junction, strand: sued, x: 592025.67, y: 5314903.2, stations: []}
+  - {id: S006, type: junction, strand: sued, x: 591781.69, y: 5314781.6, stations: []}
+  - {id: S007, type: station, strand: sued, x: 591917.17, y: 5314784.39, stations: [HA_S03]}
+  - {id: S008, type: junction, strand: sued, x: 591953.73, y: 5314788.98, stations: []}
+  - {id: S009, type: station, strand: sued, x: 592074.74, y: 5314855.51, stations: [HA_S06]}
+  - {id: S010, type: junction, strand: sued, x: 592184.49, y: 5315032.32, stations: []}
+  - {id: S011, type: junction, strand: sued, x: 591684.61, y: 5314771.78, stations: []}
+  - {id: S012, type: junction, strand: sued, x: 591783.82, y: 5314768.83, stations: []}
+  - {id: S013, type: junction, strand: sued, x: 591939.62, y: 5314682.64, stations: []}
+  - {id: S014, type: station, strand: sued, x: 591958.05, y: 5314801.42, stations: [HA_S04]}
+  - {id: S015, type: junction, strand: sued, x: 592315.36, y: 5315112.61, stations: []}
+  - {id: S016, type: junction, strand: sued, x: 592191.09, y: 5315021.18, stations: []}
+  - {id: S017, type: junction, strand: sued, x: 591607.89, y: 5314769.76, stations: []}
+  - {id: S018, type: junction, strand: sued, x: 591672.01, y: 5314836.36, stations: []}
+  - {id: S019, type: junction, strand: sued, x: 591960.69, y: 5314662.28, stations: []}
+  - {id: S020, type: junction, strand: sued, x: 591898.42, y: 5314648.24, stations: []}
+  - {id: S021, type: junction, strand: sued, x: 592378.55, y: 5315151.61, stations: []}
+  - {id: S022, type: junction, strand: sued, x: 592308.96, y: 5315123.86, stations: []}
+  - {id: S023, type: junction, strand: sued, x: 591558.95, y: 5314769.13, stations: []}
+  - {id: S024, type: junction, strand: sued, x: 591636.4, y: 5314890.4, stations: []}
+  - {id: S025, type: junction, strand: sued, x: 591675.68, y: 5314836.5, stations: []}
+  - {id: S026, type: junction, strand: sued, x: 591966.52, y: 5314668.25, stations: []}
+  - {id: S027, type: station, strand: sued, x: 591997.66, y: 5314592.16, stations: [HA_S01]}
+  - {id: S028, type: station, strand: sued, x: 591991.92, y: 5314592.43, stations: [HA_S00]}
+  - {id: S029, type: junction, strand: sued, x: 591897.29, y: 5314665.04, stations: []}
+  - {id: S030, type: junction, strand: sued, x: 591825.15, y: 5314621.85, stations: []}
+  - {id: S031, type: junction, strand: sued, x: 592385.86, y: 5315140.94, stations: []}
+  - {id: S032, type: junction, strand: sued, x: 592481.81, y: 5315200.55, stations: []}
+  - {id: S033, type: junction, strand: sued, x: 591515.78, y: 5314768.33, stations: []}
+  - {id: S034, type: junction, strand: sued, x: 591559.17, y: 5314756.23, stations: []}
+  - {id: S035, type: junction, strand: sued, x: 591642.9, y: 5314897.07, stations: []}
+  - {id: S036, type: junction, strand: sued, x: 591620.93, y: 5314897.47, stations: []}
+  - {id: S037, type: junction, strand: sued, x: 591908.4, y: 5314670.79, stations: []}
+  - {id: S038, type: junction, strand: sued, x: 591783.61, y: 5314619.72, stations: []}
+  - {id: S039, type: junction, strand: sued, x: 591822.76, y: 5314634.09, stations: []}
+  - {id: S040, type: junction, strand: sued, x: 592474.31, y: 5315224.76, stations: []}
+  - {id: S041, type: junction, strand: sued, x: 592553.5, y: 5315105.86, stations: []}
+  - {id: S042, type: junction, strand: sued, x: 591463.67, y: 5314794.57, stations: []}
+  - {id: S043, type: junction, strand: sued, x: 591516.41, y: 5314793.23, stations: []}
+  - {id: S044, type: junction, strand: sued, x: 591622.38, y: 5314906.91, stations: []}
+  - {id: S045, type: junction, strand: sued, x: 591593.31, y: 5314889.35, stations: []}
+  - {id: S046, type: station, strand: sued, x: 591937.7, y: 5314723.72, stations: [HA_S08]}
+  - {id: S047, type: junction, strand: sued, x: 591732.99, y: 5314624.0, stations: []}
+  - {id: S048, type: station, strand: sued, x: 591772.93, y: 5314586.89, stations: [HA_S09]}
+  - {id: S049, type: station, strand: sued, x: 591826.11, y: 5314662.75, stations: [HA_S02]}
+  - {id: S050, type: junction, strand: sued, x: 592456.8, y: 5315278.34, stations: []}
+  - {id: S051, type: junction, strand: sued, x: 592462.02, y: 5315220.67, stations: []}
+  - {id: S052, type: junction, strand: sued, x: 591577.87, y: 5314880.05, stations: []}
+  - {id: S053, type: junction, strand: sued, x: 591588.78, y: 5314897.05, stations: []}
+  - {id: S054, type: junction, strand: sued, x: 591733.23, y: 5314637.45, stations: []}
+  - {id: S055, type: junction, strand: sued, x: 591616.49, y: 5314654.24, stations: []}
+  - {id: S056, type: junction, strand: sued, x: 592463.14, y: 5315371.77, stations: []}
+  - {id: S057, type: junction, strand: sued, x: 591582.95, y: 5314871.05, stations: []}
+  - {id: S058, type: junction, strand: sued, x: 591525.95, y: 5314862.15, stations: []}
+  - {id: S059, type: junction, strand: sued, x: 591726.44, y: 5314637.28, stations: []}
+  - {id: S060, type: junction, strand: sued, x: 591490.77, y: 5314726.71, stations: []}
+  - {id: S061, type: junction, strand: sued, x: 591604.2, y: 5314625.26, stations: []}
+  - {id: S062, type: junction, strand: sued, x: 592461.94, y: 5315378.66, stations: []}
+  - {id: S063, type: junction, strand: sued, x: 592466.77, y: 5315372.48, stations: []}
+  - {id: S064, type: station, strand: sued, x: 591482.53, y: 5314851.25, stations: [HA_S05]}
+  - {id: S065, type: junction, strand: sued, x: 591462.95, y: 5314709.18, stations: []}
+  - {id: S066, type: station, strand: sued, x: 591590.98, y: 5314629.7, stations: [HA_S07]}
+  - {id: S067, type: station, strand: sued, x: 591616.22, y: 5314620.53, stations: [HA_S10]}
+  - {id: S068, type: junction, strand: sued, x: 592531.4, y: 5315384.98, stations: []}
+  - {id: S069, type: junction, strand: sued, x: 592468.14, y: 5315363.2, stations: []}
+  - {id: S070, type: junction, strand: sued, x: 592550.74, y: 5315388.45, stations: []}
+  - {id: S071, type: junction, strand: sued, x: 592530.2, y: 5315391.78, stations: []}
+  - {id: S072, type: junction, strand: sued, x: 592552.68, y: 5315379.52, stations: []}
+  - {id: S073, type: junction, strand: sued, x: 592583.65, y: 5315394.92, stations: []}
+  - {id: W001, type: junction, strand: west, x: 591449.68, y: 5315711.52, stations: []}
+  - {id: W002, type: junction, strand: west, x: 591355.64, y: 5315680.36, stations: []}
+  - {id: W003, type: station, strand: west, x: 591456.59, y: 5315693.56, stations: [HA_N09]}
+  - {id: W004, type: junction, strand: west, x: 591266.68, y: 5315653.16, stations: []}
+  - {id: W005, type: junction, strand: west, x: 591330.4, y: 5315750.45, stations: []}
+  - {id: W006, type: junction, strand: west, x: 591463.55, y: 5315679.75, stations: []}
+  - {id: W007, type: junction, strand: west, x: 591264.17, y: 5315651.71, stations: []}
+  - {id: W008, type: junction, strand: west, x: 591326.04, y: 5315772.22, stations: []}
+  - {id: W009, type: station, strand: west, x: 591296.88, y: 5315749.01, stations: [HA_N18]}
+  - {id: W010, type: junction, strand: west, x: 591474.16, y: 5315657.57, stations: []}
+  - {id: W011, type: junction, strand: west, x: 591201.64, y: 5315641.06, stations: []}
+  - {id: W012, type: junction, strand: west, x: 591336.64, y: 5315773.82, stations: []}
+  - {id: W013, type: junction, strand: west, x: 591301.85, y: 5315848.75, stations: []}
+  - {id: W014, type: station, strand: west, x: 591469.86, y: 5315656.07, stations: [HA_N04]}
+  - {id: W015, type: junction, strand: west, x: 591451.96, y: 5315625.19, stations: []}
+  - {id: W016, type: junction, strand: west, x: 591152.44, y: 5315593.06, stations: []}
+  - {id: W017, type: junction, strand: west, x: 591201.81, y: 5315646.64, stations: []}
+  - {id: W018, type: station, strand: west, x: 591365.2, y: 5315782.19, stations: [HA_N20]}
+  - {id: W019, type: junction, strand: west, x: 591292.99, y: 5315889.05, stations: []}
+  - {id: W020, type: station, strand: west, x: 591282.08, y: 5315843.21, stations: [HA_N26]}
+  - {id: W021, type: station, strand: west, x: 591460.83, y: 5315620.9, stations: [HA_N03]}
+  - {id: W022, type: station, strand: west, x: 591400.9, y: 5315587.36, stations: [HA_N10]}
+  - {id: W023, type: junction, strand: west, x: 591083.44, y: 5315554.61, stations: []}
+  - {id: W024, type: station, strand: west, x: 591208.06, y: 5315532.04, stations: [HA_N01]}
+  - {id: W025, type: junction, strand: west, x: 591199.55, y: 5315649.61, stations: []}
+  - {id: W026, type: junction, strand: west, x: 591286.51, y: 5315921.85, stations: []}
+  - {id: W027, type: junction, strand: west, x: 591305.0, y: 5315894.16, stations: []}
+  - {id: W028, type: junction, strand: west, x: 591058.67, y: 5315549.18, stations: []}
+  - {id: W029, type: junction, strand: west, x: 591087.31, y: 5315547.63, stations: []}
+  - {id: W030, type: junction, strand: west, x: 591169.39, y: 5315669.85, stations: []}
+  - {id: W031, type: junction, strand: west, x: 591081.85, y: 5315889.56, stations: []}
+  - {id: W032, type: junction, strand: west, x: 591524.19, y: 5316075.58, stations: []}
+  - {id: W033, type: junction, strand: west, x: 591316.46, y: 5315899.65, stations: []}
+  - {id: W034, type: junction, strand: west, x: 591037.75, y: 5315528.76, stations: []}
+  - {id: W035, type: junction, strand: west, x: 591065.65, y: 5315537.26, stations: []}
+  - {id: W036, type: junction, strand: west, x: 591153.6, y: 5315695.19, stations: []}
+  - {id: W037, type: station, strand: west, x: 591193.37, y: 5315686.45, stations: [HA_N07]}
+  - {id: W038, type: junction, strand: west, x: 591068.31, y: 5315885.76, stations: []}
+  - {id: W039, type: station, strand: west, x: 591518.05, y: 5316074.36, stations: [HA_N43]}
+  - {id: W040, type: station, strand: west, x: 591519.75, y: 5316169.56, stations: [HA_N44]}
+  - {id: W041, type: station, strand: west, x: 591315.39, y: 5315904.83, stations: [HA_N39]}
+  - {id: W042, type: station, strand: west, x: 591333.61, y: 5315903.81, stations: [HA_N38]}
+  - {id: W043, type: station, strand: west, x: 591020.79, y: 5315543.79, stations: [HA_N02]}
+  - {id: W044, type: station, strand: west, x: 591044.5, y: 5315490.16, stations: [HA_N00]}
+  - {id: W045, type: station, strand: west, x: 591098.77, y: 5315659.82, stations: [HA_N05]}
+  - {id: W046, type: junction, strand: west, x: 591070.12, y: 5315867.99, stations: []}
+  - {id: W047, type: junction, strand: west, x: 591022.23, y: 5315877.59, stations: []}
+  - {id: W048, type: junction, strand: west, x: 591067.54, y: 5315868.21, stations: []}
+  - {id: W049, type: station, strand: west, x: 591074.28, y: 5315848.68, stations: [HA_N28]}
+  - {id: W050, type: junction, strand: west, x: 590952.97, y: 5315865.42, stations: []}
+  - {id: W051, type: station, strand: west, x: 591087.49, y: 5315803.02, stations: [HA_N23]}
+  - {id: W052, type: junction, strand: west, x: 590940.64, y: 5315863.72, stations: []}
+  - {id: W053, type: junction, strand: west, x: 590911.13, y: 5315861.53, stations: []}
+  - {id: W054, type: station, strand: west, x: 590953.96, y: 5315808.03, stations: [HA_N24]}
+  - {id: W055, type: junction, strand: west, x: 590897.92, y: 5315860.91, stations: []}
+  - {id: W056, type: station, strand: west, x: 590911.22, y: 5315852.54, stations: [HA_N30]}
+  - {id: W057, type: junction, strand: west, x: 590878.6, y: 5315860.22, stations: []}
+  - {id: W058, type: station, strand: west, x: 590892.75, y: 5315878.43, stations: [HA_N33]}
+  - {id: W059, type: station, strand: west, x: 590878.39, y: 5315851.98, stations: [HA_N29]}
+  - {id: W060, type: junction, strand: west, x: 590817.51, y: 5315855.76, stations: []}
+  - {id: W061, type: junction, strand: west, x: 590798.08, y: 5315868.43, stations: []}
+  - {id: W062, type: station, strand: west, x: 590808.87, y: 5315847.33, stations: [HA_N27]}
+  - {id: W063, type: junction, strand: west, x: 590791.66, y: 5315873.12, stations: []}
+  - {id: W064, type: junction, strand: west, x: 590773.82, y: 5315886.99, stations: []}
+  - {id: W065, type: station, strand: west, x: 590797.04, y: 5315884.56, stations: [HA_N35]}
+  - {id: W066, type: station, strand: west, x: 590760.57, y: 5315933.63, stations: [HA_N40]}
+  - {id: W067, type: station, strand: west, x: 590768.19, y: 5315881.12, stations: [HA_N45]}
+
+pipes:
+  - {id: P001, from: HZ, to: N001, strand: nord, length_m: 139.2, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 81.0, water_volume_m3: 5.55, year: null, dn_source: gemischt, gis_fid: [333, [12, 74]], note: Abgang Ost/Nord (gemeinsame 7 m im GIS aufgetrennt)}
+  - {id: P002, from: HZ, to: S001, strand: sued, length_m: 1077.0, dn: 150, pipe_type: DR, function: hauptleitung, casing_mm: 500.0, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.0944, ua_w_k: 203.4, water_volume_m3: 42.93, year: null, dn_source: gemischt, gis_fid: [[130, [107, 172]]], note: Abgang Strang Süd}
+  - {id: P003, from: HZ, to: O001, strand: ost, length_m: 41.4, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 25.5, water_volume_m3: 2.87, year: 2024.0, dn_source: gis, gis_fid: [137], note: Abgang Ost/Nord (gemeinsame 7 m im GIS aufgetrennt)}
+  - {id: P004, from: HZ, to: W001, strand: west, length_m: 55.8, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 34.4, water_volume_m3: 3.87, year: null, dn_source: gemischt, gis_fid: [247], note: null}
+  - {id: P005, from: N001, to: N002, strand: nord, length_m: 5.5, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 3.2, water_volume_m3: 0.22, year: null, dn_source: abgeleitet_nachbar, gis_fid: [213], note: null}
+  - {id: P006, from: N001, to: N003, strand: nord, length_m: 37.1, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 21.6, water_volume_m3: 1.48, year: null, dn_source: abgeleitet_nachbar, gis_fid: [292], note: null}
+  - {id: P007, from: S001, to: S002, strand: sued, length_m: 122.6, dn: 150, pipe_type: DR, function: hauptleitung, casing_mm: 500.0, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.0944, ua_w_k: 23.2, water_volume_m3: 4.89, year: null, dn_source: gis, gis_fid: [41, 264], note: null}
+  - {id: P008, from: S001, to: S003, strand: sued, length_m: 5.6, dn: 150, pipe_type: DR, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.0944, ua_w_k: 1.1, water_volume_m3: 0.22, year: null, dn_source: gis, gis_fid: [259], note: null}
+  - {id: P009, from: O001, to: O002, strand: ost, length_m: 12.7, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 7.4, water_volume_m3: 0.51, year: null, dn_source: parallel_ruecklauf, gis_fid: [230], note: 'Paralleles GIS-Objekt verworfen (fid [297]).'}
+  - {id: P010, from: W001, to: W002, strand: west, length_m: 102.8, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 63.3, water_volume_m3: 7.13, year: null, dn_source: gis, gis_fid: [219], note: null}
+  - {id: P011, from: W001, to: W003, strand: west, length_m: 19.7, dn: 100, pipe_type: ER, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 8.9, water_volume_m3: 0.36, year: null, dn_source: gis, gis_fid: [139], note: null}
+  - {id: P012, from: N002, to: N004, strand: nord, length_m: 28.4, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 16.6, water_volume_m3: 1.13, year: null, dn_source: abgeleitet_nachbar, gis_fid: [56], note: null}
+  - {id: P013, from: N002, to: N005, strand: nord, length_m: 11.5, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.3, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [265], note: null}
+  - {id: P014, from: N003, to: N006, strand: nord, length_m: 43.4, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 25.2, water_volume_m3: 1.73, year: null, dn_source: abgeleitet_nachbar, gis_fid: [15], note: null}
+  - {id: P015, from: N003, to: N007, strand: nord, length_m: 12.0, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.5, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [208], note: null}
+  - {id: P016, from: S002, to: S004, strand: sued, length_m: 37.2, dn: 150, pipe_type: DR, function: hauptleitung, casing_mm: 500.0, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.0944, ua_w_k: 7.0, water_volume_m3: 1.48, year: null, dn_source: gis, gis_fid: [264], note: 'Paralleles GIS-Objekt verworfen (fid [7]).'}
+  - {id: P017, from: S002, to: S005, strand: sued, length_m: 154.1, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 27.8, water_volume_m3: 4.14, year: null, dn_source: gis, gis_fid: [217], note: null}
+  - {id: P018, from: S002, to: S006, strand: sued, length_m: 135.8, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 24.9, water_volume_m3: 2.45, year: null, dn_source: gis, gis_fid: [233], note: null}
+  - {id: P019, from: O002, to: O003, strand: ost, length_m: 49.1, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 28.6, water_volume_m3: 1.96, year: null, dn_source: parallel_ruecklauf, gis_fid: [230], note: null}
+  - {id: P020, from: W002, to: W004, strand: west, length_m: 96.9, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 59.7, water_volume_m3: 6.72, year: null, dn_source: gis, gis_fid: [76], note: null}
+  - {id: P021, from: W002, to: W005, strand: west, length_m: 77.9, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 48.0, water_volume_m3: 5.4, year: null, dn_source: gis, gis_fid: [199], note: null}
+  - {id: P022, from: W003, to: W006, strand: west, length_m: 15.5, dn: 32, pipe_type: DR, function: hauptleitung, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 2.4, water_volume_m3: 0.03, year: null, dn_source: luecke_geschlossen, gis_fid: [], note: GIS-Lücke zum Strang West geschlossen (Annahme)}
+  - {id: P023, from: N004, to: N008, strand: nord, length_m: 116.8, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 33.8, water_volume_m3: 0.23, year: null, dn_source: abgeleitet_nachbar, gis_fid: [42], note: null}
+  - {id: P024, from: N004, to: N009, strand: nord, length_m: 15.8, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 9.2, water_volume_m3: 0.63, year: null, dn_source: abgeleitet_nachbar, gis_fid: [56], note: null}
+  - {id: P025, from: N006, to: N010, strand: nord, length_m: 12.3, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.6, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [169], note: null}
+  - {id: P026, from: S004, to: S007, strand: sued, length_m: 25.7, dn: 150, pipe_type: ER, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 15.0, water_volume_m3: 1.03, year: 2024.0, dn_source: gis, gis_fid: [234], note: null}
+  - {id: P027, from: S004, to: S008, strand: sued, length_m: 25.6, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 4.6, water_volume_m3: 0.69, year: null, dn_source: gis, gis_fid: [108], note: null}
+  - {id: P028, from: S005, to: S009, strand: sued, length_m: 88.4, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 15.6, water_volume_m3: 0.66, year: null, dn_source: gis, gis_fid: [44], note: null}
+  - {id: P029, from: S005, to: S010, strand: sued, length_m: 213.1, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 38.4, water_volume_m3: 5.72, year: null, dn_source: gis, gis_fid: [85], note: null}
+  - {id: P030, from: S006, to: S011, strand: sued, length_m: 101.8, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 18.7, water_volume_m3: 1.83, year: null, dn_source: gis, gis_fid: [25], note: null}
+  - {id: P031, from: S006, to: S012, strand: sued, length_m: 12.9, dn: 80, pipe_type: DR, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 2.3, water_volume_m3: 0.14, year: null, dn_source: gis, gis_fid: [202], note: null}
+  - {id: P032, from: O003, to: O004, strand: ost, length_m: 9.4, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 2.7, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [34], note: null}
+  - {id: P033, from: O003, to: O005, strand: ost, length_m: 37.5, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 21.8, water_volume_m3: 1.5, year: null, dn_source: parallel_ruecklauf, gis_fid: [230], note: null}
+  - {id: P034, from: W004, to: W007, strand: west, length_m: 2.8, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 1.7, water_volume_m3: 0.2, year: null, dn_source: gis, gis_fid: [76], note: 'Paralleles GIS-Objekt verworfen (fid [307]).'}
+  - {id: P035, from: W005, to: W008, strand: west, length_m: 24.2, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 14.9, water_volume_m3: 1.68, year: null, dn_source: gis, gis_fid: [199], note: null}
+  - {id: P036, from: W005, to: W009, strand: west, length_m: 33.5, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 5.2, water_volume_m3: 0.07, year: null, dn_source: geschaetzt, gis_fid: [], note: 'Hausanschluss im GIS nicht vorhanden – Länge = Abstand Punkt→Leitung, DN32 angenommen'}
+  - {id: P037, from: W006, to: W010, strand: west, length_m: 26.8, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 7.7, water_volume_m3: 0.05, year: null, dn_source: abgeleitet_nachbar, gis_fid: [123], note: 'Paralleles GIS-Objekt verworfen (fid [324]).'}
+  - {id: P038, from: N008, to: N011, strand: nord, length_m: 6.9, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 2.0, water_volume_m3: 0.01, year: null, dn_source: abgeleitet_nachbar, gis_fid: [42], note: null}
+  - {id: P039, from: N008, to: N012, strand: nord, length_m: 102.8, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 29.7, water_volume_m3: 0.2, year: null, dn_source: abgeleitet_nachbar, gis_fid: [190], note: null}
+  - {id: P040, from: N009, to: N013, strand: nord, length_m: 11.7, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.4, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [173], note: null}
+  - {id: P041, from: S008, to: S013, strand: sued, length_m: 145.1, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 26.2, water_volume_m3: 3.89, year: null, dn_source: gis, gis_fid: [108], note: null}
+  - {id: P042, from: S008, to: S014, strand: sued, length_m: 13.2, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 2.0, water_volume_m3: 0.03, year: null, dn_source: geschaetzt, gis_fid: [], note: 'Hausanschluss im GIS nicht vorhanden – Länge = Abstand Punkt→Leitung, DN32 angenommen'}
+  - {id: P043, from: S010, to: S015, strand: sued, length_m: 157.4, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 28.4, water_volume_m3: 4.22, year: null, dn_source: gis, gis_fid: [96], note: null}
+  - {id: P044, from: S010, to: S016, strand: sued, length_m: 12.9, dn: 40, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.0826, ua_w_k: 2.1, water_volume_m3: 0.03, year: null, dn_source: gis, gis_fid: [218], note: null}
+  - {id: P045, from: S011, to: S017, strand: sued, length_m: 80.7, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 14.8, water_volume_m3: 1.45, year: null, dn_source: gis, gis_fid: [25], note: null}
+  - {id: P046, from: S011, to: S018, strand: sued, length_m: 66.9, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 12.3, water_volume_m3: 1.21, year: 2022.0, dn_source: gis, gis_fid: [214, 280], note: null}
+  - {id: P047, from: O005, to: O006, strand: ost, length_m: 55.1, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 32.1, water_volume_m3: 2.2, year: null, dn_source: abgeleitet_nachbar, gis_fid: [113], note: null}
+  - {id: P048, from: O005, to: O007, strand: ost, length_m: 82.3, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 47.9, water_volume_m3: 3.28, year: null, dn_source: abgeleitet_nachbar, gis_fid: [49, 170], note: null}
+  - {id: P049, from: W007, to: W011, strand: west, length_m: 74.3, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 45.8, water_volume_m3: 5.15, year: null, dn_source: gis, gis_fid: [47, 179], note: null}
+  - {id: P050, from: W008, to: W012, strand: west, length_m: 12.6, dn: 125, pipe_type: ER, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 6.5, water_volume_m3: 0.34, year: null, dn_source: gis, gis_fid: [331], note: null}
+  - {id: P051, from: W008, to: W013, strand: west, length_m: 84.8, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 52.2, water_volume_m3: 5.88, year: null, dn_source: gis, gis_fid: [115], note: null}
+  - {id: P052, from: W010, to: W014, strand: west, length_m: 4.4, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 1.3, water_volume_m3: 0.01, year: null, dn_source: abgeleitet_nachbar, gis_fid: [14], note: null}
+  - {id: P053, from: W010, to: W015, strand: west, length_m: 50.0, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 14.5, water_volume_m3: 0.1, year: null, dn_source: abgeleitet_nachbar, gis_fid: [123], note: 'Paralleles GIS-Objekt verworfen (fid [324]).'}
+  - {id: P054, from: S013, to: S019, strand: sued, length_m: 29.3, dn: 80, pipe_type: DR, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 5.3, water_volume_m3: 0.31, year: null, dn_source: gis, gis_fid: [223], note: null}
+  - {id: P055, from: S013, to: S020, strand: sued, length_m: 53.6, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 9.7, water_volume_m3: 1.44, year: null, dn_source: gis, gis_fid: [273], note: null}
+  - {id: P056, from: S015, to: S021, strand: sued, length_m: 78.1, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 14.1, water_volume_m3: 2.1, year: null, dn_source: gis, gis_fid: [153], note: null}
+  - {id: P057, from: S015, to: S022, strand: sued, length_m: 12.9, dn: 125, pipe_type: DR, function: hausanschluss, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 2.3, water_volume_m3: 0.35, year: null, dn_source: gis, gis_fid: [293], note: null}
+  - {id: P058, from: S017, to: S023, strand: sued, length_m: 48.7, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 8.8, water_volume_m3: 0.51, year: null, dn_source: gis, gis_fid: [299], note: null}
+  - {id: P059, from: S018, to: S024, strand: sued, length_m: 69.8, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 12.8, water_volume_m3: 1.26, year: 2022.0, dn_source: gis, gis_fid: [226], note: null}
+  - {id: P060, from: S018, to: S025, strand: sued, length_m: 3.7, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 0.6, water_volume_m3: 0.03, year: 2022.0, dn_source: gis, gis_fid: [88], note: null}
+  - {id: P061, from: O006, to: O008, strand: ost, length_m: 107.0, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 62.3, water_volume_m3: 4.26, year: null, dn_source: abgeleitet_nachbar, gis_fid: [46, 277], note: null}
+  - {id: P062, from: O006, to: O009, strand: ost, length_m: 25.8, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 15.0, water_volume_m3: 1.03, year: null, dn_source: abgeleitet_nachbar, gis_fid: [313], note: null}
+  - {id: P063, from: O007, to: O010, strand: ost, length_m: 33.0, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 9.5, water_volume_m3: 0.06, year: null, dn_source: abgeleitet_nachbar, gis_fid: [124], note: null}
+  - {id: P064, from: O007, to: O011, strand: ost, length_m: 33.6, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 9.7, water_volume_m3: 0.07, year: null, dn_source: abgeleitet_nachbar, gis_fid: [328], note: null}
+  - {id: P065, from: W011, to: W016, strand: west, length_m: 82.9, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 42.7, water_volume_m3: 2.22, year: null, dn_source: gis, gis_fid: [126], note: null}
+  - {id: P066, from: W011, to: W017, strand: west, length_m: 5.6, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: null, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 1.0, water_volume_m3: 0.06, year: null, dn_source: luecke_geschlossen, gis_fid: [], note: GIS-Lücke zum Strang West geschlossen (Annahme)}
+  - {id: P067, from: W012, to: W018, strand: west, length_m: 33.8, dn: 80, pipe_type: ER, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 14.5, water_volume_m3: 0.35, year: null, dn_source: gis, gis_fid: [21, 210], note: null}
+  - {id: P068, from: W013, to: W019, strand: west, length_m: 45.5, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 28.0, water_volume_m3: 3.16, year: null, dn_source: gis, gis_fid: [127], note: null}
+  - {id: P069, from: W013, to: W020, strand: west, length_m: 21.9, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 140.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1819, ua_w_k: 8.0, water_volume_m3: 0.1, year: null, dn_source: gis, gis_fid: [81], note: null}
+  - {id: P070, from: W015, to: W021, strand: west, length_m: 12.9, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.7, water_volume_m3: 0.03, year: null, dn_source: abgeleitet_nachbar, gis_fid: [282], note: null}
+  - {id: P071, from: W015, to: W022, strand: west, length_m: 70.4, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 20.3, water_volume_m3: 0.14, year: null, dn_source: abgeleitet_nachbar, gis_fid: [238, 324], note: null}
+  - {id: P072, from: S019, to: S026, strand: sued, length_m: 8.3, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 1.4, water_volume_m3: 0.04, year: null, dn_source: gis, gis_fid: [9], note: null}
+  - {id: P073, from: S019, to: S027, strand: sued, length_m: 107.6, dn: 80, pipe_type: DR, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 19.5, water_volume_m3: 1.13, year: null, dn_source: gis, gis_fid: [242], note: null}
+  - {id: P074, from: S019, to: S028, strand: sued, length_m: 5.7, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 0.9, water_volume_m3: 0.01, year: null, dn_source: geschaetzt, gis_fid: [], note: 'Hausanschluss im GIS nicht vorhanden – Länge = Abstand Punkt→Leitung, DN32 angenommen'}
+  - {id: P075, from: S020, to: S029, strand: sued, length_m: 20.9, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 3.7, water_volume_m3: 0.16, year: null, dn_source: gis, gis_fid: [10], note: null}
+  - {id: P076, from: S020, to: S030, strand: sued, length_m: 81.9, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 15.0, water_volume_m3: 1.48, year: null, dn_source: gis, gis_fid: [225], note: null}
+  - {id: P077, from: S021, to: S031, strand: sued, length_m: 12.9, dn: 40, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.0826, ua_w_k: 2.1, water_volume_m3: 0.03, year: null, dn_source: gis, gis_fid: [19], note: null}
+  - {id: P078, from: S021, to: S032, strand: sued, length_m: 122.7, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 22.1, water_volume_m3: 3.29, year: null, dn_source: gis, gis_fid: [249], note: null}
+  - {id: P079, from: S023, to: S033, strand: sued, length_m: 42.5, dn: 65, pipe_type: DR, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 7.5, water_volume_m3: 0.32, year: null, dn_source: gis, gis_fid: [185], note: null}
+  - {id: P080, from: S023, to: S034, strand: sued, length_m: 12.9, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 2.3, water_volume_m3: 0.1, year: null, dn_source: gis, gis_fid: [241], note: null}
+  - {id: P081, from: S024, to: S035, strand: sued, length_m: 9.3, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.6, water_volume_m3: 0.07, year: 2022.0, dn_source: gis, gis_fid: [77], note: null}
+  - {id: P082, from: S024, to: S036, strand: sued, length_m: 16.7, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 3.0, water_volume_m3: 0.18, year: 2022.0, dn_source: gis, gis_fid: [83], note: null}
+  - {id: P083, from: O008, to: O012, strand: ost, length_m: 6.3, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 1.8, water_volume_m3: 0.01, year: null, dn_source: abgeleitet_nachbar, gis_fid: [132], note: null}
+  - {id: P084, from: O009, to: O013, strand: ost, length_m: 14.3, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 4.1, water_volume_m3: 0.03, year: null, dn_source: abgeleitet_nachbar, gis_fid: [78], note: null}
+  - {id: P085, from: O009, to: O014, strand: ost, length_m: 104.5, dn: 150, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 159.3, u_per_pipe_w_mk: 0.2911, ua_w_k: 60.8, water_volume_m3: 4.16, year: null, dn_source: abgeleitet_nachbar, gis_fid: [313], note: null}
+  - {id: P086, from: O010, to: O015, strand: ost, length_m: 19.3, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 5.6, water_volume_m3: 0.04, year: null, dn_source: abgeleitet_nachbar, gis_fid: [124], note: null}
+  - {id: P087, from: O010, to: O016, strand: ost, length_m: 8.6, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 2.5, water_volume_m3: 0.02, year: null, dn_source: abgeleitet_nachbar, gis_fid: [274], note: null}
+  - {id: P088, from: W016, to: W023, strand: west, length_m: 93.8, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.1975, ua_w_k: 37.0, water_volume_m3: 1.69, year: null, dn_source: gis, gis_fid: [59], note: null}
+  - {id: P089, from: W016, to: W024, strand: west, length_m: 99.8, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 40.8, water_volume_m3: 0.74, year: null, dn_source: gis, gis_fid: [51], note: null}
+  - {id: P090, from: W017, to: W025, strand: west, length_m: 4.7, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 2.0, water_volume_m3: 0.05, year: null, dn_source: gis, gis_fid: [155], note: null}
+  - {id: P091, from: W019, to: W026, strand: west, length_m: 32.8, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 20.2, water_volume_m3: 2.28, year: null, dn_source: gis, gis_fid: [8], note: null}
+  - {id: P092, from: W019, to: W027, strand: west, length_m: 14.5, dn: 65, pipe_type: ER, function: hauptleitung, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 5.9, water_volume_m3: 0.11, year: null, dn_source: gis, gis_fid: [275], note: null}
+  - {id: P093, from: S029, to: S037, strand: sued, length_m: 12.5, dn: 40, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.0826, ua_w_k: 2.1, water_volume_m3: 0.03, year: null, dn_source: gis, gis_fid: [332], note: null}
+  - {id: P094, from: S030, to: S038, strand: sued, length_m: 46.2, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 8.5, water_volume_m3: 0.83, year: null, dn_source: gis, gis_fid: [45], note: null}
+  - {id: P095, from: S030, to: S039, strand: sued, length_m: 11.6, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 1.9, water_volume_m3: 0.05, year: null, dn_source: gis, gis_fid: [166], note: null}
+  - {id: P096, from: S032, to: S040, strand: sued, length_m: 25.3, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 4.6, water_volume_m3: 0.68, year: null, dn_source: gis, gis_fid: [114], note: null}
+  - {id: P097, from: S032, to: S041, strand: sued, length_m: 129.0, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 23.3, water_volume_m3: 3.46, year: null, dn_source: gis, gis_fid: [193], note: null}
+  - {id: P098, from: S033, to: S042, strand: sued, length_m: 77.6, dn: 40, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.0826, ua_w_k: 12.8, water_volume_m3: 0.21, year: null, dn_source: gis, gis_fid: [128], note: null}
+  - {id: P099, from: S033, to: S043, strand: sued, length_m: 24.9, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 4.1, water_volume_m3: 0.11, year: null, dn_source: gis, gis_fid: [260], note: null}
+  - {id: P100, from: S036, to: S044, strand: sued, length_m: 9.6, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.7, water_volume_m3: 0.07, year: 2022.0, dn_source: gis, gis_fid: [206], note: null}
+  - {id: P101, from: S036, to: S045, strand: sued, length_m: 31.0, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 5.6, water_volume_m3: 0.32, year: 2022.0, dn_source: gis, gis_fid: [302], note: null}
+  - {id: P102, from: O013, to: O017, strand: ost, length_m: 55.2, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 8.6, water_volume_m3: 0.11, year: null, dn_source: geschaetzt, gis_fid: [], note: 'Hausanschluss im GIS nicht vorhanden – Länge = Abstand Punkt→Leitung, DN32 angenommen'}
+  - {id: P103, from: O014, to: O018, strand: ost, length_m: 11.0, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 4.9, water_volume_m3: 0.2, year: null, dn_source: parallel_ruecklauf, gis_fid: [271], note: null}
+  - {id: P104, from: W023, to: W028, strand: west, length_m: 31.6, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.1975, ua_w_k: 12.5, water_volume_m3: 0.57, year: null, dn_source: gis, gis_fid: [48], note: null}
+  - {id: P105, from: W023, to: W029, strand: west, length_m: 8.0, dn: 100, pipe_type: ER, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.1975, ua_w_k: 3.2, water_volume_m3: 0.14, year: null, dn_source: gis, gis_fid: [82], note: null}
+  - {id: P106, from: W025, to: W030, strand: west, length_m: 46.9, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 28.9, water_volume_m3: 3.25, year: 2025.0, dn_source: gis, gis_fid: [152], note: null}
+  - {id: P107, from: W026, to: W031, strand: west, length_m: 221.0, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 136.2, water_volume_m3: 15.32, year: null, dn_source: gis, gis_fid: [279, [8, 195]], note: null}
+  - {id: P108, from: W026, to: W032, strand: west, length_m: 371.2, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 166.5, water_volume_m3: 6.69, year: 2026.0, dn_source: gis, gis_fid: [207, [163, [103, 167]]], note: null}
+  - {id: P109, from: W027, to: W033, strand: west, length_m: 15.0, dn: 50, pipe_type: ER, function: hauptleitung, casing_mm: 140.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1819, ua_w_k: 5.5, water_volume_m3: 0.07, year: null, dn_source: gis, gis_fid: [70], note: null}
+  - {id: P110, from: S037, to: S046, strand: sued, length_m: 89.4, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 13.9, water_volume_m3: 0.17, year: null, dn_source: abgeleitet_nachbar, gis_fid: [239], note: null}
+  - {id: P111, from: S038, to: S047, strand: sued, length_m: 54.4, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 10.0, water_volume_m3: 0.98, year: null, dn_source: gis, gis_fid: [50], note: null}
+  - {id: P112, from: S038, to: S048, strand: sued, length_m: 42.9, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 7.1, water_volume_m3: 0.19, year: null, dn_source: gis, gis_fid: [176], note: null}
+  - {id: P113, from: S039, to: S049, strand: sued, length_m: 35.1, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 5.4, water_volume_m3: 0.07, year: null, dn_source: gis, gis_fid: [250], note: null}
+  - {id: P114, from: S040, to: S050, strand: sued, length_m: 56.4, dn: 125, pipe_type: DR, function: hauptleitung, casing_mm: 450.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.0902, ua_w_k: 10.2, water_volume_m3: 1.51, year: null, dn_source: gis, gis_fid: [38], note: null}
+  - {id: P115, from: S040, to: S051, strand: sued, length_m: 12.9, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 2.3, water_volume_m3: 0.1, year: null, dn_source: gis, gis_fid: [196], note: null}
+  - {id: P116, from: S045, to: S052, strand: sued, length_m: 17.8, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 3.2, water_volume_m3: 0.19, year: 2022.0, dn_source: gis, gis_fid: [180], note: null}
+  - {id: P117, from: S045, to: S053, strand: sued, length_m: 8.9, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.6, water_volume_m3: 0.07, year: 2022.0, dn_source: gis, gis_fid: [122], note: null}
+  - {id: P118, from: O018, to: O019, strand: ost, length_m: 12.0, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 5.4, water_volume_m3: 0.22, year: 2024.0, dn_source: gis, gis_fid: [216], note: 'Paralleles GIS-Objekt verworfen (fid [271]).'}
+  - {id: P119, from: W028, to: W034, strand: west, length_m: 35.7, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.1975, ua_w_k: 14.1, water_volume_m3: 0.64, year: null, dn_source: gis, gis_fid: [189], note: null}
+  - {id: P120, from: W028, to: W035, strand: west, length_m: 13.8, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1596, ua_w_k: 4.4, water_volume_m3: 0.06, year: null, dn_source: gis, gis_fid: [116], note: null}
+  - {id: P121, from: W030, to: W036, strand: west, length_m: 30.9, dn: 200, pipe_type: ER, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 210.1, u_per_pipe_w_mk: 0.308, ua_w_k: 19.0, water_volume_m3: 2.14, year: 2025.0, dn_source: gis, gis_fid: [243], note: null}
+  - {id: P122, from: W030, to: W037, strand: west, length_m: 33.5, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 13.7, water_volume_m3: 0.25, year: 2025.0, dn_source: gis, gis_fid: [311], note: null}
+  - {id: P123, from: W031, to: W038, strand: west, length_m: 15.4, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 7.9, water_volume_m3: 0.41, year: null, dn_source: gis, gis_fid: [5], note: null}
+  - {id: P124, from: W032, to: W039, strand: west, length_m: 6.9, dn: 80, pipe_type: ER, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 3.0, water_volume_m3: 0.07, year: 2026.0, dn_source: gis, gis_fid: [104], note: null}
+  - {id: P125, from: W032, to: W040, strand: west, length_m: 125.5, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 51.3, water_volume_m3: 0.94, year: 2026.0, dn_source: gis, gis_fid: [79, 134], note: null}
+  - {id: P126, from: W033, to: W041, strand: west, length_m: 5.4, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 140.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1819, ua_w_k: 2.0, water_volume_m3: 0.02, year: null, dn_source: gis, gis_fid: [4], note: null}
+  - {id: P127, from: W033, to: W042, strand: west, length_m: 19.4, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 140.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1819, ua_w_k: 7.1, water_volume_m3: 0.09, year: null, dn_source: gis, gis_fid: [158], note: null}
+  - {id: P128, from: S047, to: S054, strand: sued, length_m: 13.3, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 2.3, water_volume_m3: 0.1, year: null, dn_source: gis, gis_fid: [73], note: null}
+  - {id: P129, from: S047, to: S055, strand: sued, length_m: 124.2, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 22.5, water_volume_m3: 1.3, year: null, dn_source: gis, gis_fid: [300], note: null}
+  - {id: P130, from: S050, to: S056, strand: sued, length_m: 123.4, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 22.6, water_volume_m3: 2.22, year: null, dn_source: gis, gis_fid: [16], note: null}
+  - {id: P131, from: S052, to: S057, strand: sued, length_m: 10.4, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.8, water_volume_m3: 0.08, year: 2022.0, dn_source: gis, gis_fid: [58], note: null}
+  - {id: P132, from: S052, to: S058, strand: sued, length_m: 63.1, dn: 65, pipe_type: DR, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 11.2, water_volume_m3: 0.47, year: null, dn_source: gis, gis_fid: [175], note: null}
+  - {id: P133, from: O019, to: O020, strand: ost, length_m: 21.4, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 9.6, water_volume_m3: 0.39, year: null, dn_source: parallel_ruecklauf, gis_fid: [271], note: null}
+  - {id: P134, from: O019, to: O021, strand: ost, length_m: 25.6, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 13.2, water_volume_m3: 0.69, year: 2024.0, dn_source: gis, gis_fid: [257], note: null}
+  - {id: P135, from: W034, to: W043, strand: west, length_m: 29.2, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1596, ua_w_k: 9.3, water_volume_m3: 0.13, year: null, dn_source: gis, gis_fid: [11], note: null}
+  - {id: P136, from: W034, to: W044, strand: west, length_m: 49.6, dn: 100, pipe_type: ER, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.1975, ua_w_k: 19.6, water_volume_m3: 0.89, year: null, dn_source: gis, gis_fid: [186], note: null}
+  - {id: P137, from: W036, to: W045, strand: west, length_m: 74.1, dn: 100, pipe_type: ER, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 33.2, water_volume_m3: 1.33, year: 2025.0, dn_source: gis, gis_fid: [266], note: null}
+  - {id: P138, from: W038, to: W046, strand: west, length_m: 18.9, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 7.7, water_volume_m3: 0.14, year: null, dn_source: gis, gis_fid: [36], note: null}
+  - {id: P139, from: W038, to: W047, strand: west, length_m: 46.8, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 24.1, water_volume_m3: 1.26, year: null, dn_source: gis, gis_fid: [145], note: null}
+  - {id: P140, from: S054, to: S059, strand: sued, length_m: 6.8, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 1.1, water_volume_m3: 0.01, year: null, dn_source: abgeleitet_nachbar, gis_fid: [309], note: null}
+  - {id: P141, from: S055, to: S060, strand: sued, length_m: 153.3, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 27.8, water_volume_m3: 1.61, year: null, dn_source: gis, gis_fid: [52], note: null}
+  - {id: P142, from: S055, to: S061, strand: sued, length_m: 31.5, dn: 80, pipe_type: DR, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 5.7, water_volume_m3: 0.33, year: null, dn_source: gis, gis_fid: [100], note: null}
+  - {id: P143, from: S056, to: S062, strand: sued, length_m: 7.0, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.2, water_volume_m3: 0.05, year: null, dn_source: gis, gis_fid: [84], note: null}
+  - {id: P144, from: S056, to: S063, strand: sued, length_m: 3.4, dn: 100, pipe_type: DR, function: hauptleitung, casing_mm: 355.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.0917, ua_w_k: 0.6, water_volume_m3: 0.06, year: null, dn_source: gis, gis_fid: [287], note: null}
+  - {id: P145, from: S058, to: S064, strand: sued, length_m: 55.9, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 9.3, water_volume_m3: 0.25, year: 2026.0, dn_source: gis, gis_fid: [188], note: null}
+  - {id: P146, from: O020, to: O022, strand: ost, length_m: 48.8, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 14.1, water_volume_m3: 0.1, year: null, dn_source: abgeleitet_nachbar, gis_fid: [20], note: null}
+  - {id: P147, from: O020, to: O023, strand: ost, length_m: 3.9, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: null, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 1.8, water_volume_m3: 0.07, year: null, dn_source: parallel_ruecklauf, gis_fid: [271], note: 'Paralleles GIS-Objekt verworfen (fid [253]).'}
+  - {id: P148, from: O021, to: O024, strand: ost, length_m: 66.3, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 34.1, water_volume_m3: 1.78, year: 2024.0, dn_source: gis, gis_fid: [303], note: null}
+  - {id: P149, from: O021, to: O025, strand: ost, length_m: 12.0, dn: 50, pipe_type: ER, function: hausanschluss, casing_mm: 140.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.1819, ua_w_k: 4.4, water_volume_m3: 0.05, year: 2024.0, dn_source: gis, gis_fid: [164], note: null}
+  - {id: P150, from: W046, to: W048, strand: west, length_m: 3.5, dn: 65, pipe_type: ER, function: hauptleitung, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 1.4, water_volume_m3: 0.03, year: null, dn_source: gis, gis_fid: [147], note: null}
+  - {id: P151, from: W046, to: W049, strand: west, length_m: 20.1, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 8.2, water_volume_m3: 0.15, year: null, dn_source: gis, gis_fid: [276], note: null}
+  - {id: P152, from: W047, to: W050, strand: west, length_m: 72.9, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 32.7, water_volume_m3: 1.31, year: null, dn_source: gis, gis_fid: [268, 304], note: null}
+  - {id: P153, from: S060, to: S065, strand: sued, length_m: 41.3, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 6.8, water_volume_m3: 0.18, year: null, dn_source: gis, gis_fid: [204], note: null}
+  - {id: P154, from: S061, to: S066, strand: sued, length_m: 15.3, dn: 80, pipe_type: DR, function: hausanschluss, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 2.8, water_volume_m3: 0.16, year: null, dn_source: gis, gis_fid: [62], note: null}
+  - {id: P155, from: S061, to: S067, strand: sued, length_m: 12.9, dn: 25, pipe_type: DR, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 26.5, u_per_pipe_w_mk: 0.0738, ua_w_k: 1.9, water_volume_m3: 0.01, year: null, dn_source: gis, gis_fid: [150], note: null}
+  - {id: P156, from: S063, to: S068, strand: sued, length_m: 65.4, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 11.9, water_volume_m3: 0.69, year: null, dn_source: gis, gis_fid: [183], note: null}
+  - {id: P157, from: S063, to: S069, strand: sued, length_m: 9.4, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.7, water_volume_m3: 0.07, year: null, dn_source: gis, gis_fid: [314], note: null}
+  - {id: P158, from: O023, to: O026, strand: ost, length_m: 71.4, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 20.6, water_volume_m3: 0.14, year: null, dn_source: abgeleitet_nachbar, gis_fid: [253], note: null}
+  - {id: P159, from: O024, to: O027, strand: ost, length_m: 92.5, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 47.7, water_volume_m3: 2.48, year: 2024.0, dn_source: gis, gis_fid: [17], note: null}
+  - {id: P160, from: O024, to: O028, strand: ost, length_m: 19.0, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 7.8, water_volume_m3: 0.14, year: 2024.0, dn_source: gis, gis_fid: [236], note: null}
+  - {id: P161, from: W049, to: W051, strand: west, length_m: 47.5, dn: 32, pipe_type: DR, function: hausanschluss, casing_mm: null, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.0777, ua_w_k: 7.4, water_volume_m3: 0.09, year: null, dn_source: geschaetzt, gis_fid: [], note: 'Hausanschluss im GIS nicht vorhanden – Länge = Abstand Punkt→Leitung, DN32 angenommen'}
+  - {id: P162, from: W050, to: W052, strand: west, length_m: 12.5, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 5.3, water_volume_m3: 0.13, year: null, dn_source: gis, gis_fid: [182], note: null}
+  - {id: P163, from: S068, to: S070, strand: sued, length_m: 19.7, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 3.6, water_volume_m3: 0.21, year: null, dn_source: gis, gis_fid: [27], note: null}
+  - {id: P164, from: S068, to: S071, strand: sued, length_m: 6.9, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.2, water_volume_m3: 0.05, year: null, dn_source: gis, gis_fid: [80], note: null}
+  - {id: P165, from: O027, to: O029, strand: ost, length_m: 20.4, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 8.3, water_volume_m3: 0.15, year: 2024.0, dn_source: gis, gis_fid: [159], note: null}
+  - {id: P166, from: O027, to: O030, strand: ost, length_m: 19.1, dn: 125, pipe_type: ER, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 130.7, u_per_pipe_w_mk: 0.2576, ua_w_k: 9.9, water_volume_m3: 0.51, year: 2024.0, dn_source: gis, gis_fid: [75, 327], note: null}
+  - {id: P167, from: W052, to: W053, strand: west, length_m: 33.5, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 14.4, water_volume_m3: 0.35, year: null, dn_source: gis, gis_fid: [91], note: null}
+  - {id: P168, from: W052, to: W054, strand: west, length_m: 66.1, dn: 65, pipe_type: ER, function: hausanschluss, casing_mm: 160.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.2043, ua_w_k: 27.0, water_volume_m3: 0.49, year: null, dn_source: gis, gis_fid: [262], note: null}
+  - {id: P169, from: S070, to: S072, strand: sued, length_m: 9.1, dn: 65, pipe_type: DR, function: hausanschluss, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 1.6, water_volume_m3: 0.07, year: null, dn_source: gis, gis_fid: [144], note: null}
+  - {id: P170, from: S070, to: S073, strand: sued, length_m: 33.5, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 6.1, water_volume_m3: 0.35, year: null, dn_source: gis, gis_fid: [323], note: null}
+  - {id: P171, from: O030, to: O031, strand: ost, length_m: 16.7, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 7.5, water_volume_m3: 0.3, year: null, dn_source: gis, gis_fid: [117], note: null}
+  - {id: P172, from: W053, to: W055, strand: west, length_m: 13.2, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 5.7, water_volume_m3: 0.14, year: null, dn_source: gis, gis_fid: [296], note: null}
+  - {id: P173, from: W053, to: W056, strand: west, length_m: 11.9, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: 125.0, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 3.4, water_volume_m3: 0.02, year: null, dn_source: gis, gis_fid: [57], note: null}
+  - {id: P174, from: O031, to: O032, strand: ost, length_m: 22.5, dn: 100, pipe_type: ER, function: hauptleitung, casing_mm: 225.0, inner_diameter_mm: 107.1, u_per_pipe_w_mk: 0.2243, ua_w_k: 10.1, water_volume_m3: 0.4, year: null, dn_source: gis, gis_fid: [117], note: null}
+  - {id: P175, from: O031, to: O033, strand: ost, length_m: 31.2, dn: 40, pipe_type: ER, function: hausanschluss, casing_mm: 125.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.1625, ua_w_k: 10.1, water_volume_m3: 0.08, year: null, dn_source: gis, gis_fid: [178], note: null}
+  - {id: P176, from: W055, to: W057, strand: west, length_m: 19.3, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 8.3, water_volume_m3: 0.2, year: null, dn_source: gis, gis_fid: [55], note: null}
+  - {id: P177, from: W055, to: W058, strand: west, length_m: 18.6, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: 125.0, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 5.4, water_volume_m3: 0.04, year: null, dn_source: gis, gis_fid: [136, 197], note: null}
+  - {id: P178, from: W057, to: W059, strand: west, length_m: 9.5, dn: 32, pipe_type: ER, function: hausanschluss, casing_mm: 125.0, inner_diameter_mm: 35.2, u_per_pipe_w_mk: 0.1445, ua_w_k: 2.8, water_volume_m3: 0.02, year: null, dn_source: gis, gis_fid: [246], note: null}
+  - {id: P179, from: W057, to: W060, strand: west, length_m: 63.2, dn: 80, pipe_type: ER, function: hauptleitung, casing_mm: 180.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.2148, ua_w_k: 27.2, water_volume_m3: 0.66, year: null, dn_source: gis, gis_fid: [336], note: null}
+  - {id: P180, from: W060, to: W061, strand: west, length_m: 23.8, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 4.3, water_volume_m3: 0.25, year: null, dn_source: gis, gis_fid: [121], note: null}
+  - {id: P181, from: W061, to: W062, strand: west, length_m: 30.5, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 5.1, water_volume_m3: 0.14, year: null, dn_source: gis, gis_fid: [24], note: null}
+  - {id: P182, from: W061, to: W063, strand: west, length_m: 9.4, dn: 80, pipe_type: DR, function: hauptleitung, casing_mm: 280.0, inner_diameter_mm: 81.7, u_per_pipe_w_mk: 0.0906, ua_w_k: 1.7, water_volume_m3: 0.1, year: null, dn_source: gis, gis_fid: [286], note: null}
+  - {id: P183, from: W063, to: W064, strand: west, length_m: 23.7, dn: 65, pipe_type: DR, function: hauptleitung, casing_mm: 250.0, inner_diameter_mm: 68.9, u_per_pipe_w_mk: 0.0885, ua_w_k: 4.2, water_volume_m3: 0.18, year: null, dn_source: gis, gis_fid: [231], note: null}
+  - {id: P184, from: W063, to: W065, strand: west, length_m: 16.8, dn: 40, pipe_type: DR, function: hausanschluss, casing_mm: 180.0, inner_diameter_mm: 41.1, u_per_pipe_w_mk: 0.0826, ua_w_k: 2.8, water_volume_m3: 0.04, year: null, dn_source: gis, gis_fid: [312], note: null}
+  - {id: P185, from: W064, to: W066, strand: west, length_m: 55.1, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 9.1, water_volume_m3: 0.24, year: null, dn_source: gis, gis_fid: [94], note: null}
+  - {id: P186, from: W064, to: W067, strand: west, length_m: 12.2, dn: 50, pipe_type: DR, function: hausanschluss, casing_mm: 225.0, inner_diameter_mm: 53.1, u_per_pipe_w_mk: 0.0828, ua_w_k: 2.0, water_volume_m3: 0.05, year: null, dn_source: gis, gis_fid: [165], note: null}
+
+stations:
+  - {id: HA_N31, name: Gebäude 12A, strand: nord, node: N013, meters: [12a], mapping: sicher, load_column: HA_N31, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 106.2, peak_kw_1h: 69.5, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N32, name: Polizei, strand: nord, node: N005, meters: [], mapping: null, load_column: HA_N32, load_source: 'verteilt: nicht zugeordnete Zähler [''10'', ''11'', ''12b'', ''12d''] x Bilanzfaktor 1.00', energy_mwh: 175.0, peak_kw_1h: 106.5, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N34, name: Gebäude 12C, strand: nord, node: N007, meters: [12c], mapping: sicher, load_column: HA_N34, load_source: 'Excel: keine plausiblen Werte im Zeitraum (0)', energy_mwh: 0.0, peak_kw_1h: 0.0, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N37, name: (ohne Label) N37, strand: nord, node: N010, meters: [], mapping: null, load_column: HA_N37, load_source: 'verteilt: nicht zugeordnete Zähler [''10'', ''11'', ''12b'', ''12d''] x Bilanzfaktor 1.00', energy_mwh: 175.0, peak_kw_1h: 106.5, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N41, name: (ohne Label) N41, strand: nord, node: N011, meters: [], mapping: null, load_column: HA_N41, load_source: 'verteilt: nicht zugeordnete Zähler [''10'', ''11'', ''12b'', ''12d''] x Bilanzfaktor 1.00', energy_mwh: 175.0, peak_kw_1h: 106.5, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N42, name: FMM Hostel, strand: nord, node: N012, meters: [], mapping: null, load_column: HA_N42, load_source: 'verteilt: nicht zugeordnete Zähler [''10'', ''11'', ''12b'', ''12d''] x Bilanzfaktor 1.00', energy_mwh: 175.0, peak_kw_1h: 106.5, trend_file: null, snap_dist_m: 0.4}
+  - {id: HA_N06, name: Gebäude 36, strand: ost, node: O017, meters: ['36'], mapping: sicher, load_column: HA_N06, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 39.0, peak_kw_1h: 60.6, trend_file: null, snap_dist_m: 0.0}
+  - {id: HA_N08, name: Flughafengebäude 23, strand: ost, node: O012, meters: ['23'], mapping: sicher, load_column: HA_N08, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 73.3, peak_kw_1h: 108.9, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N11, name: Gebäude 91, strand: ost, node: O026, meters: ['91'], mapping: sicher, load_column: HA_N11, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 27.8, peak_kw_1h: 38.0, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N12, name: Gebäude 33, strand: ost, node: O013, meters: ['33'], mapping: sicher, load_column: HA_N12, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 79.0, peak_kw_1h: 42.3, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N17, name: Gebäude 34a, strand: ost, node: O023, meters: [34a], mapping: sicher, load_column: HA_N17, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 96.5, peak_kw_1h: 65.0, trend_file: null, snap_dist_m: 1.7}
+  - {id: HA_N19, name: Flughafen 24, strand: ost, node: O004, meters: ['24'], mapping: sicher, load_column: HA_N19, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 73.4, peak_kw_1h: 43.7, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N21, name: Flughafen Feuerwehr, strand: ost, node: O028, meters: [], mapping: null, load_column: HA_N21, load_source: 'verteilt: nicht zugeordnete Zähler [''25'', ''26'', ''30'', ''34'', ''42''] x Bilanzfaktor 0.35', energy_mwh: 173.9, peak_kw_1h: 140.7, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N22, name: Gebäude 35, strand: ost, node: O029, meters: ['35'], mapping: sicher, load_column: HA_N22, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 154.2, peak_kw_1h: 104.8, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N25, name: Gebäude 90, strand: ost, node: O033, meters: ['90'], mapping: sicher, load_column: HA_N25, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 78.4, peak_kw_1h: 55.1, trend_file: null, snap_dist_m: 0.5}
+  - {id: HA_N36, name: (ohne Label) N36, strand: ost, node: O015, meters: [], mapping: null, load_column: HA_N36, load_source: 'verteilt: nicht zugeordnete Zähler [''25'', ''26'', ''30'', ''34'', ''42''] x Bilanzfaktor 0.35', energy_mwh: 173.9, peak_kw_1h: 140.7, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N46, name: Terminal, strand: ost, node: O032, meters: [], mapping: null, load_column: HA_N46, load_source: 'verteilt: nicht zugeordnete Zähler [''25'', ''26'', ''30'', ''34'', ''42''] x Bilanzfaktor 0.35', energy_mwh: 173.9, peak_kw_1h: 140.7, trend_file: null, snap_dist_m: 0.4}
+  - {id: HA_S00, name: Aumovio Übergabestation Bürogebäude, strand: sued, node: S028, meters: [], mapping: null, load_column: HA_S00, load_source: keine Daten (0), energy_mwh: 0.0, peak_kw_1h: 0.0, trend_file: null, snap_dist_m: 0.0}
+  - {id: HA_S01, name: Aumovio, strand: sued, node: S027, meters: [WMZ Continental], mapping: sicher, load_column: HA_S01, load_source: gemessen (Trend), energy_mwh: 392.6, peak_kw_1h: 212.1, trend_file: Trenddaten Strang Süd/trendexport Continental.csv, snap_dist_m: 0.2}
+  - {id: HA_S02, name: Fabrino, strand: sued, node: S049, meters: [WMZ Fabrino], mapping: sicher, load_column: HA_S02, load_source: gemessen (Trend), energy_mwh: 17.0, peak_kw_1h: 75.3, trend_file: Trenddaten Strang Süd/trendexport Fabrino.csv, snap_dist_m: 0.2}
+  - {id: HA_S03, name: GreenTecHub, strand: sued, node: S007, meters: [GreenTec Hub (Bauheizung), GreenTec Hub], mapping: sicher, load_column: HA_S03, load_source: gemessen (Trend), energy_mwh: 209.9, peak_kw_1h: 173.9, trend_file: Trenddaten Strang Süd/trendexport GT Hub.csv, snap_dist_m: 1.4}
+  - {id: HA_S04, name: Green Tech Hub Shelter, strand: sued, node: S014, meters: [], mapping: null, load_column: HA_S04, load_source: keine Daten (0), energy_mwh: 0.0, peak_kw_1h: 0.0, trend_file: null, snap_dist_m: 0.0}
+  - {id: HA_S05, name: Conzero, strand: sued, node: S064, meters: [], mapping: null, load_column: HA_S05, load_source: keine Daten (0), energy_mwh: 0.0, peak_kw_1h: 0.0, trend_file: Trenddaten Strang Süd/trendexport conzero.csv, snap_dist_m: 0.2}
+  - {id: HA_S06, name: Piech / IFM, strand: sued, node: S009, meters: [], mapping: null, load_column: HA_S06, load_source: keine Daten (0), energy_mwh: 0.0, peak_kw_1h: 0.0, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_S07, name: Josef Hebel GmbH & Co KG, strand: sued, node: S066, meters: [WMZ Josef Hebel], mapping: sicher, load_column: HA_S07, load_source: gemessen (Trend), energy_mwh: 15.5, peak_kw_1h: 14.3, trend_file: Trenddaten Strang Süd/trendexport Josef Hebel.csv, snap_dist_m: 0.2}
+  - {id: HA_S08, name: MdynamiX AG, strand: sued, node: S046, meters: [WMZ mdynamix AG], mapping: sicher, load_column: HA_S08, load_source: gemessen (Trend), energy_mwh: 11.1, peak_kw_1h: 42.5, trend_file: Trenddaten Strang Süd/trendexport Mdynamix.csv, snap_dist_m: 0.3}
+  - {id: HA_S09, name: FAKT GmbH, strand: sued, node: S048, meters: [WMZ Fakt DLZ, WMZ Fakt Prüfzentrum], mapping: sicher, load_column: HA_S09, load_source: gemessen (Trend), energy_mwh: 152.6, peak_kw_1h: 90.1, trend_file: Trenddaten Strang Süd/trendexport Fakt Dienstleistungszentrum.csv, snap_dist_m: 0.2}
+  - {id: HA_S10, name: Traditionsgemeinschaft JaboG 34 / Shelter 23, strand: sued, node: S067, meters: [WMZ Shelter 23], mapping: sicher, load_column: HA_S10, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 17.9, peak_kw_1h: 14.5, trend_file: Trenddaten Strang Süd/trendexport Shelter23.csv, snap_dist_m: 0.2}
+  - {id: HA_N00, name: AEM-134, strand: west, node: W044, meters: [], mapping: null, load_column: HA_N00, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N01, name: Magnet Schultz - Gebäude 22, strand: west, node: W024, meters: ['22'], mapping: sicher, load_column: HA_N01, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 250.0, peak_kw_1h: 190.0, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N02, name: Wassermann Werbetechnik, strand: west, node: W043, meters: ['70'], mapping: sicher, load_column: HA_N02, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 29.1, peak_kw_1h: 31.0, trend_file: null, snap_dist_m: 0.1}
+  - {id: HA_N03, name: Gebäude 31a, strand: west, node: W021, meters: [31a], mapping: sicher, load_column: HA_N03, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N04, name: Gebäude 32A, strand: west, node: W014, meters: [32a], mapping: sicher, load_column: HA_N04, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 21.0, peak_kw_1h: 34.5, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N05, name: Magnet Schultz - Kolbhalle, strand: west, node: W045, meters: [Kolbhalle], mapping: sicher, load_column: HA_N05, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 246.5, peak_kw_1h: 219.4, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N07, name: Magnet Schultz - Alte Turnhalle Gebäude 63, strand: west, node: W037, meters: ['63'], mapping: sicher, load_column: HA_N07, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 56.8, peak_kw_1h: 47.0, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N09, name: Gebäude 32, strand: west, node: W003, meters: ['32', 31d], mapping: 'angenommen,sicher', load_column: HA_N09, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 285.1, peak_kw_1h: 253.7, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N10, name: Simulator, strand: west, node: W022, meters: [], mapping: null, load_column: HA_N10, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N18, name: Magnet Schultz Gebäude 15, strand: west, node: W009, meters: [Halle 15 links, Halle 15 rechts], mapping: angenommen, load_column: HA_N18, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 659.3, peak_kw_1h: 629.6, trend_file: null, snap_dist_m: 0.0}
+  - {id: HA_N20, name: AEM-107f04, strand: west, node: W018, meters: [], mapping: null, load_column: HA_N20, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.5}
+  - {id: HA_N23, name: (ohne Label) N23, strand: west, node: W051, meters: [], mapping: null, load_column: HA_N23, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.0}
+  - {id: HA_N24, name: Berger Restaurant, strand: west, node: W054, meters: [], mapping: null, load_column: HA_N24, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.1}
+  - {id: HA_N26, name: AEM_107k02, strand: west, node: W020, meters: [], mapping: null, load_column: HA_N26, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N27, name: VR Bank 2, strand: west, node: W062, meters: [VR-Bank 2], mapping: sicher, load_column: HA_N27, load_source: gemessen (Trend), energy_mwh: 144.5, peak_kw_1h: 490.9, trend_file: Trenddaten Strang West/trendexport VR-Bank Haus2.csv, snap_dist_m: 0.1}
+  - {id: HA_N28, name: Berger's Park Airport Hotel, strand: west, node: W049, meters: ['20'], mapping: angenommen, load_column: HA_N28, load_source: gemessen (Trend), energy_mwh: 159.3, peak_kw_1h: 62.9, trend_file: Trenddaten Strang West/trendexport Berger Hotel.csv, snap_dist_m: 0.2}
+  - {id: HA_N29, name: Berger blaues Gebäude, strand: west, node: W059, meters: ['16'], mapping: angenommen, load_column: HA_N29, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 11.7, peak_kw_1h: 41.2, trend_file: null, snap_dist_m: 0.1}
+  - {id: HA_N30, name: Berger Biergarten gelbes Gebäude, strand: west, node: W056, meters: [18a], mapping: angenommen, load_column: HA_N30, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 0.5, peak_kw_1h: 0.5, trend_file: null, snap_dist_m: 0.1}
+  - {id: HA_N33, name: Berger Rotes Gebäude, strand: west, node: W058, meters: ['17'], mapping: angenommen, load_column: HA_N33, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 97.3, peak_kw_1h: 116.0, trend_file: null, snap_dist_m: 0.1}
+  - {id: HA_N35, name: Feneberg, strand: west, node: W065, meters: [Feneberg], mapping: sicher, load_column: HA_N35, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 67.7, peak_kw_1h: 64.9, trend_file: Trenddaten Strang West/trendexport Feneberg.csv, snap_dist_m: 0.1}
+  - {id: HA_N38, name: Gebäude 9a, strand: west, node: W042, meters: [9a], mapping: sicher, load_column: HA_N38, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 34.3, peak_kw_1h: 144.6, trend_file: Trenddaten Strang West/trendexport NEUN.csv, snap_dist_m: 0.2}
+  - {id: HA_N39, name: 'Gebäude 9b, IX-Airport Park GmbH & Co. KG', strand: west, node: W041, meters: [9b], mapping: sicher, load_column: HA_N39, load_source: Excel-Monatswerte x Strangprofil, energy_mwh: 52.7, peak_kw_1h: 67.6, trend_file: null, snap_dist_m: 0.2}
+  - {id: HA_N40, name: VR Bank 1, strand: west, node: W066, meters: [VR-Bank 1], mapping: sicher, load_column: HA_N40, load_source: gemessen (Trend), energy_mwh: 150.9, peak_kw_1h: 495.7, trend_file: Trenddaten Strang West/trendexport VR-Bank Haus1.csv, snap_dist_m: 0.1}
+  - {id: HA_N43, name: Kurrle Hotel, strand: west, node: W039, meters: [], mapping: null, load_column: HA_N43, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N44, name: Flughafenstraße 3, strand: west, node: W040, meters: [], mapping: null, load_column: HA_N44, load_source: 'verteilt: nicht zugeordnete Zähler [''5'', ''9'', ''15'', ''Halle 11'', ''Halle 12'', ''Halle 13''] x Bilanzfaktor 1.00', energy_mwh: 222.3, peak_kw_1h: 220.4, trend_file: null, snap_dist_m: 0.3}
+  - {id: HA_N45, name: (ohne Label) N45, strand: west, node: W067, meters: [VR-Bank 3], mapping: angenommen, load_column: HA_N45, load_source: gemessen (Trend), energy_mwh: 124.5, peak_kw_1h: 307.6, trend_file: Trenddaten Strang West/trendexport VR-Bank Haus3.csv, snap_dist_m: 0.1}
+
+# Excel-Zähler ohne eindeutige Station: Energie wird gleichmäßig auf Stationen ohne eigene Daten
+# desselben Strangs verteilt, höchstens so viel, dass Strangabgang = Stationen + Netzverluste.
+unassigned_meters:
+  meters:
+  - '5'
+  - '9'
+  - '10'
+  - '11'
+  - 12b
+  - 12d
+  - '15'
+  - '25'
+  - '26'
+  - '30'
+  - '34'
+  - '42'
+  - '46'
+  - '88'
+  - '89'
+  - Halle 11
+  - Halle 12
+  - Halle 13
+  balance_factor:
+    west: 1.0
+    ost: 0.347
+    nord: 1.0
+  note: 'Ost-Faktor < 1: Excel-Zähler mit Strang ''Ost'' liefern mehr Energie als der Ost-Strangzähler abgibt – vermutlich
+    hängen einzelne Gebäude an anderen Strängen (mit AEM klären).'
+balance_check_mwh:
+  west:
+    energy_mwh: 5370.4
+    stations_mwh: 4391.8
+    rest_measured_mwh: 978.7
+    loss_model_mwh: 696.5
+  ost:
+    energy_mwh: 1431.4
+    stations_mwh: 1143.4
+    rest_measured_mwh: 288.0
+    loss_model_mwh: 288.0
+  sued:
+    energy_mwh: 1788.2
+    stations_mwh: 816.7
+    rest_measured_mwh: 971.5
+    loss_model_mwh: 446.7
+  nord:
+    energy_mwh: 1060.1
+    stations_mwh: 806.0
+    rest_measured_mwh: 254.1
+    loss_model_mwh: 122.1

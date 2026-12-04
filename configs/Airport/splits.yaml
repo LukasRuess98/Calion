@@ -1,0 +1,38 @@
+# =============================================================================
+# AIRPORT (AEM) – Zeitliche Aufteilung für Prognose und Optimierungstests
+# =============================================================================
+# Datenbasis: 13.11.2025 00:00 – 12.11.2026 23:45 (Ortszeit), also genau ein Jahr.
+# Ein Jahr enthält nur eine Heizperiode. Deshalb gibt es zusätzlich zum Holdout eine
+# rollierende Auswertung über das ganze Jahr. Alle Angaben in Ortszeit Europe/Berlin,
+# Ende jeweils exklusiv.
+# =============================================================================
+
+holdout:
+  train:      {start_local: "2025-11-13 00:00", end_local: "2026-09-01 00:00"}
+  validation: {start_local: "2026-09-01 00:00", end_local: "2026-10-12 00:00"}   # Übergang Sommer -> Heizbeginn
+  test:       {start_local: "2026-10-12 00:00", end_local: "2026-11-13 00:00"}   # Heizperiode, hohe Strompreise
+  note: "Test liegt am Beginn der Heizperiode – Winterspitzen sind nur im Training enthalten."
+
+rolling_origin:                       # empfohlen für die eigentliche Bewertung
+  first_origin_local: "2026-01-01 00:00"
+  last_origin_local: "2026-11-10 00:00"
+  origin_step: "1D"                   # MPC-Betrieb später: jede Viertelstunde/Stunde
+  horizon: "48h"
+  resolution: "15min"
+  training_window: expanding          # alles vor dem Ursprung
+  min_training: "28D"
+
+forecast_targets:
+  strands: [q_total_kw, q_west_kw, q_sued_kw, q_nord_kw, q_ost_kw]
+  stations_measured: [HA_S01, HA_S02, HA_S03, HA_S07, HA_S08, HA_S09, HA_N27, HA_N28, HA_N40, HA_N45]
+  quality_note: >-
+    Nur q_west_kw, q_sued_kw und die gemessenen Stationen sind echte Messwerte. q_ost_kw ist
+    rekonstruiert, q_nord_kw erst ab 27.04.2026 gemessen (Spalten src_*). q_total_kw enthält
+    damit einen rekonstruierten Anteil von ~26 %. Für Fehlermaße bevorzugt gemessene Ziele nutzen.
+
+mpc_test_weeks:                       # repräsentative Wochen (Mo–So) für MILP-/MPC-Tests
+  winter_peak:      {start_local: "2025-12-29 00:00", end_local: "2026-01-05 00:00", note: "max. Last, Ø -4 °C, Kessel 3 stark"}
+  winter_typical:   {start_local: "2026-01-19 00:00", end_local: "2026-01-26 00:00"}
+  spring_surplus:   {start_local: "2026-04-06 00:00", end_local: "2026-04-13 00:00", note: "Notkühler-Spitze, Kessel 3 aus, hohe Preisvolatilität"}
+  summer:           {start_local: "2026-08-10 00:00", end_local: "2026-08-17 00:00", note: "Grundlast ~190 kW, Notkühler ~160 kW"}
+  autumn_high_price: {start_local: "2026-11-02 00:00", end_local: "2026-11-09 00:00", note: "Ø DA-Preis 257 €/MWh"}

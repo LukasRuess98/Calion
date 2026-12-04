@@ -1,0 +1,251 @@
+# =============================================================================
+# AIRPORT (AEM, Memmingerberg) – HEIZZENTRALE  (von Hand gepflegt)
+# =============================================================================
+# Modellneutrale Beschreibung der Erzeugung für den Dispatch / MPC.
+# Gilt für beide Netzvarianten: airport_strands.yaml (Stränge) und airport_network.yaml (Feinnetz).
+#
+# Quellen (configs/Airport/RAW/AEM - Airport/):
+#   [SYS]   Airport Systembild und Freigabe BHKW_Kessel.pdf  (Automatisierungspyramide 2026, Verriegelungen)
+#   [ECON]  26-11-19_AEM_Wärmenetz.pptx                       (e-con BEW Modul 1, 19.11.2026)
+#   [XLSX]  Endkunden Verbräuche Airport 2025_2026.xlsx       (Monatsablesungen)
+#   [TREND] Trenddaten AEM/Heizwerk AEM/*.csv                 (15 min, 13.11.2025–25.11.2026)
+#   [USER]  Angaben Lukas Ruess, 02.12.2026
+# "measured_trend_year" = ausgewertet aus [TREND] für 13.11.2025–12.11.2026 (data/airport_plant_15min.csv).
+# Einheiten: Leistung kW, Energie MWh, Temperatur °C, Wirkungsgrade bezogen auf Heizwert Hi.
+# =============================================================================
+
+meta:
+  name: Heizzentrale Airport Energie Management GmbH (AEM)
+  operator: AEM (Heizzentrale + vorgelagertes Netz); e-con AG (Netz ab Übergabepunkt Gemeinde Memmingerberg)
+  location_xy_epsg25832: [591490.0, 5315735.8]
+  timezone: Europe/Berlin
+  period_local: ["2025-11-13 00:00", "2026-11-12 23:45"]
+  control_system: "Deos Leitsystem (Betriebsleitebene), SPS Erzeuger, SPS Übergabestationen (Pro = Deos, Giro = Deos/Regin) [SYS]"
+  timeseries:
+    plant_15min: data/airport_plant_15min.csv
+    external_15min: data/airport_external_15min.csv
+    hourly_all: data/airport_timeseries_1h.csv
+    index: "time_utc (Intervallbeginn); time_local = Europe/Berlin"
+
+# -----------------------------------------------------------------------------
+# Netzseitige Betriebsweise (IST)
+# -----------------------------------------------------------------------------
+operation:
+  supply_temperature:
+    mode: "konstant, keine Heizkurve"
+    setpoint_c: 72.4                 # B08 SW Kessel 3 meist 72,4 °C (max. 82) [TREND]
+    measured_strand_vl_c: {west_p50: 73.5, sued_p50: 75.8}
+    note: "Folgeregler über Vorlauftemperatur, wahlweise Puffermanagement [SYS]"
+  return_temperature_measured_c: {west_p05: 58.8, west_p50: 65.8, west_p95: 70.9, sued_p50: 62.7}
+  note_return: "Rücklauf West im Sommer ~70 °C (Spreizung < 5 K) – begrenzt nutzbaren Speicherhub und WP-Effizienz"
+  dispatch_priority_current: [bhkw2, bhkw1, pellet, kessel3, kessel1, kessel2]   # [ECON] Folie 35
+  release_peak_boilers: "Freigabe Spitzenlastkessel über Vorlauftemperatur (Folgeregler) oder Puffermanagement [SYS]"
+
+# -----------------------------------------------------------------------------
+# Erzeuger
+# -----------------------------------------------------------------------------
+units:
+
+  bhkw2:
+    type: chp
+    label: "BHKW 2 (Biogas), Jenbacher JMW 420, IBN 2022"
+    fuel: rohbiogas
+    p_el_nom_kw: 1498
+    q_th_nom_kw: 1703
+    eta_el: 0.423                    # [ECON] Nennwirkungsgrad el. (Hi)
+    eta_th: 0.481                    # [ECON] Nennwirkungsgrad th. (Hi)
+    operation_mode: "praktisch Ein/Aus bei Volllast (P_el 1.290–1.450 kW im Betrieb)"
+    min_load_p_el_kw: 1290           # 5%-Quantil im Betrieb [TREND]; EEG §50: >= 85 % P_inst für Flexprämie
+    grid_feed_in_limit_kw: 1500      # Leistungsvorgabe Verteilnetzbetreiber [SYS]; Trafo 2,5 MVA [ECON]
+    emergency_cooler: true           # Notkühler – Wärme wird verworfen
+    low_temp_circuit: "Gemischkühler (~48 °C) – nicht ins Netz eingebunden"
+    measured_trend_year:
+      run_hours: 3495
+      starts: 730
+      run_time_median_h: 4.0
+      down_time_median_h: 6.0
+      p_el_mwh: 4771
+      q_net_mwh: 5162
+      q_emergency_cooler_mwh: 549    # Notkühler, ~19 % der Laufzeit aktiv
+      q_mixture_cooler_mwh: 200      # Gemischkühler, Daten erst ab 02/2026
+      ratio_q_net_to_p_el: 1.082     # Nenn: 1,137
+      biogas_m3: 1503719
+      p_el_per_m3_kwh: 3.17          # B06 => impliziter Heizwert ~7,5 kWh/m³ bei eta_el 0,423 – prüfen (Rohbiogas typ. 5,5–6,5)
+      vl_temperature_p50_c: 89.8
+    release_chain: "B10 – Freigabe nur, wenn Biogaslieferant (Gasmenge), Verteilnetzbetreiber (Einspeisung, Blindleistung) und Direktvermarkter (Vermarktung) freigeben [SYS]"
+    signals: {p_el: p_el_bhkw2_kw, q_net: q_bhkw2_kw, q_emergency_cooler: q_notkuehler_kw,
+              q_mixture_cooler: q_gemischkuehler_kw, gas_flow: v_gas_bhkw2_m3h, run: bm_bhkw2,
+              release_biogas: fg_bhkw2_biogas, release_msr: fg_bhkw2_msr, t_supply: t_vl_bhkw2_c, t_return: t_rl_bhkw2_c}
+    meters: {heat_net: "01WMZ.330", emergency_cooler: "01WMZ.340", mixture_cooler: "01WMZ.350", gas: "01.GZ.480"}
+
+  bhkw1:
+    type: chp
+    label: "BHKW 1, 2G agenitor 306, IBN 2014"
+    fuel: erdgas
+    p_el_nom_kw: 250
+    q_th_nom_kw: 290                 # B07 [ECON]; [SYS] nennt 300 kW_th; gemessen bis ~330 kW (Stundenmittel)
+    eta_el: 0.398
+    eta_th: 0.462
+    operation_mode: "Dauerlauf nahe Volllast (Q_th P50 = 311 kW)"
+    min_load_q_th_kw: 262            # 5%-Quantil im Betrieb [TREND]
+    end_of_life_note: "e-con: Außerbetriebnahme nach 2030 vorgesehen"
+    measured_trend_year: {run_hours: 3926, starts: 164, q_th_mwh: 1197}
+    signals: {q_th: q_bhkw1_kw, run: bm_bhkw1, release: fg_bhkw1}
+    meters: {heat: "02WMZ.441"}
+
+  pellet:
+    type: boiler
+    label: "Pelletkessel 2 x 220 kW"
+    fuel: holzpellets
+    q_th_nom_kw: 440                 # B01 [USER]; [SYS] zeigt zusätzlich 1 x 330 kW (alt) – laut USER nicht relevant
+    eta_th: 0.85                     # [ECON]
+    measured: false
+    estimate: "B02 – Monatsenergie Zähler 'Pelletkessel 1' [XLSX] als Konstantleistung je Monat -> Spalte q_pellet_est_kw"
+    measured_trend_year: {q_th_mwh_estimated: 1033}
+    signals: {q_th: q_pellet_est_kw}    # geschätzt, nicht gemessen
+    data_note: >-
+      Die Zähler 'Pelletkessel 1' und 'Pelletkessel Oststrang' laufen nahezu identisch; Summe beider ergäbe im Jan. 2026
+      im Mittel 521 kW > 440 kW installiert. Nur ein Zähler ist bilanziell plausibel (Bilanz schließt auf 0,2 %).
+      e-con setzt 1.784 MWh (2024) an – vermutlich Doppelzählung.
+
+  kessel1:
+    type: boiler
+    label: "Spitzenlastkessel 1 (Notfallkessel)"
+    fuels: [erdgas, heizoel]
+    q_th_nom_kw: 5500                # [USER]/[SYS]
+    eta_th: 0.90                     # [ECON]
+    role: "Notfall/Reserve – im Trendjahr praktisch nicht in Betrieb (4 MWh)"
+    signals: {q_th: q_kessel1_kw, run: bm_kessel1}
+    meters: {heat: "02.WMZ.390"}
+
+  kessel2:
+    type: boiler
+    label: "Spitzenlastkessel 2"
+    fuels: [rohbiogas, heizoel]
+    q_th_nom_kw: 4300                # [USER]; [SYS] "2,0 – 4,3 MW"
+    q_th_min_kw: 2000                # B03 [SYS] Untergrenze der Angabe 2,0–4,3 MW (Bedeutung prüfen: Modulation oder Brennstoff)
+    eta_th: 0.90
+    role: "Reserve – im Trendjahr praktisch nicht in Betrieb (1 MWh); Wärmezähler 02.WMZ.370 mit Fehlwerten"
+    signals: {q_th: q_kessel2_kw, run: bm_kessel2}
+    meters: {heat: "02.WMZ.370"}
+
+  kessel3:
+    type: boiler
+    label: "Spitzenlastkessel 3"
+    fuels: [erdgas]
+    q_th_nom_kw: 4300                # [USER]/[SYS]
+    eta_th: 0.90
+    min_load_q_th_kw: 730            # 5%-Quantil im Betrieb [TREND]
+    measured_trend_year: {run_hours: 1077, starts: 1283, run_time_median_h: 0.75, q_th_mwh: 2232,
+                          q_th_max_1h_kw: 2469}
+    note: "häufiges Takten (Median-Laufzeit 45 min)"
+    signals: {q_th: q_kessel3_kw, run: bm_kessel3, release: fg_kessel3, setpoint: sw_kessel3_c}
+    meters: {heat: "02.WMZ.400"}
+
+# -----------------------------------------------------------------------------
+# Wärmespeicher
+# -----------------------------------------------------------------------------
+storage:
+  tes:
+    label: "Pufferspeicher 2 x 150 m³ (HS1, HS2)"
+    volume_m3: 300
+    n_tanks: 2
+    sensors_per_tank: 10             # Fühler 1 = oben, 10 = unten
+    measured_temperature_c: {min: 54.5, p01_mean: 67.4, p50_mean: 78.7, p99_mean: 93.4, max: 95.7}
+    capacity_kwh_per_k: 340          # 300 m³ * rho * cp (bei ~75 °C)
+    usable_capacity_kwh_60_95: 11900 # B04 – Hub 60 -> 95 °C
+    t_max_c: 95
+    t_min_c: 60                      # Annahme ~ Rücklaufniveau
+    signals:
+      t_mean: t_tes_mean_c
+      energy_rel_60c: e_tes_rel60_kwh
+      t_profile: "t_tes1_01_c … t_tes1_10_c, t_tes2_01_c … t_tes2_10_c"
+    expansion_option: "3. Puffer 150 m³ (gesamt 450 m³) [ECON Folie 35]"
+    note: "B04 – Anordnung (parallel/seriell) und Druckstufe nicht dokumentiert"
+
+# -----------------------------------------------------------------------------
+# Verriegelungen und Freigaben  [SYS, S. 1 und 4]
+# -----------------------------------------------------------------------------
+interlocks:                          # B09 – Vollständigkeit beim Vor-Ort-Termin prüfen
+  - {id: IL1, rule: "bhkw2 und kessel2 nicht gleichzeitig", reason: "gemeinsame Biogasleitung"}
+  - {id: IL2, rule: "kessel2 Biogasbetrieb gesperrt, solange bhkw2 in Betrieb"}
+  - {id: IL3, rule: "kessel1 gesperrt, wenn kessel2 UND kessel3 in Betrieb"}
+  - {id: IL4, rule: "kessel1 Erdgasbetrieb gesperrt, sobald kessel3 freigegeben"}
+  - {id: IL5, rule: "kessel1 Heizölbetrieb gesperrt, sobald kessel2 ODER kessel3 freigegeben"}
+  - {id: IL6, rule: "kessel2 gesperrt, wenn kessel1 im Heizölbetrieb"}
+  - {id: IL7, rule: "kessel2 gesperrt, wenn Ölüberwachung auslöst"}
+  - {id: IL8, rule: "kessel3 gesperrt, sobald kessel1 freigegeben"}
+
+# -----------------------------------------------------------------------------
+# Biogas (Rohbiogas, externe Anlage, DN150-Leitung)
+# -----------------------------------------------------------------------------
+biogas:
+  supply_contract:
+    min_m3_per_year: 2000000         # [ECON Folie 11/36]
+    max_m3_per_year: 5000000
+    option_m3_per_year: 7000000
+    alt_source_note: "[ECON Folie 35] 'Liefervertrag Bitzer 3 Mio. m³/a, Winter 14 h / 875 kW_el, Sommer 6 h / 300 kW_el' – widerspricht teils Folie 11"
+  availability_windows_local:        # B05 [ECON Folie 11] – deckt sich mit dem gemessenen Laufmuster von BHKW 2
+    winter: [["04:00", "12:00"], ["16:00", "24:00"]]   # 16 h
+    summer: [["06:00", "09:00"], ["19:00", "22:00"]]   # 6 h
+    measured_pattern: "Winter Laufanteil > 85 % 05–10 Uhr und 17–22 Uhr; Sommer 06–07 Uhr und 20–21 Uhr [TREND]"
+    season_definition: null          # TODO: Umschaltdatum Winter/Sommer klären
+  storage: "Biogasspeicher beim Lieferanten, Füllstand in GLT sichtbar (kein Trend vorhanden)"
+  price: "siehe airport_economics.yaml -> fuels.rohbiogas"
+
+# -----------------------------------------------------------------------------
+# EEG / Vermarktung BHKW 2  [ECON Folien 35–39]
+# -----------------------------------------------------------------------------
+eeg_bhkw2:
+  regime: "EEG 2021, Zuschlag Okt. 2023"
+  feed_in_tariff_eur_per_kwh: 0.1447
+  rated_capacity_share: 0.45         # Vergütung nur bis Bemessungsleistung = 45 % P_inst (674 kW_el)
+  rated_capacity_kw_el: 674
+  max_el_mwh_per_year: 5905
+  flex_premium_eur_per_kw_a: 65      # neu (EEG 2023, Zubau): 100 €/kW/a
+  flex_condition: "mind. 4.000 Viertelstunden/a mit >= 85 % P_inst (§50)"
+  new_model_note: "Neu: Vergütung nur für die 11.680 ertragsreichsten Viertelstunden (2.920 h), Ø 17,00 ct/kWh (2025)"
+  direct_marketing: "e2m, Fahrplan wärmegeführt nach Außentemperatur eine Woche im Voraus [ECON Folie 35]"
+  measured_rated_capacity_kw_el: 545 # 4.771 MWh_el / 8.760 h im Trendjahr
+
+# -----------------------------------------------------------------------------
+# Brennstoffe, Strom, Emissionen
+# -----------------------------------------------------------------------------
+fuels:
+  # Preise, Steuern, CO2-Faktoren und Erlösmodelle: siehe airport_economics.yaml
+  # Alle Annahmen (IDs A.., B.., C.., D..): docs/ANNAHMEN_VOR_ORT.md
+  economics_config: airport_economics.yaml
+  rohbiogas:   {units: [bhkw2, kessel2]}
+  erdgas:      {units: [bhkw1, kessel1, kessel3]}
+  heizoel:     {units: [kessel1, kessel2]}
+  holzpellets: {units: [pellet]}
+
+electricity:
+  day_ahead_price: {column: price_da_eur_mwh, file: data/airport_external_15min.csv, resolution: 15min,
+                    source: "energy-charts.info (BNetzA | SMARD, CC BY 4.0), Gebotszone DE-LU"}
+  grid_co2: {column: co2_grid_g_kwh, file: data/airport_external_15min.csv,
+             source: "energy-charts.info co2eq Deutschland (Erzeugungsmix)"}
+
+weather:
+  outdoor_temperature: {column: t_out_dwd_c, file: data/airport_external_15min.csv,
+                        source: "DWD Station 03244 Memmingen (via Bright Sky), stündlich, linear auf 15 min"}
+  note: "Außenfühler an Übergabestationen sind sonnenbeeinflusst (Max. bis 47 °C) – nicht verwenden"
+
+# -----------------------------------------------------------------------------
+# Energiebilanz Trendjahr (Plausibilisierung)
+# -----------------------------------------------------------------------------
+balance_trend_year_mwh:
+  generation: {bhkw2: 5162, bhkw1: 1197, kessel3: 2232, kessel1: 4, kessel2: 1, pellet_estimated: 1033}
+  network_load_from_plant: 9629      # Erzeugung minus Speicherladung (Spalte q_netz_bilanz_kw)
+  strand_outlets_sum: 9650           # West + Süd + Nord + Ost (airport_strands.yaml)
+  heat_dumped_emergency_cooler: 549
+  monthly_deviation_note: "Monatsbilanz Erzeuger vs. Netz: Dez/Jan ca. -130 MWh, Feb–Mai ca. +80 MWh; Jahr schließt."
+
+# -----------------------------------------------------------------------------
+# Für spätere Szenarien (nicht Teil des IST-Dispatch)  [ECON]
+# -----------------------------------------------------------------------------
+outlook:
+  electrolyser: "5–10 MW_el, IBN 2027 (zunächst ohne Abwärmenutzung), Abwärme 1,3–1,5 MW_th bei 50–60 °C, WP-COP ~5,8–6"
+  air_source_hp: "1,5–3 MW_th, JAZ 2,55; ca. 100 m² je MW"
+  tes_expansion_m3: [450, 1000, 2000]
+  demand_growth: "Ost +0,7 GWh bis 2030; Süd bis 3,5 GWh (2035); Gemeinde Memmingerberg bis 9,6 GWh, Trunkelsberg bis 5,5 GWh (2045)"

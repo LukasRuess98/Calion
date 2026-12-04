@@ -1,0 +1,242 @@
+# =============================================================================
+# AIRPORT (AEM, Memmingerberg) – STRANGMODELL  (automatisch erzeugt)
+# =============================================================================
+# Erzeugt mit: configs/Airport/tools/build_airport_configs.py
+# Netzkennwerte (Länge, UA, Wasserinhalt) aus dem Feinnetz aggregiert.
+# residence_time_mean_h = halber Wasserinhalt (nur Vorlauf) / mittlerer Volumenstrom.
+# =============================================================================
+
+meta:
+  name: Airport AEM – Strangmodell
+  level: straenge
+  plant_config: airport_plant.yaml
+  network_config: airport_network.yaml
+  period_local:
+  - 2025-11-13 00:00
+  - 2026-11-12 23:45
+  description: Heizzentrale (HZ) mit vier Abgängen; jeder Strang = ein Verbraucherknoten mit Transportverhalten (Wasserinhalt,
+    Verweilzeit) und Verlustmodell (UA aus Feinnetz).
+timeseries:
+  file_15min: data/airport_strands_15min.csv
+  file_1h: data/airport_timeseries_1h.csv
+  index: time_utc (Intervallbeginn); time_local = Europe/Berlin
+  unit_power: kW
+  unit_temperature: °C
+plant_node: HZ
+total:
+  column: q_total_kw
+  energy_mwh: 9650.1
+  peak_kw_1h: 4288.7
+  check_plant_balance_mwh: 9628.7
+  note: check_plant_balance = Erzeugung (inkl. geschätzter Pellets) minus Speicherladung
+strands:
+  west:
+    label: West
+    outlet_meter: 03.WMZ.430
+    load:
+      column: q_west_kw
+      source_flag_column: src_west
+      source: gemessen (Strangzähler 15 min)
+    temperatures:
+      t_supply: t_vl_west_c
+      t_return: t_rl_west_c
+    flow_m3h_column: m3h_west
+    network:
+      trench_length_m: 2962.7
+      length_twin_pipe_m: 273.6
+      length_single_pipe_pair_m: 2689.1
+      ua_w_k: 1338.2
+      water_volume_m3: 87.0
+      max_path_length_m: 1034.0
+      mean_flow_m3h: 55.7
+      residence_time_mean_h: 0.78
+    statistics:
+      energy_mwh: 5370.4
+      mean_kw: 613.1
+      peak_kw_15min: 3670.0
+      peak_kw_1h: 3168.5
+      stations_mwh: 4391.8
+      rest_measured_mwh: 978.7
+      loss_model_mwh: 696.5
+    stations:
+      n: 26
+      ids:
+      - HA_N00
+      - HA_N01
+      - HA_N02
+      - HA_N03
+      - HA_N04
+      - HA_N05
+      - HA_N07
+      - HA_N09
+      - HA_N10
+      - HA_N18
+      - HA_N20
+      - HA_N23
+      - HA_N24
+      - HA_N26
+      - HA_N27
+      - HA_N28
+      - HA_N29
+      - HA_N30
+      - HA_N33
+      - HA_N35
+      - HA_N38
+      - HA_N39
+      - HA_N40
+      - HA_N43
+      - HA_N44
+      - HA_N45
+    econ_study_info:
+      stations: 23
+      connected_load_kw_2022: 4904
+      heat_2022_mwh: 3819
+      out_2025_mwh: 5196
+  ost:
+    label: Ost
+    outlet_meter: 03.WMZ.440
+    load:
+      column: q_ost_kw
+      source_flag_column: src_ost
+      source: rekonstruiert (Trend nur 25.11.2026 vorhanden)
+    temperatures:
+      t_supply: null
+      t_return: null
+      note: nicht gemessen
+    flow_m3h_column: null
+    network:
+      trench_length_m: 1188.9
+      length_twin_pipe_m: 55.2
+      length_single_pipe_pair_m: 1133.7
+      ua_w_k: 555.4
+      water_volume_m3: 29.8
+      max_path_length_m: 601.0
+      mean_flow_m3h: null
+      residence_time_mean_h: null
+    statistics:
+      energy_mwh: 1431.4
+      mean_kw: 163.4
+      peak_kw_15min: 1655.6
+      peak_kw_1h: 1230.6
+      stations_mwh: 1143.4
+      rest_measured_mwh: 288.0
+      loss_model_mwh: 288.0
+    stations:
+      n: 11
+      ids:
+      - HA_N06
+      - HA_N08
+      - HA_N11
+      - HA_N12
+      - HA_N17
+      - HA_N19
+      - HA_N21
+      - HA_N22
+      - HA_N25
+      - HA_N36
+      - HA_N46
+    econ_study_info:
+      stations: 27
+      connected_load_kw_2022: 3151
+      heat_2022_mwh: 2929
+      out_2025_mwh: 2109
+      note: e-con-Werte vor Abtrennung Nord/Custodial (09/2025)
+  sued:
+    label: Süd
+    outlet_meter: 03.WMZ.420
+    load:
+      column: q_sued_kw
+      source_flag_column: src_sued
+      source: gemessen (Strangzähler 15 min)
+    temperatures:
+      t_supply: t_vl_sued_c
+      t_return: t_rl_sued_c
+    flow_m3h_column: m3h_sued
+    network:
+      trench_length_m: 4704.8
+      length_twin_pipe_m: 4679.1
+      length_single_pipe_pair_m: 25.7
+      ua_w_k: 862.5
+      water_volume_m3: 107.1
+      max_path_length_m: 2252.0
+      mean_flow_m3h: 16.4
+      residence_time_mean_h: 3.27
+    statistics:
+      energy_mwh: 1788.2
+      mean_kw: 204.1
+      peak_kw_15min: 656.0
+      peak_kw_1h: 494.5
+      stations_mwh: 816.7
+      rest_measured_mwh: 971.5
+      loss_model_mwh: 446.7
+    stations:
+      n: 11
+      ids:
+      - HA_S00
+      - HA_S01
+      - HA_S02
+      - HA_S03
+      - HA_S04
+      - HA_S05
+      - HA_S06
+      - HA_S07
+      - HA_S08
+      - HA_S09
+      - HA_S10
+    econ_study_info:
+      stations: 9
+      connected_load_kw_2022: 860
+      heat_2022_mwh: 421
+      out_2025_mwh: 1921
+  nord:
+    label: Nord (Custodial)
+    outlet_meter: 03.WMZ.451
+    load:
+      column: q_nord_kw
+      source_flag_column: src_nord
+      source: gemessen ab 27.04.2026, davor rekonstruiert
+    temperatures:
+      t_supply: t_vl_nord_c
+      t_return: t_rl_nord_c
+    flow_m3h_column: m3h_nord
+    network:
+      trench_length_m: 543.4
+      length_twin_pipe_m: 0.0
+      length_single_pipe_pair_m: 543.4
+      ua_w_k: 236.1
+      water_volume_m3: 11.3
+      max_path_length_m: 393.0
+      mean_flow_m3h: 5.5
+      residence_time_mean_h: 1.03
+    statistics:
+      energy_mwh: 1060.1
+      mean_kw: 121.0
+      peak_kw_15min: 759.3
+      peak_kw_1h: 564.4
+      stations_mwh: 806.0
+      rest_measured_mwh: 254.1
+      loss_model_mwh: 122.1
+    stations:
+      n: 6
+      ids:
+      - HA_N31
+      - HA_N32
+      - HA_N34
+      - HA_N37
+      - HA_N41
+      - HA_N42
+    econ_study_info:
+      stations: null
+      connected_load_kw_2022: null
+      heat_2022_mwh: null
+      out_2025_mwh: 416
+      note: Inbetriebnahme 09/2025
+loss_model:
+  formula: q_loss = ua_w_k/2 * (T_VL + T_RL - 2*T_E) / 1000  [kW]
+  soil_temperature_c: 10.0
+  columns:
+    west: q_loss_model_west_kw
+    ost: q_loss_model_ost_kw
+    sued: q_loss_model_sued_kw
+    nord: q_loss_model_nord_kw
+  note: 'rest_measured enthält zusätzlich nicht erfasste Verbraucher und Messfehler (Süd: 4 Stationen ohne Daten)'
