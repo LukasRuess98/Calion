@@ -19,6 +19,7 @@ import psutil
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from scripts.paper_2.v12 import run_guards as guards  # noqa: E402
+from scripts.paper_2.v12.point_times import log_interruption  # noqa: E402
 
 LOG = ROOT / "output" / "v13" / "_launch" / "year_step_guard.log"
 MAX_HOLD_AGE_S = 120      # only hold a year process this young; an older one may already hold a Gurobi environment
@@ -41,7 +42,16 @@ def is_year_step(proc: psutil.Process) -> bool:
         return False
 
 
-def hold_if_short(proc: psutil.Process, read=guards.headroom, sleep=time.sleep, now=time.time, wait=None) -> str:
+def work_dir(proc: psutil.Process) -> Path | None:
+    """Work folder of the point = parent of the year step's CALION_OUT_BASE."""
+    try:
+        base = Path(proc.environ()["CALION_OUT_BASE"])
+    except (KeyError, AttributeError, psutil.NoSuchProcess, psutil.AccessDenied):
+        return None
+    return (base if base.is_absolute() else ROOT / base).parent
+
+
+def hold_if_short(proc: psutil.Process, read=guards.headroom, sleep=time.sleep, now=time.time, wait=None, work: Path | None = None) -> str:
     """'passed' | 'held' | 'too-old'. Suspends only a young process and always resumes it."""
     ram, com = read()
     if guards.enough(ram, com):
@@ -50,13 +60,20 @@ def hold_if_short(proc: psutil.Process, read=guards.headroom, sleep=time.sleep, 
     if now() - proc.create_time() > MAX_HOLD_AGE_S:
         log(f"year step pid {proc.pid}: memory short ({ram:.1f} / {com:.1f} GB) but the process is older than {MAX_HOLD_AGE_S} s -> NOT held")
         return "too-old"
+    work = work or work_dir(proc)
     proc.suspend()
-    log(f"year step pid {proc.pid}: HELD (free RAM {ram:.1f} GB, free commit {com:.1f} GB below the limits)")
+    start = datetime.now()
+    log(f"year step pid {proc.pid}: HELD since {start:%F %T} (free RAM {ram:.1f} GB, free commit {com:.1f} GB below the limits)")
     try:
         (wait or (lambda: guards.wait_for_memory(log=log, read=read, sleep=sleep)))()
     finally:
         proc.resume()
-        log(f"year step pid {proc.pid}: resumed")
+        end = datetime.now()
+        dur = (end - start).total_seconds()
+        log(f"year step pid {proc.pid}: INTERRUPTION start {start:%F %T} end {end:%F %T} duration {dur:.0f} s"
+            + (" -> MORE THAN 10 MIN, mark the point in the report" if dur > 600 else ""))
+        if work is not None:
+            log_interruption(work, "guard_hold", start, end, proc.pid, ram, com)
     return "held"
 
 

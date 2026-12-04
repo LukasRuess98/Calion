@@ -29,6 +29,7 @@ def test_wait_needs_three_good_readings_in_a_row():
     slept = []
     r = g.wait_for_memory(log=lambda s: None, read=lambda: next(readings), sleep=slept.append)
     assert r["readings"] == 8 and len(slept) == 7 and r["reading_at_start_GB"] == [60, 60]
+    assert r["short_readings"] == 3 and r["wait_start"] <= r["wait_end"]
 
 
 def test_a_driver_and_its_runner_are_one_computation():
@@ -81,7 +82,11 @@ def test_guard_holds_only_a_young_year_step_and_always_releases(monkeypatch, tmp
     p = FakeProc(600)
     assert yg.hold_if_short(p, read=short) == "too-old" and p.calls == []
     p = FakeProc(3)
-    assert yg.hold_if_short(p, read=short, wait=lambda: p.calls.append("waited")) == "held" and p.calls == ["suspend", "waited", "resume"]
+    assert yg.hold_if_short(p, read=short, wait=lambda: p.calls.append("waited"), work=tmp_path) == "held"
+    assert p.calls == ["suspend", "waited", "resume"]
+    row = (tmp_path / "interruptions.csv").read_text(encoding="utf-8").splitlines()
+    assert row[0].startswith("type,start,end,duration_s") and row[1].startswith("guard_hold,")          # start, end, duration logged
+    assert "INTERRUPTION start" in (tmp_path / "guard.log").read_text(encoding="utf-8")
     p = FakeProc(3)
 
     def boom():

@@ -2,6 +2,8 @@
 
 Stand 2026-12-02. Auftrag: `docs/paper_2/agent_prompts/v13_2_Anbindung_HK2RL.md`. Dieser Teil ist der **Kurzreport nach Teil A/B, vor den Läufen**; der Abschnitt „Fortschritt" unten wird während der Läufe fortgeschrieben. Branch `p2_v9_consolidation`, jeder Teil sofort gepusht.
 
+> **WARNUNG 2026-12-04 (Abschnitt 12): Alle Läufe dieser Kampagne haben mit Eingangsdaten gerechnet, die jeweils 3 Stunden konstant sind.** Bedarf, Strompreis, CO₂, Außentemperatur und Abwärme stammen nur aus den Stunden 0, 3, 6 … 21. Alle Zahlen in den Abschnitten unten sind davon betroffen. Zusätzlich liefert die WP am Quellstandort Wärme über die Abwärmegrenze hinaus (Abschnitt 14). Außerdem enthält die Memmingen-Datei die Wetter- und Abwärmereihen von Stadtbach (Abschnitt 12, bitte prüfen). Vor jeder Verwendung im Paper ist eine Entscheidung nötig.
+
 ## Kurzfazit
 
 - **Teil A fertig.** Tankpreis-Pfad korrigiert (Commit `5239ec3`), `cap_p`-Pfad erzwingt die ΔT-skalierte Grenze (`6523794`), 18 neue Tests (7 davon mit echtem Modell-Build, alle ohne Solve). **Ausrichtungstest 18 von 18 Fällen bestanden, Schlüssel `16deddabc055e45c`.** Die 3 Bilanztests ohne v9-Archivdatei überspringen jetzt mit Begründung; der Bilanztest für neue Läufe ist davon nicht berührt und belegt (A3).
@@ -214,6 +216,7 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-04 10:40 | Laufen: SB-HK2RL40-WP8-T0 (Jahresschritt), SB-HK0-WP8-T146-Hub-cap25 (Monat 7 von 12). C1-Bericht siehe Abschnitt 8. |
 | 2026-12-04 10:48 | Zwei Schutzregeln aktiv (Abschnitt 9), Commit `2c5dcd0`. |
 | 2026-12-04 11:00 | HK2-RL zerlegt und Ladequellen ausgewertet, ohne Solver (Abschnitte 10 und 11). SB-HK2RL40-WP8-T0 im Jahresschritt; cap25: Monate 1–6 von 12 fertig. |
+| 2026-12-04 12:00 | Zusagelimit-Regel vom Autor bestätigt. Eingangsdatenfehler gefunden (Abschnitt 12), COP-Kopplung (13), Durchleiten (14), Zeitprotokoll (15). Wächter mit neuem Protokoll neu gestartet (11:49). Warteschlange läuft unverändert, Entscheidung offen. |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -472,4 +475,93 @@ Keine andere Leitung erreicht in einem der Läufe 99 %. Bei WP 8 (ohne Speicher)
 - **Zyklen an der Quelle:** 2,3 (HK2) bzw. 2,7 GWh/a werden in derselben Stunde geladen und entladen. Warum das optimal ist, habe ich nicht untersucht; im Modell ist es erlaubt (Qc + Qd ≤ Anschlussleistung). Deshalb beide Zyklenzahlen.
 - Die Referenz HK2-WP8-T0 ist ungenau (0,149 %); das betrifft nur die zweite Sicht bei HK2.
 - Tests zu 10 und 11: `tests/v12/test_v13_decomp.py` (5 Tests; mit den 7 Tests der Schutzregeln 12 grün).
+
+### 12  Befund: Die Eingangsdaten sind in allen Läufen je 3 Stunden konstant (2026-12-04)
+
+**Ursache (zwei Stellen zusammen):**
+1. Die Datumsseriennummern in der Eingangsdatei stehen mit 16 Stellen drin (z. B. `45658.04166666666`). `calion/utils/xlsx.py:56` rechnet sie ohne Runden um: 01:00 wird zu `00:59:59.999999`, 02:00 zu `02:00:00.000001`. Exakt bleiben nur die Stunden, die ein Vielfaches von 3 sind (k/8 Tag ist binär exakt).
+2. `calion/io/loader.py:360-380` (`_resample_regular`) sucht jeden Rasterzeitpunkt **exakt** und schreibt sonst den letzten gefundenen Wert fort.
+
+Ergebnis: 5.840 von 8.760 Zeitstempeln (66,7 %) werden nicht gefunden; diese Stunden tragen den Wert einer früheren Stunde. `openpyxl` rundet und liest dieselbe Datei richtig. Beide Codestellen sind unverändert seit dem 14.11.2025 (`git blame`).
+
+Skript `scripts/paper_2/v13_input_check.py`, vollständig in `tables/eingangsdaten_3h.md`.
+
+**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 22 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
+
+| Größe | SB Datei | SB Modell | MM Datei (Stundenmittel) | MM Modell |
+|---|---|---|---|---|
+| Wärmebedarf der Knoten, Jahr [GWh] | 640,35 | 639,97 | 9,567 | 9,433 |
+| Wärmebedarf, Spitze [MW] | 200,7 | 195,3 | 4,36 | 4,27 |
+| Wärmebedarf, mittlere Abweichung je Stunde [MW] | – | 2,81 (Mittel 73,1) | – | 0,18 (Mittel 1,09) |
+| Strompreis, Spitze [€/MWh] | 583 | 473 | 583 | 473 |
+| Strompreis, mittlere Abweichung je Stunde [€/MWh] | – | 11,8 | – | 14,2 |
+| Abwärmeleistung, mittlere Abweichung je Stunde [MW] | – | 0,41 | – | 0,65 |
+| Preis, Tagesspanne max − min, Jahresmittel [€/MWh] | 124,1 | 102,7 (−17 %) | 124,1 | 103,4 (−17 %) |
+| Preis, 4 höchste − 4 tiefste Stunden [€/MWh] | 100,4 | 93,6 (−7 %) | 100,4 | 94,4 (−6 %) |
+
+Die Jahressummen stimmen fast (SB −0,1 %, MM −1,4 %), die **Stundenwerte** nicht, und die Preisspanne ist kleiner.
+
+- **MM, zweiter Fehler:** Die Datei hat 15-Minuten-Werte. Das Raster nimmt **einen** Viertelstundenwert statt des Stundenmittels; mit dem Rundungsfehler gilt er dann 3 Stunden.
+- **Gemischte Auflösung bei SB-HK0:** Die gemessene Vorlauf-/Rücklaufreihe kommt aus einer anderen Datei und ist stündlich; Bedarf und Preis sind 3-stündig.
+- **Betroffen:** alle Punkte in `runs_v12.csv` und `runs_v13.csv`, die laufenden Rechnungen und alles daraus Abgeleitete. **Besonders** Speicherwert (Preisspanne), Spitzen und genutzte Anschlussleistung, Sättigungsstunden, COP- und Abwärmereihen.
+- **Paper 1:** benutzt denselben Lader. **Nicht geprüft.**
+- **Warum der Ausrichtungstest das nicht sah:** Er kodiert die Tabelle erst **nach** dem Einlesen und Rastern.
+
+**Zwei weitere Auffälligkeiten in den Daten selbst (nicht Teil des Zeitstempelfehlers, bitte prüfen):**
+- Die **MM-Eingangsdatei enthält dieselben Außentemperatur-, Abwärmeleistungs- und Abwärmetemperaturreihen wie die SB-Datei** (100 % der Stunden; Abwärme im Mittel 7,84 MW bei 41,7 °C, mittlerer MM-Bedarf 1,09 MW). Ob das eine bewusste Annahme ist, steht für mich nicht fest.
+- In der MM-Datei fehlen bei `V_22` 94 % der Werte, bei `V_15` 50 %, bei `V_25` 27 %, bei drei weiteren 15 bis 18 %; der Lader schreibt den letzten Wert fort.
+
+**Nichts geändert** (Code-Stand eingefroren). Vorschlag zur Korrektur, wenn du zustimmst: (1) Zeitstempel beim Einlesen auf ganze Sekunden runden, (2) feinere Daten als das Raster mitteln, (3) fehlende Rasterpunkte zählen und melden statt still fortzuschreiben (Zeitumstellung ausgenommen), (4) Test „Modelltabelle = Datei, Stunde für Stunde“. Das ändert den Abgleichschlüssel; die Punkte müssen neu gerechnet werden. Grobe Rechenzeit nach den bisherigen Läufen: rund 150 Stunden, bei zwei Spuren gut 3 Tage; mit stündlichen Daten kann das Lösen schwerer werden.
+
+Test, der den Fehler festhält: `tests/v12/test_v13_cop.py` (beim Korrigieren umzudrehen).
+
+### 13  COP-Kopplung (nur gelesen und nachgerechnet)
+
+Skript `scripts/paper_2/v13_cop.py`, vollständig mit Formel und Datei:Zeile in `tables/cop_kopplung.md`. Nachgerechnete und exportierte Reihen stimmen auf 5·10⁻⁵ überein.
+
+| Kanal | Senkenaustritt | Senkeneintritt | Quelle |
+|---|---|---|---|
+| Netz `Q` | Vorlaufreihe der HK-Stufe (`scenario_runner.py:1038-1044`) | **Konstante 60 °C** (`Stadtbach_topo.yaml:855`, `cop_calculator.py:195`) | `WRG_1_Celsius` |
+| Heiß `Q_hot` | Konstante 95 °C (`scenario_runner.py:1060-1076`) | Konstante 60 °C | dieselbe |
+
+99 °C (`Tsink_out_K`) wird nicht benutzt. **Der Vorlauf geht ein, die Rücklaufreihe der Stufe nicht.** Der Heißkanal ist für alle Stufen identisch.
+
+| | HK0 | HK2 | HK2-RL40 |
+|---|---|---|---|
+| Eingangsreihe COP, Jahresmittel | 2,919 | 3,756 | 3,756 |
+| SCOP WP8 ohne Speicher | 2,853 | 3,651 | steht noch aus (Monatsblöcke vorläufig 3,60) |
+| SCOP WP8, Speicher an der Quelle | 2,927 | 3,447 | steht noch aus |
+| SCOP WP8, Hub (gleiche Anbindung) | steht noch aus | 3,640 | – |
+
+HK2 und RL40 haben dieselbe COP-Reihe: **keine Kopplung an den Rücklauf.** Unterschiede im SCOP kommen aus den Betriebsstunden.
+
+**Wenn der Rücklauf einginge** (Wärmeprofil des HK2-Laufs festgehalten):
+
+| Rechenweg | SCOP RL 45 | SCOP RL 40 | Zuwachs RL40 gegen HK2 | Strom weniger |
+|---|---|---|---|---|
+| Rücklauf als Senkeneintritt der Formel | 3,949 | 4,059 | **+0,110 (+2,8 %)** | 251 MWh/a (22 k€/a zum Spotpreis) |
+| Rücklauf nur in der mittleren Senkentemperatur | 4,005 | 4,144 | +0,140 (+3,5 %) | 309 MWh/a (26 k€/a) |
+
+Gegenüber der Erholung von 1,31 M€/a sind das rund 2 %. **Größer ist die Verschiebung gegen das heutige Modell:** Mit dem Rücklauf der Stufe statt 60 °C läge der SCOP bei HK2 um 8 % höher (3,95 statt 3,65), bei RL40 um 11 %; HK0 (gemessen 61,5 °C) fast unverändert (2,84 statt 2,85). Die Konstante benachteiligt also HK2 und RL40 gegenüber HK0.
+
+### 14  Gleichzeitiges Laden und Entladen an der Quelle
+
+**Ja, es ist ein Durchleiten von WP-Wärme, möglich durch eine Lücke im Modell.** Die Abwärmegrenze `Q_wrg ≤ WRG1Q_MW` (`heat_pump.py:334-337`) gilt nur für den Netzkanal; der Heißkanal hat nur die Leistungsgrenze `Q + Q_hot ≤ 8 MW` (`heat_pump.py:226-230`). In den Stunden mit Laden und Entladen steht der Netzkanal zu 99,5 % (HK2) bzw. 89 % (HK0) an der Abwärmegrenze; die WP erzeugt dann über den Heißkanal zusätzliche Wärme, und der Speicher gibt sie in derselben Stunde ins Netz ab (durchgeleitet 2,3 bzw. 2,7 GWh/a). Wie viel davon keine Quelle hat, hängt von der Lesart der Grenze ab:
+
+| Wärme über der Abwärme [GWh/a] | HK0 Quelle | HK2 Quelle | Referenz und Hub |
+|---|---|---|---|
+| Modellregel (abgegebene WP-Wärme beider Kanäle gegen die Grenze) | 4,67 (von 18,0 Heißkanal) | 6,52 (von 11,6) | 0,00 |
+| physikalisch (Entnahme = Wärme − Strom gegen die Grenze) | 1,86 in 851 h | 3,03 in 1.088 h | 0,00 |
+
+In beiden Lesarten bekommt der Quellstandort Wärme, die es nicht gibt. **Sein Speicherwert ist damit überschätzt.** Folge für frühere Aussagen: „Quelle besser bei HK2“ (B3, B5, Antwort 1, auch die Robustheit über 22,1 bis 76,3 k€/MW) stützt sich auf diesen Quellpunkt und ist so nicht belastbar. Der C3-Befund (bei gleicher Anschlussleistung Hub besser) wird durch den Fehler eher stärker. Korrektur: Heißkanal in dieselbe Grenze nehmen, am besten als Entnahme `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG` (ändert auch den Netzkanal) oder nach der heutigen Regel `Q_wrg + Q_hot ≤ WRG`. Nichts geändert.
+
+Nebenbefund: Die Spalte `COP_hp_wrg` in `dispatch_hourly.csv` ist bei Quell-Läufen Netzwärme durch Gesamtstrom und damit zu niedrig. `HP_SCOP` in den Lauf-Tabellen ist richtig (mit Heißkanal).
+
+### 15  Unterbrechungen, Wanduhrzeit, effektive Rechenzeit
+
+- **Wächter:** protokolliert jede Unterbrechung eines Jahresprozesses mit Start, Ende und Dauer im Log und in `<Arbeitsordner>/interruptions.csv` (`year_step_guard.py`, `point_times.py`); über 10 Minuten steht ein Hinweis im Log. Der alte Wächter wurde um 11:49 beendet und mit dem neuen Code neu gestartet; er hat bisher nichts angehalten. Das Speicher-Gate vor dem Jahresschritt schreibt `wait_start`, `wait_end` und `short_readings` in `weg_ab.json`.
+- **Lauf-Tabellen:** `runs_v12.csv` und `runs_v13.csv` haben die Spalten `wall_clock_s`, `compute_eff_s`, `interrupted_s`, `guard_hold_s`, `interrupted_gt10min` (Definition im Kopf von `point_times.py`). Alle bisherigen Zellen sind unverändert.
+- **Punkte mit mehr als 10 Minuten Unterbrechung:** nur **`SB-HK0-WP0-T146-hub` (v13): 41 Minuten** (Warten auf die Wiederholung nach dem Speicherabbruch; Wanduhr 20,4 h, effektiv 19,7 h einschließlich des abgebrochenen Versuchs). Alle anderen unter 2 Minuten.
+- **Alte Spalte `runtime_s` nicht verwenden:** bei MM (Weg A) doppelt gezählt, bei fortgesetzten Punkten zu klein.
+- Zeiten sind verstrichene Zeit, nicht CPU-Zeit. Tests grün (`test_v13_cop`, `test_stufe1d_guards`, `test_v13_decomp`, `test_v13_eval`; zusammen 35).
 

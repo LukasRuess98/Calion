@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,8 @@ import pandas as pd
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from scripts.paper_2.v12.point_times import point_times  # noqa: E402
 CHP = {"stadtbach": ["HKW", "GTOST", "BMHKW"], "memmingen": ["CHP_MAIN"]}
 BOILER = {"stadtbach": ["HWS_BOILER", "HWW_BOILER"], "memmingen": ["GASBOILER_MAIN", "BIOMASS_MAIN"]}
 HP = {"stadtbach": "hp_sb", "memmingen": "hp_main"}
@@ -171,6 +174,8 @@ def point_row(work: Path, name: str) -> dict | None:
     if name in NOTES:
         out["note"] = NOTES[name]
     out["method"] = method
+    # 2026-12-04 (author): wall-clock and effective compute time per point; runtime_s above misses reused month blocks
+    out.update({k: v for k, v in point_times(work).items() if k != "attempts"})
     out["source_dir"] = str(work.resolve().relative_to(ROOT)).replace("\\", "/")   # --out-base may be relative (v13 queue)
     tol = TOL.get(out["network"], 0.10)
     w = out.get("width_pct")

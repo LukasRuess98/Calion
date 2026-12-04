@@ -43,17 +43,20 @@ def enough(ram_gb: float, commit_gb: float) -> bool:
 
 def wait_for_memory(log=print, read=headroom, sleep=time.sleep, polls: int = POLLS_OK, poll_s: int = POLL_S) -> dict:
     """Block until `polls` readings in a row are above both limits. Returns what was seen (for the run record)."""
-    t0, ok, n, first = time.time(), 0, 0, None
+    t0, ok, n, first, short = time.time(), 0, 0, None, 0
+    started = f"{datetime.now():%F %T}"
     while True:
         ram, com = read()
         n += 1
+        short += not enough(ram, com)
         first = first or (round(ram, 1), round(com, 1))
         ok = ok + 1 if enough(ram, com) else 0
         log(f"[{datetime.now():%F %T}] year-step memory gate: free RAM {ram:.1f} GB (min {MIN_FREE_RAM_GB:.0f}), free commit {com:.1f} GB "
             f"(min {MIN_FREE_COMMIT_GB:.0f}) -> {'ok' if ok else 'WAIT'} {ok}/{polls}")
         if ok >= polls:
             return {"min_ram_GB": MIN_FREE_RAM_GB, "min_commit_GB": MIN_FREE_COMMIT_GB, "first_reading_GB": list(first),
-                    "reading_at_start_GB": [round(ram, 1), round(com, 1)], "readings": n, "waited_s": round(time.time() - t0, 1)}
+                    "reading_at_start_GB": [round(ram, 1), round(com, 1)], "readings": n, "waited_s": round(time.time() - t0, 1),
+                    "wait_start": started, "wait_end": f"{datetime.now():%F %T}", "short_readings": int(short)}
         sleep(poll_s)
 
 
