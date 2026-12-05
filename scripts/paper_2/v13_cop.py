@@ -26,10 +26,13 @@ from calion.utils.cop_wrapper import build_source_temperature_series, precompute
 
 ROOT, OUT = ev.ROOT, ev.OUT_V13
 CHARGE_C = 95.0                          # min(T_VL_max of the stage = 122 degC, store ceiling 95 degC): scenario_runner.py:1060-1067
-POINTS = (("WP8, ohne Speicher", ("SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none", "SB-HK2RL40-WP8-T0-none")),
-          ("WP8, 146 MWh an der Quelle", ("SB-HK0-WP8-T146-source", "SB-HK2-WP8-T146-source", "SB-HK2RL40-WP8-T146-source")),
-          ("WP8, 146 MWh am Hub (gleiche Anbindung, C3)", ("SB-HK0-WP8-T146-hub-cap25", "SB-HK2-WP8-T146-hub-cap42", None)),
-          ("WP8, 146 MWh am Hub (unbeschränkt)", ("SB-HK0-WP8-T146-hub", "SB-HK2-WP8-T146-hub", None)))
+STAGES = ("HK0", "HK2", "HK2RL40", "HK2RL35")
+POINTS = (("WP8, ohne Speicher", tuple(f"SB-{s}-WP8-T0-none" for s in STAGES)),
+          ("WP8, 146 MWh an der Quelle", tuple(f"SB-{s}-WP8-T146-source" for s in STAGES)),
+          ("WP8, 146 MWh am Hub (gleiche Anbindung, C3)", ("SB-HK0-WP8-T146-hub-cap25", "SB-HK2-WP8-T146-hub-cap42", None, None)),
+          ("WP8, 146 MWh am Hub (unbeschränkt)", ("SB-HK0-WP8-T146-hub", "SB-HK2-WP8-T146-hub", None, None)))
+LIMIT_RUNS = ("SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none", "SB-HK0-WP8-T146-source", "SB-HK2-WP8-T146-source",
+              "SB-HK2RL40-WP8-T146-source", "SB-HK2RL35-WP8-T146-source", "SB-HK2-WP8-T146-hub-cap42")
 
 
 def model_inputs():
@@ -105,7 +108,7 @@ def collect(runs: dict) -> dict:
     t_src = build_source_temperature_series(w, t_aw, t_amb)
     ref = {s: dc.Run(runs, f"SB-{s}-WP8-T0-none") for s in ("HK0", "HK2")}
     t_vl = {s: r.h["T_supply_C"].to_numpy(float) for s, r in ref.items()}
-    t_vl["HK2RL40"] = t_vl["HK2"]                                       # same supply curve by definition of the stage
+    t_vl["HK2RL40"] = t_vl["HK2RL35"] = t_vl["HK2"]                     # same supply curve by definition of the stage
     inp = {s: cop_series(cfg, table, t, t_src) for s, t in t_vl.items()}
     cop_hot = np.clip(cop_series(cfg, table, np.full(len(w), CHARGE_C), t_src), 1.01, 8.0)
     check = {}
@@ -114,8 +117,7 @@ def collect(runs: dict) -> dict:
         on = x > 0
         check[r.id] = float(np.abs(x - inp[s])[on].max())
     limit = {}
-    for rid in ("SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none", "SB-HK0-WP8-T146-source", "SB-HK2-WP8-T146-source",
-                "SB-HK2-WP8-T146-hub-cap42"):
+    for rid in LIMIT_RUNS:
         r = dc.Run(runs, rid)
         q, hot = hp_vars(r)
         limit[rid] = above_source_limit(q, hot, r.h["Q_storage_charge_MW"].to_numpy(float),
@@ -181,15 +183,16 @@ def markdown(runs: dict, d: dict) -> str:
           "Kontrolle gegen die Läufe (größte Abweichung nachgerechnet gegen exportiert): " +
           "; ".join(f"{k}: {v:.1e}" for k, v in d["check"].items()) + ".", "",
           "## COP-Reihen und SCOP nebeneinander", ""]
-    s = ("HK0", "HK2", "HK2RL40")
-    L += table(["Größe", "HK0", "HK2", "HK2-RL40"], [
+    s = STAGES
+    L += table(["Größe", "HK0", "HK2", "HK2-RL40", "HK2-RL35"], [
         ["Vorlauf, Jahresmittel [°C]"] + [de(float(d["t_vl"][k].mean()), 1) for k in s],
-        ["Rücklauf der Stufe [°C]", "gemessen, Mittel " + de(d["hk0"]["return_mean"], 1), "45", "40"],
+        ["Rücklauf der Stufe [°C]", "gemessen, Mittel " + de(d["hk0"]["return_mean"], 1), "45", "40", "35"],
         ["Eingangsreihe COP, Mittel über 8.760 h"] + [de(float(d["inp"][k].mean()), 3) for k in s],
-        ["Heißkanal COP, Mittel"] + [de(float(d["cop_hot"].mean()), 3)] * 3] +
+        ["Heißkanal COP, Mittel"] + [de(float(d["cop_hot"].mean()), 3)] * len(s)] +
         [[f"SCOP {name}"] + [run_scop(runs, i) for i in ids] for name, ids in POINTS])
-    L += [f"Eingangsreihe HK2-RL40 = HK2 (größte Abweichung {float(np.abs(d['inp']['HK2RL40'] - d['inp']['HK2']).max()):.1e}). "
-          "Unterschiede im SCOP zwischen HK2 und RL40 kommen nur aus den Betriebsstunden.", "",
+    gap = max(float(np.abs(d["inp"][k] - d["inp"]["HK2"]).max()) for k in ("HK2RL40", "HK2RL35"))
+    L += [f"Eingangsreihe HK2-RL40 und HK2-RL35 = HK2 (größte Abweichung {gap:.1e}). "
+          "Unterschiede im SCOP zwischen HK2, RL40 und RL35 kommen nur aus den Betriebsstunden.", "",
           "## Falls der Rücklauf einginge (Wärmeprofil des HK2-Laufs festgehalten)", ""]
     L += table(["Rechenweg", "SCOP bei RL 45 (HK2)", "SCOP bei RL 40", "Zuwachs RL40 gegen HK2", "Strom weniger [MWh/a]",
                 "bewertet zum Spotpreis [k€/a]"],

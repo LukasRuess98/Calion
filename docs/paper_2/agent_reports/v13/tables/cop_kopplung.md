@@ -27,22 +27,22 @@ COP = A * B * 0,75 * (1 - w) + 1 - 0,75 - 0,10        (unter 1,01: Ersatzwert 3,
 
 Strom: `P_el = Q_wrg/COP + Q_def/COP_def + Q_hot/COP_hot` (`heat_pump.py:256-260`; Q_def ist aus).
 
-Kontrolle gegen die Läufe (größte Abweichung nachgerechnet gegen exportiert): SB-HK0-WP8-T0-none: 5.0e-05; SB-HK2-WP8-T0-none: 5.0e-05; SB-HK0-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 5.7e-05; SB-HK2-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 4.6e-05.
+Kontrolle gegen die Läufe (größte Abweichung nachgerechnet gegen exportiert): SB-HK0-WP8-T0-none: 5.0e-05; SB-HK2-WP8-T0-none: 5.0e-05; SB-HK0-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 5.7e-05; SB-HK2-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 4.6e-05; SB-HK2RL40-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 4.7e-05; SB-HK2RL35-WP8-T146-source (P_el = Q/COP + Q_hot/COP_hot, MW): 4.6e-05.
 
 ## COP-Reihen und SCOP nebeneinander
 
-| Größe | HK0 | HK2 | HK2-RL40 |
-|---|---|---|---|
-| Vorlauf, Jahresmittel [°C] | 99,9 | 70,2 | 70,2 |
-| Rücklauf der Stufe [°C] | gemessen, Mittel 61,5 | 45 | 40 |
-| Eingangsreihe COP, Mittel über 8.760 h | 2,919 | 3,756 | 3,756 |
-| Heißkanal COP, Mittel | 3,008 | 3,008 | 3,008 |
-| SCOP WP8, ohne Speicher | 2,853 | 3,651 | 3,589 |
-| SCOP WP8, 146 MWh an der Quelle | 2,927 | 3,447 | ausstehend |
-| SCOP WP8, 146 MWh am Hub (gleiche Anbindung, C3) | 2,849 | 3,640 | – |
-| SCOP WP8, 146 MWh am Hub (unbeschränkt) | 2,849 | 3,637 | – |
+| Größe | HK0 | HK2 | HK2-RL40 | HK2-RL35 |
+|---|---|---|---|---|
+| Vorlauf, Jahresmittel [°C] | 99,9 | 70,2 | 70,2 | 70,2 |
+| Rücklauf der Stufe [°C] | gemessen, Mittel 61,5 | 45 | 40 | 35 |
+| Eingangsreihe COP, Mittel über 8.760 h | 2,919 | 3,756 | 3,756 | 3,756 |
+| Heißkanal COP, Mittel | 3,008 | 3,008 | 3,008 | 3,008 |
+| SCOP WP8, ohne Speicher | 2,853 | 3,651 | 3,589 | 3,574 |
+| SCOP WP8, 146 MWh an der Quelle | 2,927 | 3,447 | 3,376 | 3,368 |
+| SCOP WP8, 146 MWh am Hub (gleiche Anbindung, C3) | 2,849 | 3,640 | – | – |
+| SCOP WP8, 146 MWh am Hub (unbeschränkt) | 2,849 | 3,637 | – | – |
 
-Eingangsreihe HK2-RL40 = HK2 (größte Abweichung 0.0e+00). Unterschiede im SCOP zwischen HK2 und RL40 kommen nur aus den Betriebsstunden.
+Eingangsreihe HK2-RL40 und HK2-RL35 = HK2 (größte Abweichung 0.0e+00). Unterschiede im SCOP zwischen HK2, RL40 und RL35 kommen nur aus den Betriebsstunden.
 
 ## Falls der Rücklauf einginge (Wärmeprofil des HK2-Laufs festgehalten)
 
@@ -54,22 +54,22 @@ Eingangsreihe HK2-RL40 = HK2 (größte Abweichung 0.0e+00). Unterschiede im SCOP
 
 Gegenüber dem heutigen Modell (Eintritt 60 °C) bräuchte RL40 bei sonst gleichem Betrieb 1 008 MWh/a weniger Strom (Rechenweg 2). HK0 zum Vergleich: SCOP 2,853 mit 60 °C, 2,836 mit dem Mittel des gemessenen Rücklaufs. Ohne Reaktion des Fahrplans.
 
-Stunden mit Vorlauf unter der 60-°C-Konstanten: HK0 0, HK2 0, HK2RL40 0.
+Stunden mit Vorlauf unter der 60-°C-Konstanten: HK0 0, HK2 0, HK2RL40 0, HK2RL35 0.
 
 ## Heißkanal und Abwärmegrenze (Durchleiten an der Quelle)
 
 Die Mengengrenze `Q_wrg <= WRG1Q_MW` (`heat_pump.py:334-337`) gilt nur für den Netzkanal. Für `Q_hot` gibt es nur die Leistungsgrenze `Q + Q_hot <= 8 MW` (`heat_pump.py:226-230`). Die Modellregel begrenzt die abgegebene Wärme; die Daten heißen „verfügbare Abwärmeleistung“. Darunter steht deshalb zusätzlich die Entnahme aus der Quelle.
 
-| Größe | HK0-WP8-T0-none | HK2-WP8-T0-none | HK0-WP8-T146-source | HK2-WP8-T146-source | HK2-WP8-T146-hub-cap42 |
-|---|---|---|---|---|---|
-| Netzkanal über der Grenze, höchstens [MW] | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 |
-| Heißkanal [GWh/a] | 0,00 | 0,00 | 18,00 | 11,62 | 0,00 |
-| WP-Wärme ÜBER der Abwärmegrenze [GWh/a] | 0,00 | 0,00 | 4,67 | 6,52 | 0,00 |
-| … in Stunden | 0 | 0 | 1 607 | 1 856 | 0 |
-| physikalische Lesart: Entnahme aus der Quelle (Wärme minus Strom, beide Kanäle) ÜBER der Abwärme [GWh/a] | 0,00 | 0,00 | 1,86 | 3,03 | 0,00 |
-| … in Stunden (physikalische Lesart) | 0 | 0 | 851 | 1 088 | 0 |
-| Stunden mit Laden und Entladen zugleich | 0 | 0 | 1 092 | 746 | 0 |
-| … davon Netzkanal an der Abwärmegrenze | – | – | 89,1 % | 99,5 % | – |
-| … davon WP-Wärme über der Grenze | – | – | 91,2 % | 99,5 % | – |
-| durchgeleitete Menge min(Qc, Qd) [GWh/a] | 0,00 | 0,00 | 2,72 | 2,33 | 0,00 |
+| Größe | HK0-WP8-T0-none | HK2-WP8-T0-none | HK0-WP8-T146-source | HK2-WP8-T146-source | HK2RL40-WP8-T146-source | HK2RL35-WP8-T146-source | HK2-WP8-T146-hub-cap42 |
+|---|---|---|---|---|---|---|---|
+| Netzkanal über der Grenze, höchstens [MW] | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 |
+| Heißkanal [GWh/a] | 0,00 | 0,00 | 18,00 | 11,62 | 11,73 | 11,58 | 0,00 |
+| WP-Wärme ÜBER der Abwärmegrenze [GWh/a] | 0,00 | 0,00 | 4,67 | 6,52 | 6,08 | 5,77 | 0,00 |
+| … in Stunden | 0 | 0 | 1 607 | 1 856 | 1 700 | 1 639 | 0 |
+| physikalische Lesart: Entnahme aus der Quelle (Wärme minus Strom, beide Kanäle) ÜBER der Abwärme [GWh/a] | 0,00 | 0,00 | 1,86 | 3,03 | 2,82 | 2,66 | 0,00 |
+| … in Stunden (physikalische Lesart) | 0 | 0 | 851 | 1 088 | 973 | 922 | 0 |
+| Stunden mit Laden und Entladen zugleich | 0 | 0 | 1 092 | 746 | 693 | 614 | 0 |
+| … davon Netzkanal an der Abwärmegrenze | – | – | 89,1 % | 99,5 % | 96,0 % | 99,8 % | – |
+| … davon WP-Wärme über der Grenze | – | – | 91,2 % | 99,5 % | 97,3 % | 99,8 % | – |
+| durchgeleitete Menge min(Qc, Qd) [GWh/a] | 0,00 | 0,00 | 2,72 | 2,33 | 2,15 | 1,99 | 0,00 |
 

@@ -6,6 +6,7 @@ Stand 2026-12-02. Auftrag: `docs/paper_2/agent_prompts/v13_2_Anbindung_HK2RL.md`
 
 ## Kurzfazit
 
+- **Abschluss 05.12.: alle 10 Läufe fertig, Teil D in Abschnitt 16, danach STOPP.** Die Punkte darunter sind der Stand vor den Läufen.
 - **Teil A fertig.** Tankpreis-Pfad korrigiert (Commit `5239ec3`), `cap_p`-Pfad erzwingt die ΔT-skalierte Grenze (`6523794`), 18 neue Tests (7 davon mit echtem Modell-Build, alle ohne Solve). **Ausrichtungstest 18 von 18 Fällen bestanden, Schlüssel `16deddabc055e45c`.** Die 3 Bilanztests ohne v9-Archivdatei überspringen jetzt mit Begründung; der Bilanztest für neue Läufe ist davon nicht berührt und belegt (A3).
 - **Teil B fertig.** SB-HK2-Hub ist gültig (Spitze 120,2 / 127,0 MW ≤ 146 MW): Speicherwert Hauptvariante (ii) **[174,3; 212,9]** k€/a (WP0) und **[86,0; 130,5]** k€/a (WP8). Alle übrigen Punkte liegen unter ihrer wirksamen Grenze, nur die beiden SB-HK0-Hubs nicht (130,7 / 131,3 MW gegen 94,86 MW).
 - **Standortvergleich bei HK2/WP8: Quelle höher, Intervalle getrennt** ([169,4; 223,6] gegen [86,0; 130,5]). Betrieblich spart der Hub mehr (B [420; 465] gegen [336; 390] k€/a), braucht aber 127 statt 42 MW Anschluss. Die Entscheidung kippt erst bei einem Anschlusspreis unter 5–22 k€/MW; die Bottom-up-Spanne der Konfiguration ist 22,2–34,2 k€/MW (Mitte 28,2, angesetzt). **C2 rechnet deshalb WP8-T146 an der Quelle.**
@@ -219,6 +220,10 @@ Risiken: Lizenzablehnung (wartet und wiederholt automatisch), Punkte über 0,10 
 | 2026-12-04 12:00 | Zusagelimit-Regel vom Autor bestätigt. Eingangsdatenfehler gefunden (Abschnitt 12), COP-Kopplung (13), Durchleiten (14), Zeitprotokoll (15). Wächter mit neuem Protokoll neu gestartet (11:49). Warteschlange läuft unverändert, Entscheidung offen. |
 | 2026-12-04 12:50 | `SB-HK2RL40-WP8-T0-none` fertig (0,123 %, ungenau); `SB-HK2RL35-WP0-T0-none` läuft seit 12:37. cap25: Monate 1–8 von 12 fertig. |
 | 2026-12-04 21:00 | `SB-HK0-WP8-T146-hub-cap25` fertig (0,153 %, ungenau): C3 vollständig. `SB-HK2RL35-WP0-T0-none` fertig (0,090 %). Es laufen `SB-HK2RL35-WP8-T0-none` und `SB-HK2RL40-WP8-T146-source`; danach fehlt noch `SB-HK2RL35-WP8-T146-source`. |
+| 2026-12-04 22:18 | `SB-HK2RL35-WP8-T0-none` fertig (0,121 %, ungenau). |
+| 2026-12-05 18:29 | `SB-HK2RL35-WP8-T146-source` fertig (0,502 %, ungenau). |
+| 2026-12-05 19:14 | `SB-HK2RL40-WP8-T146-source` fertig (1,158 %, ungenau): **C2 vollständig.** Warteschlange leer (19:16), Wächter beendet. |
+| 2026-12-05 | Teil D ausgewertet (Abschnitt 16). **STOPP laut Auftrag.** |
 
 ## Antworten auf die Rückfragen des Autors (2026-12-03)
 
@@ -340,6 +345,8 @@ Aussagen:
 - **Nebenwirkung auf den Betrieb, nicht eingerechnet:** Die Standverluste (Oberflächenmodell, ∝ V^(2/3)) wachsen bei kleinerem η leicht. Gegenüber dem gerechneten η = 0,85: SB +21,2 (HK0) bzw. +15,5 (HK2) MWh/a bei η = 0,75, −17,4 bzw. −12,7 MWh/a bei η = 0,95; MM ±3 bis 5 MWh/a. Bewertet mit einer **Obergrenze** von 100 €/MWh (Annahme, kein Modellparameter) sind das höchstens 2,1 k€/a bei SB und 0,5 k€/a bei MM, also kleiner als die Verschiebung durch den Tankpreis. Die Sensitivität „η verändert nur Volumen und Tankkosten, nicht den Betrieb“ gilt daher bis auf diese Randgröße; der Betrieb wurde **nicht neu gerechnet**.
 - Die Sensitivität verändert **nichts an den Läufen oder an der Warteschlange**; sie rechnet aus den vorhandenen Ergebnissen. Die C1-Hubs (SB-HK0) kommen in die Tabelle, sobald die Läufe fertig sind (`python scripts/paper_2/v13_eval.py`).
 
+**Nachtrag 05.12. (Aussagen oben gelten nur für die am 03.12. vorhandenen Punkte):** Mit C1, C3 und C2 halten die ersten drei Punkte nicht mehr allgemein. (1) `SB-HK0-WP8-T146-hub` wechselt das Urteil: bei η = 0,75 und 0,85 nicht aufgelöst, bei 0,95 positiv ([7,2; 66,0] k€/a). (2) Der Break-even-Preis (untere Schranke) liegt nicht überall beim 1,86-fachen: HK0-Hub WP0 1,31, HK0-Hub WP8 0,99, HK0-Hub-cap25 1,71, HK2-RL35 1,49, HK2-RL40 nicht aufgelöst. (3) Bei HK0-Hub WP8 und HK2-RL40 ist auch beim Basiswert offen, ob der Speicher den Tank trägt. Werte: `tables/eta_sensitivity.md`.
+
 ### 7  Entscheidung des Autors (2026-12-03) und DEA-Tankpreis als Sensitivitätsspalte
 
 **Entscheidung:** η_strat bleibt **0,85** als Basis (konservativ gegenüber DEA ≈ 0,90: kleinerer nutzbarer Anteil, größerer Tank, höhere Kosten). Die Läufe und die Endtabelle sind unverändert. 0,75 / 0,90 / 0,95 bleiben als Sensitivität (Abschnitt 6).
@@ -362,6 +369,8 @@ Aussagen:
 - **MM: S_T bleibt bei jedem Preismodell negativ** (bei η = 0,85 zwischen −21 und −10 k€/a); die Schlussfolgerung „MM trägt den Speicher nicht“ hängt nicht am Tankpreis.
 - Beide DEA-Anker zusammen (Preis 213 € und η = 0,90): SB-HK0-Quelle [190,6; 223,3] k€/a, SB-HK2-Quelle [195,3; 249,5] k€/a. Das ist die günstigste Lesart; die Basis liegt in beiden Parametern auf der konservativen Seite.
 - **Grenzen der Vergleichbarkeit (nicht geprüft, nur benannt):** (1) Umfang: DEA gilt für Tank mit Fundament, Planung und tanknahe Armaturen, **ohne** Technikgebäude, Pumpen, Wärmeübertrager, Rohre und Netzanschluss (S. 61); was die degressive Modellkurve umfasst, habe ich nicht gegen diesen Umfang abgeglichen. (2) Preisjahr: An der Formel steht kein Preisjahr; der Leitfaden des Katalogs (S. 19) nennt reale Preise auf dem Niveau 2020 ohne MwSt. Eine Teuerung seit 2020 würde den DEA-Preis anheben und die Spalte zur Basis hin verschieben. (3) Nur atmosphärische Tanks (S. 61), passend zur Kampagne. Deshalb bleibt die DEA-Spalte eine Sensitivität und die degressive Modellkurve der Hauptwert.
+
+**Nachtrag 05.12. zum DEA-Preis:** Mit den später gerechneten Punkten verschiebt er S_T bei SB um 20 bis 33 k€/a. `SB-HK0-WP8-T146-hub` wechselt dabei von nicht aufgelöst ([−1,5; 57,3]) zu positiv ([31,6; 90,5]); der Tankpreis ist für diesen Punkt also doch urteilsrelevant. HK2-RL40 bleibt nicht aufgelöst.
 
 ### 8  C1-Bericht (Stand 2026-12-04 10:40) und erste C3- und C2-Ergebnisse
 
@@ -506,7 +515,7 @@ Ergebnis: 5.840 von 8.760 Zeitstempeln (66,7 %) werden nicht gefunden; diese Stu
 
 Skript `scripts/paper_2/v13_input_check.py`, vollständig in `tables/eingangsdaten_3h.md`.
 
-**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 25 Läufen** aus `runs_v12`/`runs_v13` in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
+**Beleg in den Läufen:** In `dispatch_hourly.csv` sind Bedarf, Strompreis und CO₂-Faktor in **allen 28 Läufen** aus `runs_v12`/`runs_v13` (Stand 05.12.) in **100 % der 3-Stunden-Blöcke** konstant. Der Jahresbedarf der Läufe ist genau der der gehaltenen Reihe (SB 639,973, MM 9,433 GWh).
 
 | Größe | SB Datei | SB Modell | MM Datei (Stundenmittel) | MM Modell |
 |---|---|---|---|---|
@@ -523,7 +532,7 @@ Die Jahressummen stimmen fast (SB −0,1 %, MM −1,4 %), die **Stundenwerte** n
 
 - **MM, zweiter Fehler:** Die Datei hat 15-Minuten-Werte. Das Raster nimmt **einen** Viertelstundenwert statt des Stundenmittels; mit dem Rundungsfehler gilt er dann 3 Stunden.
 - **Gemischte Auflösung bei SB-HK0:** Die gemessene Vorlauf-/Rücklaufreihe kommt aus einer anderen Datei und ist stündlich; Bedarf und Preis sind 3-stündig.
-- **Betroffen:** alle Punkte in `runs_v12.csv` und `runs_v13.csv`, die laufenden Rechnungen und alles daraus Abgeleitete. **Besonders** Speicherwert (Preisspanne), Spitzen und genutzte Anschlussleistung, Sättigungsstunden, COP- und Abwärmereihen.
+- **Betroffen:** alle Punkte in `runs_v12.csv` und `runs_v13.csv`, die am 04.12. noch laufenden Rechnungen und alles daraus Abgeleitete. **Besonders** Speicherwert (Preisspanne), Spitzen und genutzte Anschlussleistung, Sättigungsstunden, COP- und Abwärmereihen.
 - **Paper 1:** benutzt denselben Lader. **Nicht geprüft.**
 - **Warum der Ausrichtungstest das nicht sah:** Er kodiert die Tabelle erst **nach** dem Einlesen und Rastern.
 
@@ -531,7 +540,7 @@ Die Jahressummen stimmen fast (SB −0,1 %, MM −1,4 %), die **Stundenwerte** n
 - Die **MM-Eingangsdatei enthält dieselben Außentemperatur-, Abwärmeleistungs- und Abwärmetemperaturreihen wie die SB-Datei** (100 % der Stunden; Abwärme im Mittel 7,84 MW bei 41,7 °C, mittlerer MM-Bedarf 1,09 MW). Ob das eine bewusste Annahme ist, steht für mich nicht fest.
 - In der MM-Datei fehlen bei `V_22` 94 % der Werte, bei `V_15` 50 %, bei `V_25` 27 %, bei drei weiteren 15 bis 18 %; der Lader schreibt den letzten Wert fort.
 
-**Nichts geändert** (Code-Stand eingefroren). Vorschlag zur Korrektur, wenn du zustimmst: (1) Zeitstempel beim Einlesen auf ganze Sekunden runden, (2) feinere Daten als das Raster mitteln, (3) fehlende Rasterpunkte zählen und melden statt still fortzuschreiben (Zeitumstellung ausgenommen), (4) Test „Modelltabelle = Datei, Stunde für Stunde“. Das ändert den Abgleichschlüssel; die Punkte müssen neu gerechnet werden. Grobe Rechenzeit nach den bisherigen Läufen: rund 150 Stunden, bei zwei Spuren gut 3 Tage; mit stündlichen Daten kann das Lösen schwerer werden.
+**Nichts geändert** (Code-Stand eingefroren). Vorschlag zur Korrektur, wenn du zustimmst: (1) Zeitstempel beim Einlesen auf ganze Sekunden runden, (2) feinere Daten als das Raster mitteln, (3) fehlende Rasterpunkte zählen und melden statt still fortzuschreiben (Zeitumstellung ausgenommen), (4) Test „Modelltabelle = Datei, Stunde für Stunde“. Das ändert den Abgleichschlüssel; die Punkte müssen neu gerechnet werden. Rechenzeit (**korrigiert 05.12.**; die frühere Angabe „rund 150 Stunden, gut 3 Tage“ war zu niedrig): die 28 gültigen Punkte aus `runs_v12`/`runs_v13` haben zusammen 232 Stunden effektiv gerechnet (SB 204, MM 28), bei zwei Spuren knapp 5 Tage; mit stündlichen Daten kann das Lösen schwerer werden.
 
 Test, der den Fehler festhält: `tests/v12/test_v13_cop.py` (beim Korrigieren umzudrehen).
 
@@ -550,10 +559,10 @@ Skript `scripts/paper_2/v13_cop.py`, vollständig mit Formel und Datei:Zeile in 
 |---|---|---|---|
 | Eingangsreihe COP, Jahresmittel | 2,919 | 3,756 | 3,756 |
 | SCOP WP8 ohne Speicher | 2,853 | 3,651 | 3,589 |
-| SCOP WP8, Speicher an der Quelle | 2,927 | 3,447 | steht noch aus |
+| SCOP WP8, Speicher an der Quelle | 2,927 | 3,447 | 3,376 |
 | SCOP WP8, Hub (gleiche Anbindung) | 2,849 | 3,640 | – |
 
-HK2 und RL40 haben dieselbe COP-Reihe: **keine Kopplung an den Rücklauf.** Unterschiede im SCOP kommen aus den Betriebsstunden.
+HK2 und RL40 haben dieselbe COP-Reihe: **keine Kopplung an den Rücklauf.** Unterschiede im SCOP kommen aus den Betriebsstunden. Nachtrag 05.12.: RL35 hat ebenfalls dieselbe Reihe (SCOP ohne Speicher 3,574, Speicher an der Quelle 3,368; `tables/cop_kopplung.md`).
 
 **Wenn der Rücklauf einginge** (Wärmeprofil des HK2-Laufs festgehalten):
 
@@ -575,13 +584,89 @@ Gegenüber der Erholung von 1,31 M€/a sind das rund 2 %. **Größer ist die Ve
 
 In beiden Lesarten bekommt der Quellstandort Wärme, die es nicht gibt. **Sein Speicherwert ist damit überschätzt.** Folge für frühere Aussagen: „Quelle besser bei HK2“ (B3, B5, Antwort 1, auch die Robustheit über 22,1 bis 76,3 k€/MW) stützt sich auf diesen Quellpunkt und ist so nicht belastbar. Der C3-Befund bei HK2 (bei gleicher Anschlussleistung Hub besser) wird durch den Fehler eher stärker; der C3-Befund bei HK0 (Quelle besser, [37,3; 86,4] k€/a) ist dadurch offen. Korrektur: Heißkanal in dieselbe Grenze nehmen, am besten als Entnahme `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG` (ändert auch den Netzkanal) oder nach der heutigen Regel `Q_wrg + Q_hot ≤ WRG`. Nichts geändert.
 
+**Nachtrag 05.12., Quellpunkte HK2-RL:** Sie haben denselben Fehler. RL40 / RL35: Wärme über der Grenze 6,08 / 5,77 GWh/a (Modellregel), 2,82 / 2,66 GWh/a (physikalisch), durchgeleitet 2,15 / 1,99 GWh/a. Auch ihr Speicherwert ist überschätzt.
+
 Nebenbefund: Die Spalte `COP_hp_wrg` in `dispatch_hourly.csv` ist bei Quell-Läufen Netzwärme durch Gesamtstrom und damit zu niedrig. `HP_SCOP` in den Lauf-Tabellen ist richtig (mit Heißkanal).
 
 ### 15  Unterbrechungen, Wanduhrzeit, effektive Rechenzeit
 
 - **Wächter:** protokolliert jede Unterbrechung eines Jahresprozesses mit Start, Ende und Dauer im Log und in `<Arbeitsordner>/interruptions.csv` (`year_step_guard.py`, `point_times.py`); über 10 Minuten steht ein Hinweis im Log. Der alte Wächter wurde um 11:49 beendet und mit dem neuen Code neu gestartet; er hat bisher nichts angehalten. Das Speicher-Gate vor dem Jahresschritt schreibt `wait_start`, `wait_end` und `short_readings` in `weg_ab.json`.
 - **Lauf-Tabellen:** `runs_v12.csv` und `runs_v13.csv` haben die Spalten `wall_clock_s`, `compute_eff_s`, `interrupted_s`, `guard_hold_s`, `interrupted_gt10min` (Definition im Kopf von `point_times.py`). Alle bisherigen Zellen sind unverändert.
-- **Punkte mit mehr als 10 Minuten Unterbrechung:** nur **`SB-HK0-WP0-T146-hub` (v13): 41 Minuten** (Warten auf die Wiederholung nach dem Speicherabbruch; Wanduhr 20,4 h, effektiv 19,7 h einschließlich des abgebrochenen Versuchs). Alle anderen unter 2 Minuten.
+- **Punkte mit mehr als 10 Minuten Unterbrechung:** nur **`SB-HK0-WP0-T146-hub` (v13): 41 Minuten** (Warten auf die Wiederholung nach dem Speicherabbruch; Wanduhr 20,4 h, effektiv 19,7 h einschließlich des abgebrochenen Versuchs). Alle anderen unter 3 Minuten.
 - **Alte Spalte `runtime_s` nicht verwenden:** bei MM (Weg A) doppelt gezählt, bei fortgesetzten Punkten zu klein.
 - Zeiten sind verstrichene Zeit, nicht CPU-Zeit. Tests grün (`test_v13_cop`, `test_stufe1d_guards`, `test_v13_decomp`, `test_v13_eval`; zusammen 35).
 
+### 16  Teil D — Abschluss (2026-12-05, ohne Solver)
+
+Alle 10 Läufe von v13 sind fertig, jeder mit `balance_status = ok` und akzeptiertem Start; Abgleich der Annuitäten ohne Abweichung. **Nach dem Auftrag ist hier STOPP.** Nicht gestartet: Stufe 2, MM-Neurechnungen, Neurechnung ungenauer Punkte, Läufe ohne Strafe.
+
+**Vorbehalt vor allen Zahlen:** Eingangsdaten je 3 Stunden konstant (Abschnitt 12), Quellpunkte mit WP-Wärme über der Abwärmegrenze (Abschnitt 14). Die Zahlen sind so nicht ins Paper übernehmbar; die Entscheidung dazu ist offen.
+
+#### 16.1  Speicherwert SB, 146 MWh, Variante (ii) [k€/a]
+
+| Punkt | S_T mit Strafe (Intervall) | ohne Strafe (Punktschätzung) | Urteil |
+|---|---|---|---|
+| HK0 Hub, WP 0 | [35,3; 93,7] | 153,9 | lohnt |
+| HK0 Hub, WP 8 | [−1,5; 57,3] | 106,8 | nicht aufgelöst |
+| HK0 Quelle, WP 8 * | [154,3; 186,9] | 243,2 | lohnt |
+| HK2 Hub, WP 0 | [174,3; 212,9] | 347,2 | lohnt |
+| HK2 Hub, WP 8 | [86,0; 130,5] | 247,6 | lohnt |
+| HK2 Quelle, WP 8 * | [169,4; 223,6] | 250,3 | lohnt |
+| HK2-RL40 Quelle, WP 8 * | [−123,1; 174,4] | −49,1 | nicht aufgelöst |
+| HK2-RL35 Quelle, WP 8 * | [35,0; 176,3] | 107,4 | lohnt |
+
+\* Quellpunkt: Speicherwert überschätzt (Abschnitt 14). Vollständig mit MM (unverändert, überall negativ), Preisvarianten und Kennzahlen: `tables/endtabelle.md`; HK2-RL: `tables/hk2rl.md`.
+
+#### 16.2  HK2-RL (nur SB)
+
+| Größe | HK0 | HK2 (RL 45) | HK2-RL40 | HK2-RL35 |
+|---|---|---|---|---|
+| TAC WP0-T0 [M€/a] | [23,220; 23,242] | [24,669; 24,705] ungenau | [23,338; 23,360] | [22,932; 22,953] |
+| gegen HK0 [M€/a] | – | [+1,427; +1,485] | [+0,096; +0,140] | [−0,309; −0,267] |
+| vom HK2-Nachteil verbleiben | – | 100 % | 6 bis 10 % | nichts (−22 bis −18 %) |
+| TAC WP8-T0 [M€/a] | [23,114; 23,133] | [24,016; 24,051] ungenau | [22,922; 22,951] ungenau | [22,571; 22,598] ungenau |
+| AVA-Wärme WP 0 / WP 8 [GWh/a] | 341,5 / 341,2 | 320,5 / 320,6 | 336,5 / 336,4 | 338,2 / 337,1 |
+| Stunden mit voller Einspeiseleitung (WP 0) | 298 | 4.608 | 2.028 | 822 |
+| S_T WP 8, Quelle [k€/a] * | [154,3; 186,9] | [169,4; 223,6] | [−123,1; 174,4] | [35,0; 176,3] |
+| Break-even Tankpreis [€/m³] (angesetzt) | [697; 781] (299) | [1.044; 1.269] (344) | [−212; 1.159] (355) | [543; 1.260] (366) |
+
+- **40 °C holt den HK2-Nachteil fast ganz zurück, 35 °C dreht ihn:** RL35 ist ohne WP um 0,27 bis 0,31 M€/a billiger als HK0.
+- Mechanismus (Abschnitt 10, `tables/hk2rl_zerlegung.md`): 86 bis 91 % der Erholung gegen HK2 sind Transportkapazität (mehr AVA-Wärme), 4 bis 8 % Netzverluste. Der COP trägt nichts bei, **weil das Modell den Rücklauf nicht in den COP führt** (Abschnitt 13).
+- **Speicherwert je Rücklaufstufe: nicht trennbar**, die Intervalle überlappen. RL40 ist nicht aufgelöst, weil der Quellpunkt 1,16 % breit ist (269 k€/a, mehr als der gesuchte Wert); die Monatsblöcke 6 und 7 blieben auch im zweiten Durchgang bei 44 und 48 % Lücke. Nach der Regel nicht wiederholt.
+
+#### 16.3  I_S am Hub (gleiche Anschlussleistung)
+
+| HK | cap_p T / WT | I_S [k€/a] | Urteil |
+|---|---|---|---|
+| HK0 (neu, C1) | 94,86 / 94,86 MW | [−95,2; +22,0] | nicht aufgelöst |
+| HK2 | 146 / 146 MW | [−113,4; −30,2] | Substitute |
+
+#### 16.4  Standort (Hub gegen Quelle, WP 8)
+
+| Vergleich | HK0 | HK2 |
+|---|---|---|
+| Hub unbeschränkt gegen Quelle, 28,2 k€/MW | Quelle höher [−169,6; −115,8] | Quelle höher [−101,9; −74,6] |
+| gleiche Anschlussleistung (C3) | Quelle höher [−86,4; −37,3] | **Hub höher** [+48,9; +79,6] |
+
+Differenz jeweils S_T(Hub) − S_T(Quelle). Weil die Quelle durch den Heißkanal-Fehler bevorzugt ist, hält nur „Hub höher“ bei HK2 / gleicher Anschlussleistung gegen diesen Fehler; alle Zeilen „Quelle höher“ sind offen.
+
+#### 16.5  Genauigkeit und Rechenzeit
+
+| Punkt | Breite | Wanduhr [h] |
+|---|---|---|
+| SB-HK0-WP0-T146-hub | 0,158 % ungenau | 20,4 |
+| SB-HK0-WP8-T146-hub | 0,173 % ungenau | 22,8 |
+| SB-HK2-WP8-T146-hub-cap42 | 0,051 % | 12,1 |
+| SB-HK0-WP8-T146-hub-cap25 | 0,153 % ungenau | 22,2 |
+| SB-HK2RL40-WP0-T0 | 0,095 % | 4,7 |
+| SB-HK2RL40-WP8-T0 | 0,123 % ungenau | 4,7 |
+| SB-HK2RL35-WP0-T0 | 0,090 % | 4,7 |
+| SB-HK2RL35-WP8-T0 | 0,121 % ungenau | 4,9 |
+| SB-HK2RL35-WP8-T146-source | 0,502 % ungenau | 20,2 |
+| SB-HK2RL40-WP8-T146-source | 1,158 % ungenau | 22,4 |
+
+**Die Laufzeitschätzung war deutlich zu niedrig:** geschätzt 53 bis 80 Punktstunden und 1,1 bis 1,7 Tage, gebraucht 139 Punktstunden und 2,8 Tage (02.12. 23:49 bis 05.12. 19:16). Auch die Angabe zur Neurechnung in Abschnitt 12 war zu niedrig und ist dort korrigiert: 232 Stunden für alle 28 gültigen Punkte, bei zwei Spuren knapp 5 Tage.
+
+#### 16.6  Korrektur zur Vorab-Auswertung HK2-RL
+
+Oben steht, die statisch gerechneten „0 Stunden voll“ bei RL40 und RL35 seien eine Untergrenze der Entlastung. **Das war falsch herum.** Der gelöste Lauf nutzt die frei werdende Kapazität; die Einspeiseleitungen sind bei RL40 in 2.028 und bei RL35 in 822 Stunden voll. Die statische Zahl überschätzte die Entlastung. Die übrigen Vorab-Werte (ΔT_TES, Grenzen, Tankvolumen) stimmen mit den Läufen überein.
