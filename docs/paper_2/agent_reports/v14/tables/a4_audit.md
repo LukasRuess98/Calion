@@ -1,7 +1,7 @@
 # A4 – Audit aller Erzeuger und Kanäle (nur gelesen, 2026-12-06)
 
 Geschrieben für: Lukas, als Grundlage, ob außer dem Heißkanal ein weiterer Kanal eine Grenze umgeht. Kein Solver, am Modell geändert wurde dafür nichts.
-„Datei:Zeile“ bezieht sich auf den Stand vor dem Tag `p2-v14-freeze`.
+„Datei:Zeile“ bezieht sich auf den Stand des Tags `p2-v14-freeze`.
 
 ## Ergebnis
 
@@ -24,10 +24,10 @@ Spalten: Leistungsgrenze / Verfügbarkeits- oder Quellgrenze / Temperaturabhäng
 | `hws_boiler` 32 MW, `hww_boiler` 104 MW (Gas) | konstant, `thermal_gen.py:73-76` | Gas unbegrenzt | keine, η 0,936 / 0,924 fest | keine Umgehung |
 | `p2h_existing` 9,9 MW | `p2h.py:180-186` (cap_rule), min_load `:196-202`, η 0,99 über `link` `:204-208` (`eff_series` nicht gesetzt) | Strombezug `buy_limit` höchstens 5.000 MW, d. h. praktisch ohne Grenze (`constraint_builder.py:1172-1176`, `Stadtbach_topo.yaml:880`) | keine | keine Umgehung |
 | `ek_sb` Elektrokessel, investierbar bis 50 MW | wie p2h, `capacity_max_mw` 50 (`Stadtbach_topo.yaml:734`), `p2h.py:132-193` | wie p2h | keine | keine Umgehung |
-| `hp_sb` Netzkanal `Q` | `Q + Q_hot ≤ cap·on`, `heat_pump.py:234-238`; Mindestlast 0,2, `:240-244`; investierbar bis 50 MW | **Quellgrenze (A2)**: `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG1Q_MW(t)`, `heat_pump.py:342-353` | COP vom Vorlauf, von der Quellentemperatur und (A3) vom Rücklauf der Stufe (`cop_calculator.py`, `scenario_runner.py:1038-1050`) | geschlossen |
-| `hp_sb` Heißkanal `Q_hot` | teilt die Leistung mit dem Netzkanal (gleiche Zeile `:234`) | **vor A2 außerhalb der Abwärmegrenze**, jetzt in `:342-353` | COP_hot mit Senke ein = Speicherunterkante (T_RL,ref + 3 K), aus = 95 °C (A3, `scenario_runner.py:1064-1095`) | **war die Umgehung**, geschlossen |
+| `hp_sb` Netzkanal `Q` | `Q + Q_hot ≤ cap·on`, `heat_pump.py:234-238`; Mindestlast 0,2, `:240-244`; investierbar bis 50 MW | **Quellgrenze (A2)**: `Q_wrg·(1−1/COP) + Q_hot·(1−1/COP_hot) ≤ WRG1Q_MW(t)`, `heat_pump.py:342-353` | COP vom Vorlauf, von der Quellentemperatur und (A3) vom Rücklauf der Stufe (`cop_calculator.py`, `scenario_runner.py:1068-1078`) | geschlossen |
+| `hp_sb` Heißkanal `Q_hot` | teilt die Leistung mit dem Netzkanal (gleiche Zeile `:234`) | **vor A2 außerhalb der Abwärmegrenze**, jetzt in `:342-353` | COP_hot mit Senke ein = Speicherunterkante (T_RL,ref + 3 K), aus = 95 °C (A3, `scenario_runner.py:1092-1118`) | **war die Umgehung**, geschlossen |
 | `hp_sb` Standardkanal `Q_def` | `Q = Q_wrg + Q_def`, `:260-262` | keine Quellgrenze, COP fest 3,0 | keine | aus (fest 0, `:180-183`), nur mit `CALION_HP_DEFAULT_CHANNEL=on` offen |
-| `tes_sb` Laden/Entladen | `Qc ≤ cap_p`, `Qd ≤ cap_p`, `Qc+Qd ≤ cap_p` (`geometric_storage.py:635-636`, `:684`); `cap_p` ab A5 fest 50 MW (`:449-452`) | Laden nur über Netz (Knoten) oder Heißkanal der Wärmepumpe (Standort Quelle) | ΔT_TES aus T_RL,ref und Speicherdecke 95 °C (`scenario_runner.py:815-830`), Verluste mit Temperatur | geschlossen (A5) |
+| `tes_sb` Laden/Entladen | `Qc ≤ cap_p`, `Qd ≤ cap_p`, `Qc+Qd ≤ cap_p` (`geometric_storage.py:635-636`, `:684`); `cap_p` ab A5 fest 50 MW (`:449-452`) | Laden nur über Netz (Knoten) oder Heißkanal der Wärmepumpe (Standort Quelle) | ΔT_TES aus T_RL,ref und Speicherdecke 95 °C (`scenario_runner.py:814-830`), Verluste mit Temperatur | geschlossen (A5) |
 
 ### Memmingen
 
