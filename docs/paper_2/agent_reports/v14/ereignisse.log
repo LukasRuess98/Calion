@@ -2,3 +2,4 @@
 # Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER
 # Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).
 2026-12-06 20:38:52 | WAECHTER | - | gestartet pid=39088, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
+2026-12-06 20:44:12 | WAECHTER | - | gestartet pid=18048, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
