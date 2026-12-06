@@ -1,0 +1,322 @@
+"""v14 event watcher: a permanent background process, independent of the agent session (author order 2026-12-06).
+
+It reads the two queue logs (output/v14/_launch/stufe1d_queue.log, stufe2_queue.log), writes every event with a time stamp to
+docs/paper_2/agent_reports/v14/ereignisse.log and commits + pushes THAT FILE ONLY after each event (or batch of events found in one poll).
+
+Events (one line each):  PUNKTENDE, FEHLER (rc != 0, no year result, licence refused, queue process gone, Traceback), ABGELEHNTER VOLLSTART,
+LEERE SPUR (a lane ran dry or STOP), SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
+intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session).
+
+Keep-alive: a Windows scheduled task (task name v14_watch, see tables/waechter.md) starts this script every 5 minutes; a running watcher keeps a
+heartbeat file fresh, a second instance sees it and exits at once; a dead watcher is replaced within 5 minutes and continues at the saved log
+offsets (output/v14/_launch/watch_state.json), so no event is lost and none is written twice.
+
+Only the standard library and psutil. No force push. Only ereignisse.log is committed (git commit --only), other staged files stay untouched.
+usage: python scripts/paper_2/v12/v14_watch.py [--once] [--no-push]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+LAUNCH = ROOT / "output" / "v14" / "_launch"
+EVENTS = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "ereignisse.log"
+STATE = LAUNCH / "watch_state.json"
+HEART = LAUNCH / "watch_heartbeat.txt"
+ERRLOG = LAUNCH / "watch_errors.log"
+OUT = ROOT / "output" / "v14" / "stufe1" / "SB"
+QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2"}     # log -> command line marker of its process
+POLL_S = 20
+HEART_FRESH_S = 120
+PROC_CHECK_S = 300
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+GIT = shutil.which("git") or r"C:\Users\LKR\AppData\Local\Programs\Git\cmd\git.exe"
+HEADER = ("# ereignisse.log: Ereignisse der v14-Warteschlangen, geschrieben vom Hintergrund-Wächter scripts/paper_2/v12/v14_watch.py\n"
+          "# Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, "
+          "WARTESCHLANGE FERTIG, WAECHTER\n"
+          "# Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).\n")
+
+LINE = re.compile(r"^\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (?P<msg>.*)$")
+DONE = re.compile(r"^SB (?P<pt>\S+) done rc=(?P<rc>\S+) width (?P<w>\S+) % (?P<q>.*?) start_R (?P<sr>\S+) second-pass months (?P<sp>.*)$")
+B2 = ("SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source")
+
+
+def now() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def ev(ts: str, kind: str, pt: str, text: str) -> str:
+    return f"{ts} | {kind} | {pt or '-'} | {text}"
+
+
+def interval(pt: str, out: Path = OUT):
+    try:
+        j = json.loads((out / pt / "weg_ab.json").read_text(encoding="utf-8"))["year_final"]
+        return float(j["bound_EUR"]), float(j["incumbent_EUR"]), float(j["width_pct"])
+    except Exception:
+        return None
+
+
+def _f(w: str) -> str:
+    try:
+        return f"{float(w):.3f}"
+    except ValueError:
+        return w
+
+
+def parse_line(src: str, raw: str) -> list[tuple[str, str, str, str]]:
+    """One log line -> list of (ts, kind, point, text). Pure function (tested)."""
+    m = LINE.match(raw.rstrip("\r\n"))
+    if not m:
+        return [("", "FEHLER", "", f"{src}: {raw.strip()[:200]}")] if "Traceback" in raw else []
+    ts, msg = m["ts"], m["msg"]
+    d = DONE.match(msg)
+    if d:
+        pt, rc, w = d["pt"], d["rc"], d["w"]
+        if rc != "0" or w == "None":
+            return [(ts, "FEHLER", pt, f"Punkt ohne Ergebnis: rc={rc}, Breite {w} (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz {d['sr']} ({src})")]
+        return [(ts, "PUNKTENDE", pt, f"Breite {_f(w)} %, {d['q']}, Start-Bilanz {d['sr']}, Zweitdurchgang Monate {d['sp']} ({src})")]
+    if re.search(r"full start (was )?REJECTED", msg):
+        mm = re.search(r"SB (\S+?):", msg)
+        return [(ts, "ABGELEHNTER VOLLSTART", mm.group(1) if mm else "", f"{msg} ({src})")]
+    if "licence refused" in msg:
+        mm = re.search(r"SB (\S+?):", msg)
+        return [(ts, "FEHLER", mm.group(1) if mm else "", f"Gurobi-Lizenz verweigert: {msg} ({src})")]
+    if re.search(r"lane \w: queue empty", msg) or "STOP file present" in msg:
+        return [(ts, "LEERE SPUR", "", f"{msg} ({src})")]
+    if "released lane" in msg:
+        return [(ts, "SPUR UEBERGEBEN", "", f"{msg} ({src})")]
+    if msg.startswith("B5 site ="):
+        return [(ts, "B5-STANDORT", "SB-HK2RL35-WP8-T146", msg[len("B5 site = "):] + f" ({src})")]
+    if "queue finished" in msg:
+        return [(ts, "WARTESCHLANGE FERTIG", "", f"{msg} ({src})")]
+    if "Traceback" in msg or "Error" in msg:
+        return [(ts, "FEHLER", "", f"{msg[:200]} ({src})")]
+    return []
+
+
+def b2_event(done_clean: dict, out: Path = OUT) -> str | None:
+    if not all(done_clean.get(p) for p in B2):
+        return None
+    iv = {p: interval(p, out) for p in B2}
+    txt = []
+    for p, label in zip(B2, ("hub", "source")):
+        v = iv[p]
+        txt.append(f"{label} [Schranke {v[0]:,.0f}, Zielwert {v[1]:,.0f}] EUR, Breite {v[2]:.3f} %" if v else f"{label} (weg_ab.json nicht lesbar)")
+    verdict = ""
+    if all(iv.values()):
+        (lh, uh, _), (ls, us, _) = iv[B2[0]], iv[B2[1]]
+        verdict = (" Intervalle getrennt: Quelle niedrigere Kosten." if us < lh else " Intervalle getrennt: Hub niedrigere Kosten." if uh < ls
+                   else " Intervalle überlappen.")
+    return ("beide B2-Punkte fertig, Standortfrage (RQ2) mit den korrigierten Daten ablesbar: " + "; ".join(txt) + "." + verdict
+            + " UNTER VORBEHALT: Einheit von WRG1Q_MW unbestätigt (wrg_unit_unconfirmed).")
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    except Exception:
+        return {"offsets": {}, "done_clean": {}, "b2_reported": False, "queue_missing": {}, "pending_push": False}
+
+
+def save_state(st: dict):
+    LAUNCH.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=1), encoding="utf-8")
+    os.replace(tmp, STATE)
+
+
+def read_new(path: Path, offset: int) -> tuple[list[str], int]:
+    """Complete new lines of a log since `offset` (bytes); a truncated log restarts at 0; a partial last line waits."""
+    if not path.exists():
+        return [], offset
+    size = path.stat().st_size
+    if size < offset:
+        offset = 0
+    with open(path, "rb") as f:
+        f.seek(offset)
+        data = f.read()
+    cut = data.rfind(b"\n") + 1
+    if cut <= 0:
+        return [], offset
+    return data[:cut].decode("utf-8", errors="replace").splitlines(), offset + cut
+
+
+def collect(st: dict, logs: dict[str, Path], out: Path = OUT) -> list[str]:
+    """New events from all logs (updates st offsets / done_clean). Pure apart from reading files."""
+    lines = []
+    for name, path in logs.items():
+        new, st["offsets"][name] = read_new(path, st["offsets"].get(name, 0))
+        for raw in new:
+            for ts, kind, pt, text in parse_line(name, raw):
+                lines.append(ev(ts or now(), kind, pt, text))
+                if kind == "PUNKTENDE":
+                    st["done_clean"][pt] = True
+                elif kind == "FEHLER" and pt:
+                    st["done_clean"][pt] = False
+    if not st.get("b2_reported"):
+        e = b2_event(st["done_clean"], out)
+        if e:
+            lines.append(ev(now(), "B2 FERTIG", "SB-HK2-WP8-T146", e))
+            st["b2_reported"] = True
+    return lines
+
+
+def queue_processes() -> dict[str, bool]:
+    """Which queue logs have a live v14_queue.py process (psutil, command line marker)."""
+    import psutil
+    found = {k: False for k in QUEUES}
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            cl = " ".join(p.info["cmdline"] or [])
+        except Exception:
+            continue
+        if "v14_queue.py" in cl:
+            for k, marker in QUEUES.items():
+                if marker in cl:
+                    found[k] = True
+    return found
+
+
+def missing_queue_events(st: dict, logs: dict[str, Path]) -> list[str]:
+    out = []
+    try:
+        alive = queue_processes()
+    except Exception as e:                                   # psutil missing: say so once, do not guess
+        if not st["queue_missing"].get("_psutil"):
+            st["queue_missing"]["_psutil"] = True
+            out.append(ev(now(), "FEHLER", "", f"Prozessprüfung nicht möglich: {e}"))
+        return out
+    for name, path in logs.items():
+        txt = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+        ended = "queue finished" in txt or "STOP file present" in txt
+        if path.exists() and not ended and not alive[name] and not st["queue_missing"].get(name):
+            st["queue_missing"][name] = True
+            out.append(ev(now(), "FEHLER", "", f"Prozess der Warteschlange ({QUEUES[name]}) ist nicht mehr vorhanden, das Log endet ohne "
+                                               f"'queue finished' ({name}). Läuft ein Punkt weiter, ist nur die Verwaltung weg."))
+        if alive[name]:
+            st["queue_missing"][name] = False
+    return out
+
+
+def git(*args, timeout=180):
+    return subprocess.run([GIT, *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
+
+
+def push_events(msg: str, push: bool = True, sleep=time.sleep) -> bool:
+    """Commit ereignisse.log only and push it. Returns True when the push went through (or push is off)."""
+    rel = str(EVENTS.relative_to(ROOT)).replace("\\", "/")
+    ok = False
+    for k in range(4):                                        # another git process (index.lock) is retried, never forced
+        a = git("add", "--", rel)
+        c = git("commit", "-q", "-m", msg + "\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>", "--only", "--", rel)
+        if a.returncode == 0 and (c.returncode == 0 or "nothing to commit" in (c.stdout + c.stderr) or "no changes added" in (c.stdout + c.stderr)):
+            ok = True
+            break
+        sleep(5)
+    if not ok:
+        err(f"commit failed: {(a.stderr + c.stderr)[:300]}")
+        return False
+    if not push:
+        return True
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    p = git("push", "-q", "origin", branch)
+    if p.returncode != 0:
+        err(f"push failed ({branch}): {p.stderr[:300]}")
+        return False
+    return True
+
+
+def err(msg: str):
+    LAUNCH.mkdir(parents=True, exist_ok=True)
+    with open(ERRLOG, "a", encoding="utf-8") as f:
+        f.write(f"[{now()}] {msg}\n")
+
+
+def append_events(lines: list[str]):
+    EVENTS.parent.mkdir(parents=True, exist_ok=True)
+    new = not EVENTS.exists()
+    with open(EVENTS, "a", encoding="utf-8", newline="\n") as f:
+        if new:
+            f.write(HEADER)
+        f.write("\n".join(lines) + "\n")
+
+
+def heartbeat_fresh() -> bool:
+    try:
+        return time.time() - HEART.stat().st_mtime < HEART_FRESH_S
+    except OSError:
+        return False
+
+
+def own_start_event() -> str:
+    try:
+        import psutil
+        me = psutil.Process()
+        par = me.parent()
+        chain = []
+        p = par
+        while p is not None and len(chain) < 6:
+            chain.append(f"{p.name()}({p.pid})")
+            p = p.parent()
+        parent_txt = " <- ".join(chain) or "(kein Elternprozess)"
+    except Exception as e:
+        parent_txt = f"(nicht lesbar: {e})"
+    return ev(now(), "WAECHTER", "", f"gestartet pid={os.getpid()}, Aufrufkette: {parent_txt}; Session-Id {os.environ.get('SESSIONNAME', '?')}, "
+                                     f"Aufgabe v14_watch")
+
+
+def run(once: bool = False, push: bool = True, logs: dict[str, Path] | None = None):
+    logs = logs or {k: LAUNCH / k for k in QUEUES}
+    LAUNCH.mkdir(parents=True, exist_ok=True)
+    if not once and heartbeat_fresh():
+        return                                                # another watcher is alive: this instance has nothing to do
+    st = load_state()
+    HEART.write_text(now(), encoding="utf-8")
+    first = [own_start_event()]
+    lines = first + collect(st, logs)
+    append_events(lines)
+    pushed = push_events(f"v14 ereignisse: Wächter gestartet, {len(lines) - 1} Ereignis(se)", push)
+    st["pending_push"] = not pushed
+    save_state(st)
+    last_proc = 0.0
+    while not once:
+        time.sleep(POLL_S)
+        try:                                                  # one bad poll must not kill the watcher
+            HEART.write_text(now(), encoding="utf-8")
+            lines = collect(st, logs)
+            if time.time() - last_proc > PROC_CHECK_S:
+                last_proc = time.time()
+                lines += missing_queue_events(st, logs)
+            if lines:
+                append_events(lines)
+                kinds = ", ".join(sorted({l.split(" | ")[1] for l in lines}))
+                pushed = push_events(f"v14 ereignisse: {len(lines)} Ereignis(se): {kinds}", push)
+                st["pending_push"] = not pushed
+            elif st.get("pending_push"):
+                st["pending_push"] = not push_events("v14 ereignisse: Nachlieferung", push)
+            save_state(st)
+        except Exception as e:
+            err(f"poll failed: {type(e).__name__}: {e}")
+    return lines
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--once", action="store_true", help="process what is there and exit (test)")
+    ap.add_argument("--no-push", action="store_true")
+    a = ap.parse_args()
+    try:
+        run(a.once, not a.no_push)
+    except Exception as e:                                    # never die silently: leave the reason, the task starts a new instance
+        err(f"watcher crashed: {type(e).__name__}: {e}")
+        raise
