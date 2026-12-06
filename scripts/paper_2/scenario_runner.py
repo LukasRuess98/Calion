@@ -585,8 +585,15 @@ def run_single_scenario(
 
     # 5. Load data table (needed for outdoor temps and waste heat)
     from calion.run.workflow import _build_workflow_inputs
+    # v14 A1/A6: the loader refuses an input file with more than site.max_missing_hours (default 2) grid hours without a value in a
+    # used series (the Memmingen file does, until the consumer gaps are answered by the author). A diagnostic that builds NO model
+    # (CALION_PRECOMPUTE_ONLY=1) may lift the limit with CALION_PRECOMPUTE_ALLOW_GAPS=1 to read the input series; a run cannot.
+    _load_over = None
+    if _os_hz.environ.get("CALION_PRECOMPUTE_ONLY") and _os_hz.environ.get("CALION_PRECOMPUTE_ALLOW_GAPS") == "1":
+        _load_over = {"site": {"max_missing_hours": 10 ** 9}}
+        logger.warning("[%s] PRECOMPUTE-ONLY diagnostic: missing-hours limit of the loader lifted (no model is built)", scen_id)
     try:
-        inputs = _build_workflow_inputs([str(_dump_yaml_tmp(cfg))], overrides=None)
+        inputs = _build_workflow_inputs([str(_dump_yaml_tmp(cfg))], overrides=_load_over)
         table = inputs.table
     except Exception as exc:
         logger.error("[%s] Failed to load data table: %s", scen_id, exc)
@@ -1035,12 +1042,16 @@ def run_single_scenario(
 
     if T_source_ts is not None and T_VL_ts is not None:
         from calion.utils.cop_wrapper import precompute_cop
+        # v14 A3 (2026-12-06): the network channel's sink inlet is the RETURN series of the stage (T_RL(t): measured for
+        # SB-HK0, the stage's return temperature otherwise), no longer the configured constant Tsink_in_K (60 degC SB).
+        _sink_in = None if T_RL_ts is None else np.asarray(T_RL_ts, dtype=float)
         cop_ts = precompute_cop(
             T_VL_ts=T_VL_ts,
             T_source_ts=T_source_ts,
             table=table,
             cfg=cfg,
             hp_type="standard",
+            T_sink_in_ts=_sink_in,
         )
         logger.info("[%s] Precomputed COP: mean=%.2f, min=%.2f, max=%.2f",
                     scen_id, float(np.mean(cop_ts)), float(np.min(cop_ts)), float(np.max(cop_ts)))
@@ -1065,6 +1076,12 @@ def run_single_scenario(
                 logger.info("[%s] HOT charge clipped to store ceiling: %.1f°C -> %.1f°C",
                             scen_id, T_charge_c, float(_ceiling_c))
                 T_charge_c = float(_ceiling_c)
+            # v14 A3: hot channel sink inlet = the store bottom, T_RL,ref + the heat exchanger approach of the cold side (the same
+            # T_RL,ref and approach that define the store's delta T below); outlet = T_charge. Before: constant Tsink_in_K.
+            _t_rl_hot_in = locals().get("_t_rl_ref")
+            _t_rl_hot_in = float(_t_rl_hot_in) if _t_rl_hot_in is not None else float(cfg.get("network", {}).get("return_temp_c", 60.0))
+            _hx_hot_in = float(((cfg.get("assets", {}).get(_tes_key_hot, {}) or {}).get("tes_hx_approach_k")) or 0.0)
+            _t_store_bottom_c = _t_rl_hot_in + _hx_hot_in
             cop_hot_ts = np.clip(
                 precompute_cop(
                     T_VL_ts=np.full(len(T_VL_ts), T_charge_c),
@@ -1072,9 +1089,12 @@ def run_single_scenario(
                     table=table,
                     cfg=cfg,
                     hp_type="standard",
+                    T_sink_in_ts=np.full(len(T_VL_ts), _t_store_bottom_c),
                 ),
                 1.01, 8.0,
             )
+            logger.info("[%s] v14 A3: hot channel sink in/out = %.2f / %.2f degC (store bottom = T_RL,ref %.2f + HX approach %.2f)",
+                        scen_id, _t_store_bottom_c, T_charge_c, _t_rl_hot_in, _hx_hot_in)
             _tes_key = "tes_main" if network == "memmingen" else "tes_sb"
             _hp_key = None
             for _ak, _acfg in cfg.get("assets", {}).items():
@@ -1135,6 +1155,23 @@ def run_single_scenario(
                                            for b in range(88, 100)}}
         if _HK2_HYD_STATS is not None:
             _pc["hk2_hydraulic_check"] = _HK2_HYD_STATS
+        # v14 A3 (2026-12-06): the heat pump COP input series of this point (sink inlet = return of the stage, outlet = supply) and the
+        # COP they give, next to the COP with the former constant sink inlet (config Tsink_in_K) -- the table of the report.
+        _cop_net = locals().get("cop_ts")
+        if _cop_net is not None and T_RL_ts is not None and T_VL_ts is not None:
+            from calion.utils.cop_wrapper import precompute_cop as _pcop
+
+            def _st(x):
+                x = np.asarray(x, dtype=float)
+                return {"mean": float(x.mean()), "min": float(x.min()), "max": float(x.max())}
+            _old = _pcop(T_VL_ts=T_VL_ts, T_source_ts=T_source_ts, table=table, cfg=cfg, hp_type="standard")
+            _info = {"net_sink_in_C": _st(T_RL_ts), "net_sink_out_C": _st(T_VL_ts), "net_cop": _st(_cop_net), "net_cop_constant_inlet": _st(_old),
+                     "constant_inlet_C": float(cfg["heat_pumps"]["cop"]["sink_defaults"]["Tsink_in_K"]) - 273.15,
+                     "source_C": _st(T_source_ts)}
+            _hot = locals().get("cop_hot_ts")
+            if _hot is not None:
+                _info.update(hot_sink_in_C=float(_t_store_bottom_c), hot_sink_out_C=float(T_charge_c), hot_cop=_st(_hot))
+            _pc["cop_inputs"] = _info
         _pc["_refs"] = {"T_RL_ref_C": locals().get("_t_rl_ref"),
                         "T_VL_mean_C": None if T_VL_ts is None else float(np.mean(T_VL_ts))}
         logger.info("[%s] PRECOMPUTE-ONLY: %s", scen_id, json.dumps(_pc))

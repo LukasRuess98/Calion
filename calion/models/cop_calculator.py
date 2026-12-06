@@ -31,6 +31,7 @@ def calculate_cop_series(
     cfg: dict[str, Any],
     hp_type: str,
     sink_temp_series: list[float] | None = None,
+    sink_in_series: list[float] | None = None,
 ) -> list[float]:
     """Calculate heat pump COP (Coefficient of Performance) time series.
 
@@ -54,6 +55,9 @@ def calculate_cop_series(
             temperature series [K]. When provided, overrides the fixed Tsink_out_K
             from config for each timestep. Use to pass heating-curve-derived supply
             temperatures.
+        sink_in_series (list[float] | None): Optional sink INLET (return) temperature series [K] (v14 A3). When provided it
+            replaces the fixed Tsink_in_K from config per timestep (analytical COP only); the stage return of the network
+            then enters the log-mean sink temperature and the correlation terms.
 
     Returns:
         List[float]: COP value for each timestep, clamped to [COP_MIN, COP_MAX_SYSTEM_BUILDER]
@@ -70,12 +74,16 @@ def calculate_cop_series(
     tables_cfg = copcfg.get("tables", {})
     table_spec = tables_cfg.get(hp_type) or tables_cfg.get("default")
 
+    if sink_in_series is not None and len(sink_in_series) != len(table):
+        raise ValueError(f"sink_in_series has {len(sink_in_series)} values, the table {len(table)} rows")
     if table_spec:
+        if sink_in_series is not None:
+            raise ValueError("sink_in_series (v14 A3) needs the analytical COP; this configuration uses a lookup table")
         return _calculate_from_table(table, table_spec, copcfg, wrg_col,
                                      sink_temp_series=sink_temp_series)
     else:
         return _calculate_analytical(table, cfg, copcfg, hp_type, wrg_col,
-                                     sink_temp_series=sink_temp_series)
+                                     sink_temp_series=sink_temp_series, sink_in_series=sink_in_series)
 
 
 def _calculate_from_table(
@@ -188,6 +196,7 @@ def _calculate_analytical(
     hp_type: str,
     wrg_col: str | None,
     sink_temp_series: list[float] | None = None,
+    sink_in_series: list[float] | None = None,
 ) -> list[float]:
     """Calculate COP using analytical heat pump model.
 
@@ -197,7 +206,7 @@ def _calculate_analytical(
     dTpp = float(copcfg.get("deltaTpp_K", 5.0))
     sink = copcfg.get("sink_defaults", {})
     Ts_out_default = float(sink.get("Tsink_out_K", 363.15))
-    Ts_in = float(sink.get("Tsink_in_K", 343.15))
+    Ts_in_const = float(sink.get("Tsink_in_K", 343.15))
     type_par = cfg.get("heat_pumps", {}).get("types", {}).get(hp_type, {})
     eta = float(type_par.get("eta", 0.75))
     FQ = float(type_par.get("FQ", 0.10))
@@ -206,7 +215,7 @@ def _calculate_analytical(
     if wrg_col and wrg_col in table.columns:
         temps = table[wrg_col]
     else:
-        temps = [Ts_in - 10.0 for _ in range(len(table))]
+        temps = [Ts_in_const - 10.0 for _ in range(len(table))]
 
     Tout = [max(t - dT, 1.0) for t in temps]
 
@@ -214,6 +223,8 @@ def _calculate_analytical(
     for i, (Tin, Tout_i) in enumerate(zip(temps, Tout, strict=False)):
         # Use per-timestep sink temp if provided, else fixed default
         Ts_out = sink_temp_series[i] if sink_temp_series is not None else Ts_out_default
+        # v14 A3: sink inlet = the return of the network (or of the store), per timestep, instead of the configured constant
+        Ts_in = sink_in_series[i] if sink_in_series is not None else Ts_in_const
         Ls = _lmtd(Ts_out, Ts_in)
         Lsrc = _lmtd(Tin, Tout_i)
         mdts = 0.2 * (Ts_out - Tout_i + 2 * dTpp) + 0.2 * (Ts_out - Ts_in) + 0.016

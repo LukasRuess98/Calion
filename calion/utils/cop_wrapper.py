@@ -51,6 +51,7 @@ def precompute_cop(
     cfg: dict,
     hp_type: str = "default",
     wrg_col: str | None = None,
+    T_sink_in_ts: np.ndarray | list[float] | None = None,
 ) -> np.ndarray:
     """Precompute hourly COP array for use as MILP parameter.
 
@@ -69,6 +70,8 @@ def precompute_cop(
         hp_type: Heat pump type key in config, default "default".
         wrg_col: Column name in table holding WRG source temperature (legacy path).
                  If provided alongside T_source_ts, T_source_ts takes priority.
+        T_sink_in_ts: Optional sink INLET (return) temperature series [°C] (v14 A3). Default None keeps the configured
+                 constant heat_pumps.cop.sink_defaults.Tsink_in_K (the v12/v13 behaviour).
 
     Returns:
         np.ndarray of COP values per timestep, clamped to [1.0, 8.0].
@@ -91,12 +94,22 @@ def precompute_cop(
     _src_col = wrg_col or "__p2_source_temp_k__"
     table_with_source = _inject_column(table, _src_col, (T_src + 273.15).tolist())
 
+    sink_in_k = None
+    if T_sink_in_ts is not None:
+        T_in = np.asarray(T_sink_in_ts, dtype=float)
+        if len(T_in) != len(T_VL):
+            raise ValueError(f"T_sink_in_ts and T_VL_ts must have the same length ({len(T_in)} vs {len(T_VL)})")
+        if np.any(T_VL - T_in <= 0.0):
+            raise ValueError("sink inlet temperature must be below the sink outlet temperature in every timestep")
+        sink_in_k = (T_in + 273.15).tolist()
+
     cop_list = calculate_cop_series(
         table=table_with_source,
         wrg_col=_src_col,
         cfg=cfg,
         hp_type=hp_type,
         sink_temp_series=sink_temp_k,
+        sink_in_series=sink_in_k,
     )
 
     return np.array(cop_list, dtype=float)
