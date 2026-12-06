@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import copy
 from collections.abc import Iterable, Mapping, MutableMapping
+from datetime import datetime
 from typing import Any
 
 from calion.config.merge import deep_merge, load_and_merge
@@ -39,6 +40,7 @@ from .utilities import (
     _apply_horizon,
     _assert_capacity_vs_demand,
     _parse_float_list,
+    _parse_ts,
 )
 from .utilities.env_overrides import (
     _OverrideValues,
@@ -122,6 +124,41 @@ def _parse_workflow_plan(scenario_cfg: Mapping[str, Any]) -> WorkflowPlan:
 # Workflow input preparation
 # ---------------------------------------------------------------------------
 
+_INPUT_COLUMN_KEYS = ("column", "wrg_source_column", "wrg_capacity_column")
+
+
+def _config_input_columns(cfg: Any) -> set[str]:
+    """Names of the input-file columns the configuration refers to (consumer columns, heat pump WRG columns).
+
+    v14 A1: these series are USED by the model, so the loader checks them for hours without a value in the file."""
+    found: set[str] = set()
+    if isinstance(cfg, dict):
+        for key, value in cfg.items():
+            if key in _INPUT_COLUMN_KEYS and isinstance(value, str):
+                found.add(value)
+            else:
+                found |= _config_input_columns(value)
+    elif isinstance(cfg, (list, tuple)):
+        for value in cfg:
+            found |= _config_input_columns(value)
+    return found
+
+
+def _check_window(scenario_cfg: dict[str, Any]) -> tuple[datetime, datetime] | None:
+    """The part of the input table the scenario actually uses (None: unknown, check everything)."""
+    horizon = scenario_cfg.get("horizon")
+    if not isinstance(horizon, dict):
+        return None
+    if str(horizon.get("type", "")).lower() == "full_year":
+        year = horizon.get("year")
+        return None if year is None else (datetime(int(year), 1, 1), datetime(int(year), 12, 31, 23))
+    start, end = horizon.get("start"), horizon.get("end")
+    if start is None and end is None:
+        return None
+    return (_parse_ts(start) if start is not None else datetime.min,
+            _parse_ts(end) if end is not None else datetime.max)
+
+
 def _build_workflow_inputs(
     config_paths: list[str], overrides: dict[str, Any] | None = None
 ) -> WorkflowInputs:
@@ -134,7 +171,10 @@ def _build_workflow_inputs(
     site_cfg = cfg.get("site", {})
 
     dt_h = float(run_cfg.get("dt_h", 1.0))
-    table = load_input_excel(site_cfg.get("input_xlsx", "Import_Data.xlsx"), site_cfg, dt_hours=dt_h)
+    table = load_input_excel(
+        site_cfg.get("input_xlsx", "Import_Data.xlsx"), site_cfg, dt_hours=dt_h,
+        strict_columns=_config_input_columns(cfg), check_window=_check_window(scenario_cfg),
+    )
     table.ensure_frequency(dt_h)
     table = _apply_horizon(table, scenario_cfg, dt_h)
     _assert_capacity_vs_demand(table, cfg)

@@ -53,7 +53,14 @@ def column_letter_to_index(letter: str) -> int:
 
 
 def excel_number_to_datetime(value: float) -> datetime:
-    return EXCEL_EPOCH + timedelta(days=float(value))
+    """Excel date serial -> datetime on a WHOLE SECOND.
+
+    v14 A1 (2026-12-06): the serials in the input files carry float noise (e.g. 45658.04166666666 for 01:00), so the
+    unrounded conversion landed a few microseconds off the full hour for about two thirds of the stamps, and the exact-
+    stamp lookup of the loader then found only every third hour. Rounding to the second removes the noise; no input file
+    carries sub-second information.
+    """
+    return EXCEL_EPOCH + timedelta(seconds=round(float(value) * 86400.0))
 
 
 def datetime_to_excel_number(value: datetime) -> float:

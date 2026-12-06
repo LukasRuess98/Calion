@@ -3,9 +3,12 @@ from __future__ import annotations
 import csv
 import os
 import re
-from datetime import datetime, timedelta
+from collections.abc import Iterable
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from calion.io._utils import _is_empty
 from calion.logging_config import get_logger
@@ -87,13 +90,20 @@ def _read_tabular(path: Path, sheet_name: str | None) -> tuple[list[str], list[l
     return read_xlsx(str(path), sheet_name=sheet_name)
 
 
+def _whole_second(value: datetime) -> datetime:
+    """Round to the nearest whole second (v14 A1): the grid lookup must not depend on float noise of the file's serials."""
+    if value.microsecond == 0:
+        return value
+    return (value + timedelta(microseconds=500_000)).replace(microsecond=0)
+
+
 def _parse_datetime(value: Any) -> datetime:
     if isinstance(value, datetime):
-        return value
+        return _whole_second(value)
     if isinstance(value, (int, float)):
         # Excel serial date numbers are already converted by the XLSX helper.
         base = datetime(1899, 12, 30)
-        return base + timedelta(days=float(value))
+        return _whole_second(base + timedelta(days=float(value)))
     text = str(value).strip()
     for fmt in [
         "%Y-%m-%d %H:%M:%S",
@@ -157,6 +167,68 @@ def _build_records(header: list[str], rows: list[list[Any]]) -> list[dict[str, A
     return records
 
 
+# Largest number of grid hours without any value in the file that a USED series may have before the load is refused
+# (v14 A1). The hour that does not exist on the clock-change day is not counted.
+MAX_MISSING_HOURS = 2
+
+
+def eu_dst_gap_hours(first: datetime, last: datetime) -> set[datetime]:
+    """Wall-clock hours that do not exist in naive local time (EU spring forward: last Sunday of March, 02:00-03:00)."""
+    out: set[datetime] = set()
+    for year in range(first.year, last.year + 1):
+        d = date(year, 3, 31)
+        d -= timedelta(days=(d.weekday() + 1) % 7)          # last Sunday of March
+        out.add(datetime.combine(d, time(2, 0)))
+    return {h for h in out if first <= h <= last}
+
+
+def _to_grid(
+    stamps: list[datetime], columns: dict[str, list[float]], dt_hours: float
+) -> tuple[list[datetime], dict[str, np.ndarray], dict[str, np.ndarray], float]:
+    """Bring the columns from the file's own stamps onto the model grid (v14 A1).
+
+    Each grid point t carries the MEAN of the file values with stamp in [t, t + dt) (left-closed, labelled at the start of the
+    interval); a 15 min file is therefore averaged per hour, not sampled. NaN values do not count. Returns the grid, the values
+    (NaN where no valid value fell into the interval), the number of valid values per grid point, and the file's own step [s].
+    """
+    dt_s = int(round(dt_hours * 3600.0))
+    if dt_s <= 0:
+        raise RuntimeError(f"Invalid time step dt_h={dt_hours!r}")
+    first = stamps[0]
+    midnight = datetime.combine(first.date(), time.min)
+    origin = midnight + timedelta(seconds=((first - midnight).total_seconds() // dt_s) * dt_s)
+    sec = np.array([(t - origin).total_seconds() for t in stamps], dtype=float)
+    pos = (sec // dt_s).astype(np.int64)
+    n = int(pos[-1]) + 1
+    native = float(np.median(np.diff(sec))) if len(sec) > 1 else float(dt_s)
+    grid = [origin + timedelta(seconds=dt_s * i) for i in range(n)]
+    values: dict[str, np.ndarray] = {}
+    counts: dict[str, np.ndarray] = {}
+    for key, col in columns.items():
+        v = np.asarray(col, dtype=float)
+        ok = ~np.isnan(v)
+        cnt = np.bincount(pos[ok], minlength=n)
+        tot = np.bincount(pos[ok], weights=v[ok], minlength=n)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            values[key] = np.where(cnt > 0, tot / np.maximum(cnt, 1), np.nan)
+        counts[key] = cnt
+    return grid, values, counts, native
+
+
+def _fill_grid(a: np.ndarray) -> np.ndarray:
+    """Forward fill, then backward fill the leading gap (what the loader always did for hours without a value)."""
+    out = a.copy()
+    ok = ~np.isnan(out)
+    if not ok.any():
+        return out
+    idx = np.where(ok, np.arange(len(out)), 0)
+    np.maximum.accumulate(idx, out=idx)
+    out = out[idx]
+    lead = np.argmax(ok)
+    out[:lead] = out[lead]
+    return out
+
+
 def load_input_excel(
     path: str,
     site_cfg: dict[str, Any],
@@ -167,7 +239,17 @@ def load_input_excel(
     duplicate_strategy: str = "drop_first",
     gap_strategy: str = "ffill",
     ambiguous_policy: str = "first",
+    strict_columns: Iterable[str] | None = None,
+    check_window: tuple[datetime, datetime] | None = None,
 ) -> TimeSeriesTable:
+    """Read the input workbook and return the hourly (``dt_hours``) model table.
+
+    v14 A1: time stamps are rounded to whole seconds; a file finer than the grid is AVERAGED per grid interval; the grid hours
+    without any value in the file are counted per series, reported, and a USED series (price, heat, CO2, outdoor temperature,
+    WRG, plus ``strict_columns`` -- the columns the configuration refers to) with more than ``MAX_MISSING_HOURS`` of them
+    inside ``check_window`` (default: the whole table; the clock-change hour is exempt) makes the load fail instead of being
+    carried forward silently. ``site_cfg["max_missing_hours"]`` overrides the limit (diagnostics only).
+    """
     resolved_path = _resolve_input_path(path, site_cfg)
     header, rows = _read_tabular(resolved_path, site_cfg.get("sheet_name"))
     _require(header, f"Input file {resolved_path} contains no data")
@@ -333,53 +415,77 @@ def load_input_excel(
 
     _required_columns = {"strompreis_EUR_MWh", "waermebedarf_MWth", "grid_co2_kg_MWh"}
 
-    # fill missing numbers using simple forward/backward fill
-    _nan_passthrough: list[str] = []
-    for key, values in data.items():
-        data[key] = fill_gaps(values)
+    # negative heat demand is clipped on the file's own stamps (NaN stays NaN until the grid is built)
+    for key in list(data):
         if key == "waermebedarf_MWth" or demand_pattern.match(key):
-            negative_count = sum(1 for value in data[key] if value < 0)
+            vals = np.asarray(data[key], dtype=float)
+            negative_count = int(np.sum(vals < 0))
             if negative_count:
                 logger.warning(
                     "[LOAD] Clipping %d negative heat demand value(s) to zero in column '%s'",
                     negative_count,
                     key,
                 )
-                data[key] = [max(0.0, value) for value in data[key]]
-        if not all(v == v for v in data[key]):
+                data[key] = [max(0.0, v) if v == v else v for v in vals.tolist()]
+
+    dt_hours = float(dt_hours if dt_hours is not None else site_cfg.get("dt_h", 1.0))
+
+    # v14 A1: file stamps -> model grid (mean per interval), count the hours without a value, then fill the rest as before
+    grid, gvalues, gcounts, native_s = _to_grid(timestamps, data, dt_hours)
+    if native_s < dt_hours * 3600.0 - 1e-6:
+        logger.info("[LOAD] file step %.0f s is finer than the grid (%.0f s): values averaged per grid interval",
+                    native_s, dt_hours * 3600.0)
+    elif native_s > dt_hours * 3600.0 + 1e-6:
+        logger.warning("[LOAD] file step %.0f s is COARSER than the grid (%.0f s): grid hours without a stamp are carried forward",
+                       native_s, dt_hours * 3600.0)
+
+    max_missing = int(site_cfg.get("max_missing_hours", MAX_MISSING_HOURS))
+    used = set(_required_columns)
+    used.update(k for k in ("outdoor_temp_C",) if k in data)
+    used.update(k for k in data if re.fullmatch(r"WRG\d_(Q_cap|T_K)", k))
+    used.update(c for c in (strict_columns or ()) if c in data)
+    w0, w1 = check_window if check_window else (grid[0], grid[-1])
+    exempt = eu_dst_gap_hours(grid[0], grid[-1])
+    in_window = np.array([(w0 <= g <= w1) and (g not in exempt) for g in grid], dtype=bool)
+    missing: dict[str, int] = {}
+    for key in data:
+        miss = (gcounts[key] == 0) & in_window
+        missing[key] = int(miss.sum())
+    bad = {k: missing[k] for k in sorted(used) if missing.get(k, 0) > max_missing}
+    summary = {k: missing[k] for k in sorted(used) if missing.get(k, 0) > 0}
+    if summary:
+        logger.warning("[LOAD] grid hours without any value in the file (used series, limit %d): %s", max_missing, summary)
+    else:
+        logger.info("[LOAD] no used series has grid hours without a value in the file")
+    if bad:
+        first = {}
+        for k in bad:
+            idx = np.flatnonzero((gcounts[k] == 0) & in_window)[:3]
+            first[k] = [grid[i].strftime("%Y-%m-%d %H:%M") for i in idx]
+        raise RuntimeError(
+            f"[LOAD] {os.path.basename(str(path))}: used input series with more than {max_missing} grid hours that have no "
+            f"value in the file (hours; first missing in brackets): "
+            + "; ".join(f"{k}: {bad[k]} {first[k]}" for k in bad)
+            + ". Not carried forward silently -- fix the input file, or lift the limit with site.max_missing_hours "
+              "for a diagnostic load.")
+
+    series: dict[str, list[float]] = {}
+    _nan_passthrough: list[str] = []
+    for key in data:
+        filled = _fill_grid(gvalues[key])
+        series[key] = filled.tolist()
+        if bool(np.isnan(filled).any()):
             if key in _required_columns:
                 _require(False, f"NaN in column {key}")
             else:
                 _nan_passthrough.append(key)
     for key in _nan_passthrough:
-        del data[key]
+        del series[key]
         logger.debug("[LOAD] Dropped pass-through column '%s' (NaN after fill)", key)
 
-    dt_hours = float(dt_hours if dt_hours is not None else site_cfg.get("dt_h", 1.0))
-
-    def _resample_regular(ts: list[datetime], values: dict[str, list[float]], step_hours: float) -> TimeSeriesTable:
-        step = timedelta(hours=step_hours)
-        target: list[datetime] = []
-        series = {k: [] for k in values}
-        idx_map = {ts_val: i for i, ts_val in enumerate(ts)}
-        current = ts[0]
-        end = ts[-1]
-        last_values = {k: values[k][0] for k in values}
-        while current <= end:
-            target.append(current)
-            if current in idx_map:
-                src_idx = idx_map[current]
-                for key in values:
-                    val = values[key][src_idx]
-                    series[key].append(val)
-                    last_values[key] = val
-            else:
-                for key in values:
-                    series[key].append(last_values[key])
-            current += step
-        return TimeSeriesTable(target, list(values.keys()), series)
-
-    table = _resample_regular(timestamps, data, dt_hours)
+    table = TimeSeriesTable(grid, list(series.keys()), series)
+    table.meta["missing_hours"] = missing
+    table.meta["file_step_s"] = native_s
 
     if table.data["waermebedarf_MWth"] and max(table.data["waermebedarf_MWth"]) == 0:
         raise RuntimeError("Heat demand is zero everywhere. Please check column mapping.")

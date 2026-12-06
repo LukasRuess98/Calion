@@ -1,5 +1,5 @@
 """Findings of 2026-12-04, all without solver: COP coupling, waste heat limit on the hot channel, point times, the loader's
-3 h hold. The loader test documents the defect AS IT IS (code freeze): when the loader is fixed it must be turned around."""
+3 h hold (fixed in v14 A1; the two loader tests below were turned around, the hour-for-hour proof is test_a1_loader_file_identity.py)."""
 from __future__ import annotations
 
 import json
@@ -19,20 +19,19 @@ from calion.utils.xlsx import excel_number_to_datetime  # noqa: E402
 from scripts.paper_2.v12 import point_times as pt  # noqa: E402
 
 
-def test_serials_as_stored_in_the_input_file_do_not_parse_to_full_hours():
-    # the serials exactly as written in stadtbach_acron_combined_cleaned.xlsx for 00:00 .. 06:00 of 2025-01-01
+def test_serials_as_stored_in_the_input_file_now_parse_to_full_hours():
+    # v14 A1: the serials exactly as written in stadtbach_acron_combined_cleaned.xlsx for 00:00 .. 06:00 of 2025-01-01
     stored = ["45658", "45658.04166666666", "45658.08333333334", "45658.125", "45658.16666666666", "45658.20833333334", "45658.25"]
     got = [excel_number_to_datetime(float(v)) for v in stored]
-    exact = [h for h, t in enumerate(got) if t == datetime(2025, 1, 1, h)]
-    assert exact == [0, 3, 6]                        # the defect: only every third hour is found again by the resampler
-    assert all(abs((t - datetime(2025, 1, 1, h)).total_seconds()) < 1e-5 for h, t in enumerate(got))
+    assert got == [datetime(2025, 1, 1, h) for h in range(7)]       # was [0, 3, 6] only (finding of 2026-12-04)
 
 
-def test_loader_holds_the_model_input_for_three_hours():
+def test_loader_no_longer_holds_the_model_input_for_three_hours():
+    # v14 A1: turned around (it asserted the defect before the fix). Hour-for-hour identity with the file: test_a1_loader_file_identity.py
     _, table, col = vc.model_inputs()
     for name in ("waermebedarf_MWth", "strompreis_EUR_MWh", "outdoor_temp_C", "WRG1Q_MW"):
         a = col(name)[: 24 * 30].reshape(-1, 3)
-        assert np.allclose(a, a[:, :1]), name         # every 3 h block is constant in the table the model is built from
+        assert not np.allclose(a, a[:, :1]), name                    # the 3 h blocks are no longer constant
 
 
 def test_mean_sink_variant_reproduces_the_model_formula_at_the_configured_inlet():

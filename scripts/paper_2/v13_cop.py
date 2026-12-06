@@ -35,11 +35,11 @@ LIMIT_RUNS = ("SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none", "SB-HK0-WP8-T146-sourc
               "SB-HK2RL40-WP8-T146-source", "SB-HK2RL35-WP8-T146-source", "SB-HK2-WP8-T146-hub-cap42")
 
 
-def model_inputs():
+def model_inputs(overrides: dict | None = None):
     from calion.run.workflow import _build_workflow_inputs
     logging.disable(logging.CRITICAL)
     try:
-        inp = _build_workflow_inputs([str(dc.CFG)], overrides=None)
+        inp = _build_workflow_inputs([str(dc.CFG)], overrides=overrides)
     finally:
         logging.disable(logging.NOTSET)
     col = lambda n: np.array([float(inp.table[n][i]) for i in range(len(inp.table))])  # noqa: E731

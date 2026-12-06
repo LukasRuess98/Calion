@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 from datetime import datetime, timedelta
 
 import pandas as pd
@@ -23,6 +24,8 @@ class TimeSeriesTable:
     index: list[datetime]
     columns: list[str]
     data: dict[str, list[float]]
+    # loader report (v14 A1): grid hours without a value in the file per series, the file's own step; not part of the data
+    meta: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         n_rows = len(self.index)
@@ -49,7 +52,7 @@ class TimeSeriesTable:
             yield {col: self.data[col][i] for col in self.columns}
 
     def copy(self) -> TimeSeriesTable:
-        return TimeSeriesTable(self.index[:], self.columns[:], {k: v[:] for k, v in self.data.items()})
+        return TimeSeriesTable(self.index[:], self.columns[:], {k: v[:] for k, v in self.data.items()}, dict(self.meta))
 
     def to_dict(self) -> dict[str, list[float]]:
         return {k: v[:] for k, v in self.data.items()}

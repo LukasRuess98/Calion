@@ -48,7 +48,9 @@ def model_table(cfg_path: Path):
     old = vc.dc.CFG
     vc.dc.CFG = cfg_path
     try:
-        _, table, col = vc.model_inputs()
+        # v14 A1: the loader refuses a file with more than 2 empty hours in a used series (Memmingen consumer columns, A6);
+        # this is a diagnostic comparison, so the limit is lifted
+        _, table, col = vc.model_inputs({"site": {"max_missing_hours": 10 ** 9}})
     finally:
         vc.dc.CFG = old
     return table, col

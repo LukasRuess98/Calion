@@ -49,7 +49,7 @@ def test_pf_only_workflow(monkeypatch: pytest.MonkeyPatch, simple_config: dict) 
 
     table = _make_table(4)
 
-    def fake_loader(path: str, site_cfg: dict, dt_hours: float) -> TimeSeriesTable:
+    def fake_loader(path: str, site_cfg: dict, dt_hours: float, **_loader_checks) -> TimeSeriesTable:   # v14 A1: + strict_columns, check_window
         assert dt_hours == 1.0
         return table
 
