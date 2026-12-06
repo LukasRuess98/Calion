@@ -776,6 +776,7 @@ class ComponentAssembler:
             wrg_cap_series=wrg_caps,
             cop_default=cop_default,
             cop_charge_series=cop_charge_series,
+            wrg_limit_basis=str(p.get("wrg_limit_basis", "source")),
         )
         fs = block.attach(self.m, self.t, self.cfg, {})
         self._component_fs[name] = fs
@@ -1214,6 +1215,7 @@ class ComponentAssembler:
             investable=invest_enabled,
             wrg_cap_series=wrg_caps,
             cop_default=cop_default,
+            wrg_limit_basis=str(hp.get("wrg_limit_basis", "source")),
         )
         fs = block.attach(self.m, self.t, self.cfg, {})
         self.buses.ht_out.append(fs["Q_th_out"])

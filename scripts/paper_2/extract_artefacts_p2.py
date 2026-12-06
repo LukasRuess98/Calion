@@ -456,6 +456,29 @@ def write_system_balance_p2(outdir: Path, wf_result) -> dict | None:
     return None
 
 
+def write_source_limit_p2(outdir: Path, wf_result) -> dict | None:
+    """v14 A2 (2026-12-06): heat pump heat taken from the waste heat source (both channels) against WRG1Q(t), from the SOLVED
+    model; validation.json key `source_limit`, top-level status `source_fail` if any hour exceeds the limit. Runs AFTER
+    write_system_balance_p2 (which sets the status the first time)."""
+    try:
+        pf = wf_result.pf_result
+        model = getattr(pf, "model", None) if pf is not None else None
+        if model is None:
+            return None
+        from calion.run.source_check import from_model, merge_into_validation
+        results = from_model(model)
+        if not results:
+            return None
+        payload = merge_into_validation(outdir, results)
+        if payload["source_limit"]["failed"]:
+            logger.error("source limit: heat pump(s) %s take more heat from the waste heat source than WRG1Q offers",
+                         payload["source_limit"]["failed"])
+        return payload
+    except Exception as exc:
+        logger.warning("source limit check failed: %s", exc)
+    return None
+
+
 def write_dsm_hourly_p2(outdir: Path, wf_result) -> bool:
     """Write dsm_hourly.csv: delta(t), dpos(t), dneg(t) for each DSM consumer."""
     try:
@@ -576,6 +599,7 @@ def extract_all_p2(
     write_dump_audit_p2(outdir, wf_result)
 
     write_system_balance_p2(outdir, wf_result)
+    write_source_limit_p2(outdir, wf_result)      # v14 A2: waste heat source limit, both channels
 
     # v12 B5: free-binary census and the fixed-design file (if any) next to the results
     try:

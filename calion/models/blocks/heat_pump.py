@@ -27,9 +27,17 @@ class HeatPumpBlock(BaseComponent):
         min_uptime_h: float = 0.0,
         min_downtime_h: float = 0.0,
         cop_charge_series: list[float] | None = None,
+        wrg_limit_basis: str = "source",
         label: str | None = None
     ):
         super().__init__(name, label)
+        # v14 A2: what the WRG capacity series bounds. "source" (default): the heat TAKEN FROM the waste heat source by BOTH
+        # channels, Q_wrg*(1-1/COP) + Q_hot*(1-1/COP_hot) <= WRG(t) (WRG1Q is the available source heat, the COPs are
+        # parameters, so the constraint is linear). "output": the legacy rule Q_wrg <= WRG(t) on the network channel only,
+        # kept to reproduce v12/v13 runs; the hot channel then bypasses the limit.
+        if wrg_limit_basis not in ("source", "output"):
+            raise ValueError(f"wrg_limit_basis must be 'source' or 'output', got {wrg_limit_basis!r}")
+        self.wrg_limit_basis = wrg_limit_basis
         self.min_load = float(min_load)
         self.min_uptime_h = float(min_uptime_h)
         self.min_downtime_h = float(min_downtime_h)
@@ -197,9 +205,9 @@ class HeatPumpBlock(BaseComponent):
         # ── Hot-charging channel (optional) ───────────────────────────────────
         # Q_hot(t): heat delivered at T_charge (for TES charging), sharing the
         # installed capacity with the network channel Q(t) but priced at the
-        # charging COP. Modeling note: the WRG quantity limit is applied to the
-        # network channel only; the charging COP series already reflects the
-        # hourly source (waste heat or ambient fallback) via its precompute.
+        # charging COP. Modeling note (v14 A2): the WRG source limit now covers BOTH
+        # channels (wrg_limit_basis="source"); until v13 it was applied to the network
+        # channel only (wrg_limit_basis="output"), so the hot channel bypassed it.
         Q_hot = None
         COP_hot = None
         if self.cop_charge_series is not None and not self._disabled:
@@ -331,8 +339,16 @@ class HeatPumpBlock(BaseComponent):
             wrg_param = pyo.Param(Tset, initialize=self.wrg_cap_series, mutable=False)
             setattr(m, f"{comp}_WRG_cap", wrg_param)
 
-            def wrg_rule(mm, t):
-                return Q_wrg[t] <= wrg_param[t]
+            if self.wrg_limit_basis == "output":
+                def wrg_rule(mm, t):
+                    return Q_wrg[t] <= wrg_param[t]
+            else:
+                # v14 A2: source-side limit over both channels (COP and COP_hot are Params: linear)
+                def wrg_rule(mm, t):
+                    draw = Q_wrg[t] * (1.0 - 1.0 / COPp[t])
+                    if Q_hot is not None:
+                        draw = draw + Q_hot[t] * (1.0 - 1.0 / COP_hot[t])
+                    return draw <= wrg_param[t]
 
             setattr(m, f"{comp}_wrg_limit", pyo.Constraint(Tset, rule=wrg_rule))
 

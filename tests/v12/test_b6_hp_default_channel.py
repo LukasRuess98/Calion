@@ -22,7 +22,9 @@ def test_default_is_off_and_heat_only_from_wrg(monkeypatch):
     q = np.array([pyo.value(m.hp_sb_Q[t]) for t in m.t])
     wrg_cap = np.array([pyo.value(m.hp_sb_WRG_cap[t]) for t in m.t])
     assert q.sum() > 0, "HP should run (cheap WRG heat) in this 48 h test"
-    assert np.all(q <= wrg_cap + 1e-6)
+    # v14 A2: the WRG limit bounds the heat TAKEN FROM THE SOURCE, Q*(1 - 1/COP) <= WRG (was: Q <= WRG on the output)
+    cop = np.array([pyo.value(m.hp_sb_COP[t]) for t in m.t])
+    assert np.all(q * (1.0 - 1.0 / cop) <= wrg_cap + 1e-6)
 
 
 def test_on_leaves_channel_free(monkeypatch):
