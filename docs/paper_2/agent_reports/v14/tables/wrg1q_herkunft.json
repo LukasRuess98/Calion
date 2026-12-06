@@ -1,0 +1,174 @@
+{
+ "raw_file": "data\\Stadtbach\\2025_04_14_Import_Data_stadtbach.xlsx",
+ "raw_columns": [
+  "WRG_1 °C",
+  "WRG1Q MW"
+ ],
+ "raw_step_min": 15,
+ "raw_range": [
+  "2025-01-01 00:00:00",
+  "2026-03-27 23:45:00"
+ ],
+ "raw_stamps": 43288,
+ "n_quarter_hours_2025": 35032,
+ "missing_quarter_hours_2025": 8,
+ "aggregation": "scripts/preprocess/merge_acron_sb.py::_read_ancillary: df.resample('h').mean() (mean, not sum), then ffill/bfill",
+ "identity_model_vs_hourly_mean_of_raw_max_abs_diff_MW": 1.7763568394002505e-15,
+ "identity_T_max_abs_diff_C": 7.105427357601002e-15,
+ "hourly_model": {
+  "n": 8760,
+  "mean_MW": 7.840634960045663,
+  "max_MW": 11.73325,
+  "min_MW": 0.5985,
+  "sum_MWh": 68683.96225000001,
+  "full_load_hours_energy_over_max": 5853.788357871861,
+  "T_mean_C": 41.70827340182648,
+  "T_min_C": 36.45,
+  "T_max_C": 44.65
+ },
+ "raw_15min_2025": {
+  "mean_MW": 7.8412016156656765,
+  "max_MW": 12.442,
+  "mean_x8760_MWh": 68688.92615323132,
+  "sum_x0.25_MWh": 68673.24375,
+  "full_load_hours_energy_over_15min_max": 5520.730280761238
+ },
+ "share_hours_with_four_equal_quarter_hours": 0.0,
+ "profile": {
+  "weekday_median_MW_mon0": [
+   7.28,
+   3.09,
+   9.42,
+   9.61,
+   9.64,
+   9.61,
+   9.6
+  ],
+  "days_below_2MW": 23,
+  "block_23jul_31aug_mean_MW": 6.250629947916667,
+  "weekend_equals_weekday": true,
+  "monthly_mean_MW": [
+   7.75,
+   8.06,
+   8.17,
+   8.31,
+   8.34,
+   9.13,
+   6.57,
+   7.75,
+   8.28,
+   8.02,
+   7.97,
+   5.83
+  ]
+ },
+ "cadastre_2023": [
+  {
+   "source": "Nutzwassereinleitung in den Stadtbach (A29)",
+   "GWh_a": 24.979571894925783,
+   "max_MW": 53.02907309410413,
+   "T_C": 20.93874903747506,
+   "weekend_absent": true,
+   "h_per_day": 12
+  },
+  {
+   "source": "Nutzwassereinleitung in den Malvasierbach (A07)",
+   "GWh_a": 10.600302123150936,
+   "max_MW": 6.97508928,
+   "T_C": 19.402995474315148,
+   "weekend_absent": true,
+   "h_per_day": 12
+  },
+  {
+   "source": "Nutzwassereinleitung in den Malvasierbach (C11/C12)",
+   "GWh_a": 0.9575397600867991,
+   "max_MW": 0.9860741916666667,
+   "T_C": 16.462339449541155,
+   "weekend_absent": true,
+   "h_per_day": 12
+  },
+  {
+   "source": "Abwassereinleitung in die Kanalisation (C36)",
+   "GWh_a": 0.9290107930939524,
+   "max_MW": 24.8936,
+   "T_C": 15.946817361482033,
+   "weekend_absent": true,
+   "h_per_day": 24
+  },
+  {
+   "source": "Abgas SI-Motor Kraftwerk (B08)",
+   "GWh_a": 2.1247323126122577,
+   "max_MW": 0.48406143240000005,
+   "T_C": 153.5,
+   "weekend_absent": true,
+   "h_per_day": 24
+  },
+  {
+   "source": "Abgas Vollmotoren- und Einzylinder-Pr?fst?nde (A08, A11, A14",
+   "GWh_a": 13.033488231843299,
+   "max_MW": 6.475664119316728,
+   "T_C": 250.0,
+   "weekend_absent": true,
+   "h_per_day": 12
+  },
+  {
+   "source": "Abluft Kompressorstation (A09)",
+   "GWh_a": 1.77665775,
+   "max_MW": 1.365,
+   "T_C": 41.0,
+   "weekend_absent": true,
+   "h_per_day": 24
+  },
+  {
+   "source": "Abgas Turbolader-Pr?fst?nde (A11)",
+   "GWh_a": 1.517479,
+   "max_MW": 1.64968115942029,
+   "T_C": 316.0,
+   "weekend_absent": true,
+   "h_per_day": 6
+  },
+  {
+   "source": "Abgas TPC (Turbolader Performance Center) (A35)",
+   "GWh_a": 0.604085,
+   "max_MW": 1.3693768115942029,
+   "T_C": 246.0,
+   "weekend_absent": true,
+   "h_per_day": 6
+  }
+ ],
+ "cadastre_total_GWh_a": 56.52286686571303,
+ "cadastre_streams_near_40C": [
+  {
+   "source": "Abluft Kompressorstation (A09)",
+   "GWh_a": 1.77665775,
+   "max_MW": 1.365,
+   "T_C": 41.0,
+   "weekend_absent": true,
+   "h_per_day": 24
+  }
+ ],
+ "unit_sensitivity_8MW_HP": {
+  "as_is_MW": {
+   "mean_MW": 7.840634960045663,
+   "GWh_a": 68.68396225000001,
+   "hours_below_need": 1879,
+   "share_below_need_pct": 21.44977168949772,
+   "HP8_source_limited_GWh_th": 61.4570074579646
+  },
+  "x4": {
+   "mean_MW": 31.362539840182652,
+   "GWh_a": 274.73584900000003,
+   "hours_below_need": 519,
+   "share_below_need_pct": 5.924657534246576,
+   "HP8_source_limited_GWh_th": 68.9308581238938
+  },
+  "div4": {
+   "mean_MW": 1.9601587400114158,
+   "GWh_a": 17.170990562500002,
+   "hours_below_need": 8760,
+   "share_below_need_pct": 100.0,
+   "HP8_source_limited_GWh_th": 24.768773997234515
+  }
+ },
+ "source_heat_needed_8MW_HP_MW": 5.54601226993865
+}
