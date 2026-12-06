@@ -46,6 +46,7 @@ zenodo_package/
 
 # Solver / generated files
 *.log
+!docs/paper_2/agent_reports/v14/ereignisse.log
 *.lp
 grbnodes0/
 grbnodes1/
