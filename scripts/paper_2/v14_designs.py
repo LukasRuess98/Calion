@@ -1,0 +1,84 @@
+"""v14 Teil B: design files of the re-computation points (output/v14/_designs/<run_id>.yaml), one per point.
+
+A design fixes HP MW, EK MW, TES energy, TES site and (v14 A5) the TES connection power, which is ONE value per network for every
+storage point, hub and source site alike: Stadtbach 50 MW, Memmingen 4.8 MW (same C-rate, 50/146 x 14 MWh = 4.79 MW). Pricing of the
+used peak stays variant (ii); the connection power is a fixed input, no longer the used peak of another run (v13 C3 -cap25/-cap42).
+
+  B1  SB HK0 and HK2:   WP0-T0, WP8-T0
+  B2  SB HK2:           WP8-T146-hub, WP8-T146-source, WP0-T146-hub
+  B3  SB HK0:           the same three
+  B4  SB HK2RL40, HK2RL35: WP0-T0, WP8-T0
+  B5  SB HK2RL35:       WP8-T146 at the better site of B2   (--rl35-site hub|source, given after B2)
+  B6  MM HK0 and HK2:   WP0-T0, WP0-T14-hub, WP1-T0, WP1-T14-hub, WP1-T14-source (10 points as in Stufe 1; WP0 with the store at the
+                        source stays analytical, it is not solved)   -- only after A6 is released
+
+Not computed any more: hub without connection limit, RL40 storage point.
+
+usage: python scripts/paper_2/v14_designs.py [--rl35-site hub|source] [--mm] | --align
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+DES = ROOT / "output" / "v14" / "_designs"
+ALIGN_DES = ROOT / "output" / "v14" / "_designs_align"           # designs of the alignment test cases (build only, never solved)
+POWER = {"SB": 50.0, "MM": 4.8}
+TES = {"SB": 146.0, "MM": 14.0}
+
+
+def design(net: str, hk: str, wp: float, tes: float, site: str, part: str) -> dict:
+    rid = f"{net}-{hk}-WP{wp:g}-T{tes:g}-{site}"
+    d = {"run_id": rid, "hp_mw": float(wp), "ek_mw": 0.0, "tes_mwh": float(tes), "tes_site": site}
+    if tes > 0:
+        d["tes_power_mw"] = POWER[net]
+    d["note"] = (f"v14 {part} {net} {hk} WP {wp:g} MW, TES {tes:g} MWh ({site})"
+                 + (f", connection power {POWER[net]:g} MW for every storage point of the network (A5)" if tes > 0 else ""))
+    return d
+
+
+def points(rl35_site: str | None, mm: bool) -> list[dict]:
+    p = []
+    for hk in ("HK0", "HK2"):                                                       # B1
+        p += [design("SB", hk, wp, 0, "none", "B1") for wp in (0, 8)]
+    for hk, part in (("HK2", "B2"), ("HK0", "B3")):                                 # B2, B3
+        p += [design("SB", hk, 8, 146, "hub", part), design("SB", hk, 8, 146, "source", part), design("SB", hk, 0, 146, "hub", part)]
+    for hk in ("HK2RL40", "HK2RL35"):                                               # B4
+        p += [design("SB", hk, wp, 0, "none", "B4") for wp in (0, 8)]
+    if rl35_site:                                                                   # B5
+        p.append(design("SB", "HK2RL35", 8, 146, rl35_site, "B5"))
+    if mm:                                                                          # B6
+        for hk in ("HK0", "HK2"):
+            p += [design("MM", hk, 0, 0, "none", "B6"), design("MM", hk, 1, 0, "none", "B6"), design("MM", hk, 0, 14, "hub", "B6"),
+                  design("MM", hk, 1, 14, "hub", "B6"), design("MM", hk, 1, 14, "source", "B6")]
+    return p
+
+
+def align_points() -> list[dict]:
+    """The six cases of scripts/paper_2/v12/align_test.py: both sites, both heat curves, both networks and the RL stage."""
+    return [design("SB", "HK0", 8, 146, "source", "align"), design("SB", "HK2", 8, 146, "hub", "align"),
+            design("MM", "HK0", 1, 14, "source", "align"), design("MM", "HK2", 1, 14, "hub", "align"),
+            design("SB", "HK2RL35", 8, 146, "source", "align"), design("SB", "HK0", 8, 146, "hub", "align")]
+
+
+def write(rl35_site: str | None = None, mm: bool = False, out: Path = DES, align: bool = False) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    for d in (align_points() if align else points(rl35_site, mm)):
+        f = out / f"{d['run_id']}.yaml"
+        f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        files.append(f)
+    return files
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rl35-site", choices=["hub", "source"])
+    ap.add_argument("--mm", action="store_true", help="write the MM designs too (only after A6 is released)")
+    ap.add_argument("--align", action="store_true", help="write the designs of the alignment test cases (output/v14/_designs_align)")
+    a = ap.parse_args()
+    for f in write(a.rl35_site, a.mm, ALIGN_DES if a.align else DES, a.align):
+        print(f.relative_to(ROOT))

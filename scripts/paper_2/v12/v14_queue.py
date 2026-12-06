@@ -1,0 +1,238 @@
+"""v14 Teil B queue (author order 2026-12-06 "Datenfix, Modellfix, Neurechnung", tag p2-v14-freeze, CALION_RUN_TAG=v14).
+
+Stadtbach only; Memmingen (B6) is added after the author released the Memmingen data (A6) -- no MM run before.
+Order (author): B1 -> B2 -> B3 -> B4 -> B5.
+  B1  SB HK0 and HK2:      WP0-T0, WP8-T0
+  B2  SB HK2:              WP8-T146-hub, WP8-T146-source, WP0-T146-hub
+  B3  SB HK0:              the same three
+  B4  SB HK2RL40, HK2RL35: WP0-T0, WP8-T0
+  B5  SB HK2RL35:          WP8-T146 at the better site of B2 (lower total cost; the intervals [bound, incumbent] decide, if they overlap the
+                           lower mid point decides and the log says so)
+WP0 with the store at the source stays analytical (not solved). Not computed any more: hub without connection limit, RL40 storage point.
+Every storage point has the uniform connection power of the network (A5: SB 50 MW), stated in its design file (scripts/paper_2/v14_designs.py).
+
+Method unchanged from Stufe 1c/1d: Weg AB (month sequence -> complete start -> full year), second pass for weak months, cap 0.25 MW,
+tolerance SB 0.10 % (above = `imprecise`, NOT repeated). Start mode: HK0 points with a store or an HP "full" with fallback "binaries" when
+Gurobi rejects the stitched start; HK2 and HK2-RL "binaries" directly (every SB-HK2 full start was rejected in Stufe 1c/1d; the cause is the
+supply series, which HK2-RL shares). Two lanes (CPUs 0-15 and 16-31, 16 threads each, the two-run rule has no exception); a lane that runs
+dry takes the next point. A Gurobi licence refusal is waited out and the same point retried (15 min, 8 tries). Every driver refuses to start
+without a passed alignment test for the current model-code key (align_test.require).
+Results: output/v14/stufe1/SB/<point>/ ; log output/v14/_launch/stufe1d_queue.log (stdout) ; table docs/paper_2/agent_reports/v14/runs_v14.csv.
+Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
+output/v14/_launch/STOP -- the lanes check it before every new point) and report.
+"""
+from __future__ import annotations
+
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from scripts.paper_2.v12.align_test import require  # noqa: E402
+
+OUT = ROOT / "output" / "v14" / "stufe1"
+DES = ROOT / "output" / "v14" / "_designs"
+RUNS_CSV = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "runs_v14.csv"
+STOP = ROOT / "output" / "v14" / "_launch" / "STOP"
+LOCK = threading.Lock()
+SITE_SCEN = {"none": "S0", "hub": "S1", "source": "S3"}
+
+
+def log(msg):
+    with LOCK:
+        print(f"[{datetime.now():%F %T}] {msg}", flush=True)
+
+
+def _rel(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:                                   # outside the repo (tests)
+        return str(path)
+
+
+def point(part, hk, wp, t, site, suffix=""):
+    rid = f"SB-{hk}-WP{wp:g}-T{t:g}-{site}{suffix}"
+    f = DES / f"{rid}.yaml"
+    assert f.exists(), f
+    return {"part": part, "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f),
+            "scenario": f"SB-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "SB" / rid)}
+
+
+def sb_points():
+    """B1 .. B4 in the order of the order; B5 is resolved when it is taken (it needs the B2 result for its site)."""
+    p = [point("B1", hk, wp, 0, "none") for hk in ("HK0", "HK2") for wp in (0, 8)]
+    p += [point("B2", "HK2", 8, 146, "hub"), point("B2", "HK2", 8, 146, "source"), point("B2", "HK2", 0, 146, "hub")]
+    p += [point("B3", "HK0", 8, 146, "hub"), point("B3", "HK0", 8, 146, "source"), point("B3", "HK0", 0, 146, "hub")]
+    p += [point("B4", f"HK2RL{rl}", wp, 0, "none") for rl in (40, 35) for wp in (0, 8)]
+    return p
+
+
+def _interval(rid: str):
+    j = json.loads((OUT / "SB" / rid / "weg_ab.json").read_text(encoding="utf-8"))["year_final"]
+    return float(j["bound_EUR"]), float(j["incumbent_EUR"])
+
+
+def better_site_b2():
+    """Better site of HK2 WP8-T146 (lower total cost). Returns (site, how). Waits for both B2 points to be finished."""
+    ids = {s: f"SB-HK2-WP8-T146-{s}" for s in ("hub", "source")}
+    if not all(_done(OUT / "SB" / r) for r in ids.values()):
+        return None, "B2 not finished"
+    (lh, uh), (ls, us) = _interval(ids["hub"]), _interval(ids["source"])
+    if us < lh:
+        return "source", "intervals separated (source lower cost)"
+    if uh < ls:
+        return "hub", "intervals separated (hub lower cost)"
+    site = "source" if (ls + us) < (lh + uh) else "hub"
+    return site, f"INTERVALS OVERLAP (hub [{lh:.0f}, {uh:.0f}] EUR, source [{ls:.0f}, {us:.0f}] EUR): lower mid point -> {site}"
+
+
+def b5_point():
+    site, how = better_site_b2()
+    if site is None:
+        return None
+    log(f"B5 site = {site}: {how}")
+    import scripts.paper_2.v14_designs as vd
+    vd.write(rl35_site=site, out=DES)                         # writes (or rewrites identically) the design files of the queue
+    return point("B5", "HK2RL35", 8, 146, site)
+
+
+def runs_log():
+    r = subprocess.run([sys.executable, "scripts/paper_2/v12/runs_log.py", "--out-base", "output/v14", "--csv", str(RUNS_CSV)],
+                       cwd=ROOT, capture_output=True, text=True)
+    log(f"runs_v14.csv: {(r.stdout.strip() or r.stderr.strip())[-200:]}")
+
+
+def _done(work: Path) -> bool:
+    p = work / "weg_ab.json"
+    txt = p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+    return "year_final" in txt and "finished" in txt
+
+
+LIC_PAT = re.compile(r"Overage for too long|No Gurobi license|license (?:has )?expired|WLS.*(?:error|refused)|"
+                     r"Failed to (?:connect|obtain).*licen[cs]e", re.I)
+LIC_WAIT_S, LIC_TRIES = 900, 8
+
+
+def _licence_refused(work: Path, since: float) -> bool:
+    for f in work.rglob("*.out"):
+        try:
+            if f.stat().st_mtime >= since and LIC_PAT.search(f.read_text(encoding="utf-8", errors="replace")):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _restore_first_pass(work: Path):
+    """A month block whose SECOND pass was refused a licence has no result, its first pass sits in months/_first_pass:
+    put it back so the retry goes straight to the second pass (same handling as stufe1c_queue)."""
+    base = work / "months"
+    for mdir in sorted(base.glob("m[0-9][0-9]")):
+        if any(mdir.rglob("meta.json")):
+            continue
+        fp = sorted((base / "_first_pass").glob(f"{mdir.name}_*"))
+        if fp:
+            (base / "_failed_licence").mkdir(exist_ok=True)
+            shutil.move(str(mdir), str(base / "_failed_licence" / f"{mdir.name}_{datetime.now():%Y%m%d%H%M%S}"))
+            shutil.move(str(fp[-1]), str(mdir))
+            log(f"{work.name}: {mdir.name} first pass restored from {fp[-1].name} (second pass is retried)")
+
+
+def run_sb(p, cpus):
+    work = ROOT / p["work"]
+    if _done(work):
+        log(f"SB {p['run_id']}: result exists, skipped")
+        return
+    work.mkdir(parents=True, exist_ok=True)
+    f = work / "weg_ab.json"
+    # HK0: full start first, binaries as fallback (as in Stufe 1c, HK0 full starts were accepted). HK2 and HK2-RL: binaries directly. Every SB-HK2 full start of Stufe 1c was rejected (McCormick node T_lo of the month blocks vs the
+    # year model, confirmed by the build-only probe) and that cause depends on the supply series only, which HK2-RL shares with HK2;
+    # a rejected full start costs a full year solve (~4 h). Same start method as the HK2 reference points -> comparable.
+    modes = ("full", "binaries") if p["hk"] == "HK0" else ("binaries",)
+    yo = work / "year.out"
+    if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
+        for n in ("year", "year.out", "seed_check.json"):
+            if (work / n).exists():
+                os.replace(work / n, work / f"rejected_full_start_interrupted_{n}")
+        log(f"SB {p['run_id']}: full start was REJECTED in the interrupted year solve -> binaries only")
+        modes = ("binaries",)
+    rc = None
+    for mode in modes:
+        cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
+               "--work", p["work"], "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", mode]
+        _restore_first_pass(work)
+        for k in range(LIC_TRIES):
+            log(f"SB {p['run_id']} ({p['part']}) start Weg AB (cap 0.25 MW, second pass on, start {mode})")
+            t0 = time.time()
+            with open(work / "driver.out", "a", encoding="utf-8") as fh:
+                rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, PYTHONIOENCODING="utf-8", CALION_RUN_TAG="v14")).returncode
+            if rc == 0 or not _licence_refused(work, t0):
+                break
+            log(f"SB {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
+            _restore_first_pass(work)
+            time.sleep(LIC_WAIT_S)
+        r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        if mode == "full" and r.get("start_rejected"):
+            for n in ("year", "year.out", "weg_ab.json", "seed_check.json"):
+                if (work / n).exists():
+                    os.replace(work / n, work / f"rejected_full_start_{n}")
+            log(f"SB {p['run_id']}: full start REJECTED -> moved aside, re-solve with binaries only")
+            continue
+        break
+    w = (r.get("year_final") or {}).get("width_pct")
+    log(f"SB {p['run_id']} done rc={rc} width {w} % {'imprecise (not repeated)' if (w is None or w > 0.10) else 'ok'} "
+        f"start_R {(r.get('start_balance') or {}).get('status')} "
+        f"second-pass months {[b['month'] for b in r.get('blocks', []) if b.get('second_pass')]}")
+    runs_log()
+
+
+SBQ: "queue.Queue" = queue.Queue()
+
+
+B5_LOCK = threading.Lock()
+B5_STATE = {"taken": False}
+
+
+def worker(cpus, lane):
+    while True:
+        if STOP.exists():
+            log(f"lane {lane}: STOP file present -- nothing new is started, slot {lane} idle after the running point")
+            return
+        try:
+            p = SBQ.get_nowait()
+        except queue.Empty:
+            with B5_LOCK:                                      # B5 last, once; B2 is long finished by then (it is queued before)
+                p = None if B5_STATE["taken"] else b5_point()
+                B5_STATE["taken"] = B5_STATE["taken"] or p is not None
+            if p is None:
+                log(f"lane {lane}: queue empty -- slot {lane} idle")
+                return
+        run_sb(p, cpus)
+
+
+def main():
+    for _p in sb_points():
+        SBQ.put(_p)
+    (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
+    log(f"v14 queue start, alignment key {require()}, {SBQ.qsize()} points (+ B5 after B2): {[q['run_id'] for q in sb_points()]}")
+    ts = [threading.Thread(target=worker, args=("0-15", "A")), threading.Thread(target=worker, args=("16-31", "B"))]
+    for t in ts:
+        t.start()
+        time.sleep(20)          # lane B starts after A's driver has read the alignment key and begun its precompute
+    for t in ts:
+        t.join()
+    log("v14 queue finished -- both slots idle")
+
+
+if __name__ == "__main__":
+    main()

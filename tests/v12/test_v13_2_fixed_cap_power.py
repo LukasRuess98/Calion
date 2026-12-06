@@ -33,20 +33,21 @@ def test_stand_alone_fallback_scales_the_yaml_value_with_dT():
 
 
 def test_real_build_enforces_the_dT_scaled_cap_sb_hk0():
-    """End to end through run_single_scenario's v9-E2 rescale: SB-HK0 hub, dT 27.47 K -> default and design value 94.86 MW."""
+    """End to end through run_single_scenario's v9-E2 rescale: SB-HK0 hub, dT 27.47 K. v14 A5: the connection of every storage point is
+    the uniform 50 MW (the dT-scaled line limit 94.86 MW stays the physical bound the uniform value is checked against)."""
     env = (f"CALION_REF_TRL_C={SB_HK0_REF_TRL}",)
     dflt = probe("SB-S1-HK0", design(8, 146), env=env)
-    assert dflt["tes_sb_cap_power"] == pytest.approx(94.86, abs=0.01)                               # default = bound (was 146)
-    ok = probe("SB-S1-HK0", design(8, 146, tes_power_mw=94.86), env=env)
-    assert ok["tes_sb_cap_power"] == pytest.approx(94.86, abs=0.01)
-    bad = probe("SB-S1-HK0", design(8, 146, tes_power_mw=100.0), env=env)
-    assert "exceeds the physical bound" in bad.get("exception", ""), bad
+    assert dflt["tes_sb_cap_power"] == pytest.approx(50.0, abs=0.01)                                 # default = uniform (was the bound 94.86)
+    ok = probe("SB-S1-HK0", design(8, 146, tes_power_mw=50.0), env=env)
+    assert ok["tes_sb_cap_power"] == pytest.approx(50.0, abs=0.01)
+    bad = probe("SB-S1-HK0", design(8, 146, tes_power_mw=94.86), env=env)                             # within the line limit, but not uniform
+    assert "uniform" in bad.get("exception", ""), bad
     assert "tes_sb_cap_power" not in bad                                                             # refused before any model exists
 
 
 def test_real_build_enforces_the_dT_scaled_cap_sb_hk2():
-    """SB-HK2: dT 44 K -> line limit 151.95 MW, P/E x E = 146 MW binds; 146 accepted, 150 refused."""
-    ok = probe("SB-S1-HK2", design(8, 146, tes_power_mw=146.0))
-    assert ok["tes_sb_cap_power"] == pytest.approx(146.0)
+    """SB-HK2: dT 44 K. 50 MW accepted, any other connection power refused (uniform, v14 A5)."""
+    ok = probe("SB-S1-HK2", design(8, 146, tes_power_mw=50.0))
+    assert ok["tes_sb_cap_power"] == pytest.approx(50.0)
     bad = probe("SB-S1-HK2", design(8, 146, tes_power_mw=150.0))
-    assert "exceeds the physical bound" in bad.get("exception", ""), bad
+    assert "uniform" in bad.get("exception", ""), bad

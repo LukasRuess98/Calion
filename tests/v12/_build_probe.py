@@ -25,6 +25,8 @@ scen, design, mode, h0, h1, *extra = sys.argv[1:]
 tmp = tempfile.mkdtemp(prefix="v13_2_probe_")
 os.environ.update(CALION_FIXED_DESIGN=design, CALION_BUILD_ONLY="1", CALION_NO_SOLFILES="1",
                   CALION_HP_DEFAULT_CHANNEL="off", CALION_OUT_BASE=tmp, PYTHONIOENCODING="utf-8")
+if scen.startswith("MM"):          # v14 A1/A6: build only, no solve -> the loader's missing-hours limit may be lifted (Memmingen consumer gaps are open)
+    os.environ["CALION_DIAGNOSTIC_ALLOW_GAPS"] = "1"
 for kv in extra:
     k, v = kv.split("=", 1)
     os.environ[k] = v

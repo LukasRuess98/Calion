@@ -71,11 +71,11 @@ def test_new_scenarios_mirror_their_hk2_counterparts(now_and_tag):
 
 
 def test_real_build_rl40_drives_store_dT_volume_and_bound():
-    """SB-S3-HK2RL40, source, 8 MW, 146 MWh: dT_TES 49 K -> V = V_HK2 x 44/49; connection default = min(146, 51.8 x 49/15 = 169.21) = 146."""
+    """SB-S3-HK2RL40, source, 8 MW, 146 MWh: dT_TES 49 K -> V = V_HK2 x 44/49; connection = the uniform 50 MW of v14 A5 (was min(146, 169.21) = 146)."""
     hk2 = probe("SB-S3-HK2", design(8, 146, "source"))
     rl40 = probe("SB-S3-HK2RL40", design(8, 146, "source"))
     assert "exception" not in rl40, rl40
     assert rl40["tes_sb_V_m3"] == pytest.approx(hk2["tes_sb_V_m3"] * 44.0 / 49.0, rel=2e-3)
-    assert rl40["tes_sb_cap_power"] == pytest.approx(146.0)
-    big = probe("SB-S3-HK2RL40", design(8, 146, "source", tes_power_mw=150.0))                       # above P/E x E = 146 -> refused
-    assert "exceeds the physical bound" in big.get("exception", ""), big
+    assert rl40["tes_sb_cap_power"] == pytest.approx(50.0)
+    big = probe("SB-S3-HK2RL40", design(8, 146, "source", tes_power_mw=150.0))                       # not the uniform connection power -> refused
+    assert "uniform" in big.get("exception", ""), big

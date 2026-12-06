@@ -240,6 +240,10 @@ storage_geometry:
       r_hd: 1.5                    # AD5 (2026-10-22): base geometry H/D 1.5 with the 45 m cap -> one vessel up to 31,809 m3
       # storage-hours [0,0.5,1,2,3,4,6,8,10,12,16,22,28] × mean load 1.084 MW
       discrete_energies_mwh: [0, 0.5, 1.1, 2.2, 3.3, 4.3, 6.5, 8.7, 10.8, 13.0, 17.4, 23.9, 30.4]
+      # v14 A5 (author order 2026-12-06): ONE connection power for every storage point of the network, hub and source site alike
+      # (fixed designs): the same C-rate as Stadtbach, 50 MW / 146 MWh x 14 MWh = 4.79 MW, taken as 4.8 MW. The E/P bound above
+      # (ratio x E = 3.5 MW at 14 MWh) does not apply to it. Pricing of the used peak stays variant (ii).
+      uniform_power_mw: 4.8
     tes_sb:     # Stadtbach — atmospheric steel TANK FARM (N=ceil(V/50000) vessels)
       cost_model: "degressive"
       # V2f: same physically real value/derivation as tes_main above (5.5 bar ≈ 47.1 m column,
@@ -260,3 +264,7 @@ storage_geometry:
       power_max_mw: 51.8
       # storage-hours [0,0.5,1,2,3,4,6,8,10,12,16,22,28] × mean load 73.06 MW
       discrete_energies_mwh: [0, 37, 73, 146, 219, 292, 438, 585, 731, 877, 1169, 1607, 2046]
+      # v14 A5 (author order 2026-12-06): ONE connection power for every storage point of the network, hub and source site alike
+      # (fixed designs). 50 MW is below the dT-scaled line limit (51.8 MW x dT/15, 94.9 MW at HK0). Pricing of the used peak stays
+      # variant (ii).
+      uniform_power_mw: 50.0

@@ -320,6 +320,19 @@ def _fixed_tes_power_mw(asset_key: str, a: dict, design: dict, scen_id: str) -> 
     e = float(design["tes_mwh"])
     ratio = float(a.get("power_to_energy_ratio", 0.25))
     limits = {f"power_to_energy_ratio x tes_mwh ({ratio:g} x {e:g})": ratio * e}
+    # v14 A5 (2026-12-06): ONE connection power for every storage point of a network (hub and source site alike): SB 50 MW, MM 4.8 MW
+    # (the same C-rate, 50/146 x 14 = 4.79 MWh/h; storage_geometry.yaml per_asset.<tes>.uniform_power_mw). The uniform value IS the
+    # decision, so the E/P bound (ratio x E, 3.5 MW for the 14 MWh store of MM) is not applied to it; the line limit still is.
+    # A design file may repeat the value, never deviate from it (the used peak is priced afterwards, variant ii).
+    uni = a.get("uniform_power_mw")
+    if uni is not None:
+        u = float(uni)
+        req = design.get("tes_power_mw")
+        if req is not None and abs(float(req) - u) > 1e-9:
+            raise ValueError(f"[{scen_id}] fixed design tes_power_mw={req!r}: the connection power of every storage point of this "
+                             f"network is the uniform {u:g} MW (v14 A5, uniform_power_mw), no other value")
+        limits = {}
+        design = {k: v for k, v in design.items() if k != "tes_power_mw"}
     pm = a.get("power_max_mw")
     src = "asset power_max_mw (connection line, dT-scaled by run_single_scenario v9 E2)"
     if not pm:
@@ -330,6 +343,13 @@ def _fixed_tes_power_mw(asset_key: str, a: dict, design: dict, scen_id: str) -> 
             src = f"{src} x dT {float(a['delta_T_scenario_k']):g}/15"
     if pm:
         limits[src] = float(pm)
+    if uni is not None:
+        if not limits:
+            return round(float(uni), 4)
+        what, bound = min(limits.items(), key=lambda kv: kv[1])
+        if float(uni) > bound + 1e-9:
+            raise ValueError(f"[{scen_id}] uniform connection power {float(uni):g} MW exceeds the physical bound {bound:g} MW [{what}]")
+        return round(float(uni), 4)
     what, bound = min(limits.items(), key=lambda kv: kv[1])
     req = design.get("tes_power_mw")
     if req is None:
@@ -586,14 +606,15 @@ def run_single_scenario(
     # 5. Load data table (needed for outdoor temps and waste heat)
     from calion.run.workflow import _build_workflow_inputs
     # v14 A1/A6: the loader refuses an input file with more than site.max_missing_hours (default 2) grid hours without a value in a
-    # used series (the Memmingen file does, until the consumer gaps are answered by the author). A diagnostic that builds NO model
-    # (CALION_PRECOMPUTE_ONLY=1) may lift the limit with CALION_PRECOMPUTE_ALLOW_GAPS=1 to read the input series; a run cannot.
-    _load_over = None
-    if _os_hz.environ.get("CALION_PRECOMPUTE_ONLY") and _os_hz.environ.get("CALION_PRECOMPUTE_ALLOW_GAPS") == "1":
-        _load_over = {"site": {"max_missing_hours": 10 ** 9}}
-        logger.warning("[%s] PRECOMPUTE-ONLY diagnostic: missing-hours limit of the loader lifted (no model is built)", scen_id)
+    # used series (the Memmingen file does, until the consumer gaps are answered by the author). A diagnostic that solves NOTHING
+    # (CALION_PRECOMPUTE_ONLY=1 or CALION_BUILD_ONLY=1) may lift the limit with CALION_DIAGNOSTIC_ALLOW_GAPS=1 to read the input series
+    # or to build the model for a test; a run (solve) cannot, the variable is ignored there.
+    _no_solve = bool(_os_hz.environ.get("CALION_PRECOMPUTE_ONLY") or _os_hz.environ.get("CALION_BUILD_ONLY"))
+    if _no_solve and _os_hz.environ.get("CALION_DIAGNOSTIC_ALLOW_GAPS") == "1":
+        cfg.setdefault("site", {})["max_missing_hours"] = 10 ** 9      # in cfg itself: the model build below loads the file again
+        logger.warning("[%s] DIAGNOSTIC (no solve): missing-hours limit of the loader lifted", scen_id)
     try:
-        inputs = _build_workflow_inputs([str(_dump_yaml_tmp(cfg))], overrides=_load_over)
+        inputs = _build_workflow_inputs([str(_dump_yaml_tmp(cfg))], overrides=None)
         table = inputs.table
     except Exception as exc:
         logger.error("[%s] Failed to load data table: %s", scen_id, exc)

@@ -24,11 +24,13 @@ OUT = ROOT / "output" / "v12" / "_align"
 MODEL_PATHS = ["calion", "configs/paper_2", "scripts/paper_2/scenario_runner.py"]
 CASES = [("SB-S3-HK0", "SB-HK0-WP8-T146-source"), ("SB-S1-HK2", "SB-HK2-WP8-T146-hub"),
          ("MM-S3-HK0", "MM-HK0-WP1-T14-source"), ("MM-S1-HK2", "MM-HK2-WP1-T14-hub"),
-         # v13.2: the new stage (HK2 with return 40 degC) and the re-solved SB-HK0 hub design (designs of the v13 campaign)
-         ("SB-S3-HK2RL40", "v13:SB-HK2RL40-WP8-T146-source"), ("SB-S1-HK0", "v13:SB-HK0-WP8-T146-hub")]
+         # v13.2: the stage with a constant return of 35 degC (v14: RL35, the RL40 storage point is no longer computed) and the SB-HK0 hub design
+         ("SB-S3-HK2RL35", "SB-HK2RL35-WP8-T146-source"), ("SB-S1-HK0", "SB-HK0-WP8-T146-hub")]
+# v14 A5: the designs of the cases carry the uniform connection power (50 MW SB / 4.8 MW MM); scripts/paper_2/v14_designs.py --align writes them
+DESIGN_DIR = "output/v14/_designs_align"
 # year-mean return temperature of each case (the real Weg-AB blocks run with CALION_REF_TRL_C = this full-year value, refs.json).
 # v13.2: with it the dT-scaled connection bound of a fixed design (51.8 MW x dT/15) is the one of the real run, not that of an arbitrary 50 degC.
-REF_TRL = {"SB-S3-HK0": "61.53", "SB-S1-HK0": "61.53", "SB-S1-HK2": "45", "SB-S3-HK2RL40": "40",
+REF_TRL = {"SB-S3-HK0": "61.53", "SB-S1-HK0": "61.53", "SB-S1-HK2": "45", "SB-S3-HK2RL35": "35",
            "MM-S3-HK0": "63.6", "MM-S1-HK2": "51"}
 WINDOWS = [("year", None, None), ("block_feb", "2025-02-01 00:00", "2025-03-07 23:00"),
            ("block_dec", "2025-12-01 00:00", "2025-12-31 23:00")]
@@ -50,8 +52,9 @@ def _case(scen, design, win, start, end, outdir, cpu):
     tag = f"{scen}_{win}"
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_ALIGN_PROBE=str(outdir / f"{tag}.json"),
                CALION_BUILD_ONLY="1", CALION_NO_SOLFILES="1", CALION_HP_DEFAULT_CHANNEL="off",
-               CALION_OUT_BASE=str(outdir / "out" / tag), CALION_FIXED_DESIGN=(f"output/v13/_designs/{design[4:]}.yaml" if design.startswith("v13:")
-                                    else f"output/v12/_designs/{design}.yaml"))
+               CALION_OUT_BASE=str(outdir / "out" / tag), CALION_FIXED_DESIGN=f"{DESIGN_DIR}/{design}.yaml")
+    if scen.startswith("MM"):       # v14 A1/A6: build only (no solve), the Memmingen consumer gaps are still open -> loader limit lifted
+        env["CALION_DIAGNOSTIC_ALLOW_GAPS"] = "1"
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_WARMSTART_DUMP", "CALION_REF_TRL_C",
               "CALION_REF_TVL_AVG_C", "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE"):
         env.pop(k, None)

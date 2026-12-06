@@ -79,6 +79,7 @@ def row(run: Path) -> dict:
         "scenario_id": run.name, "network": net, "HK": smeta.get("heat_curve_stage"),
         "WP_MW": fd.get("hp_mw"), "EK_MW": fd.get("ek_mw"), "TES_MWh": e_tes, "TES_m3": round(tes_m3, 1),
         "TES_site": fd.get("tes_site"), "status": meta.get("status"), "balance_status": sb.get("status"),
+        "source_status": (val.get("source_limit") or {}).get("status"),          # v14 A2: waste heat source limit (ok / source_fail / None before v14)
         "UB_EUR": ub, "LB_EUR": lb, "width_EUR": ub - lb, "width_pct": 100 * gap, "interval_source": "gurobi_bound",
         "runtime_s": meta.get("solve_s"),
         "R_min_MW": sb.get("R_min_MW"), "R_absmax_MW": sb.get("R_abs_max_MW"), "R_sum_MWh": sb.get("R_sum_MWh"),
