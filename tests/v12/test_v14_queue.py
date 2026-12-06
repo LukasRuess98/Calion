@@ -83,3 +83,102 @@ def test_release_no_wp_takes_only_wp0_t0(q):
     assert len(vq.released(vq.sb_points(), "all")) == len(vq.sb_points())
     with pytest.raises(ValueError):
         vq.released(vq.sb_points(), "everything")
+
+
+def test_release_stage2_order_and_exclusions(q):
+    """Author release 2026-12-06 (stage 2): WP0-T146-hub first, then B1 to B3 with WP8; B4 WP8 and B5 are not in the list (B5 follows B2)."""
+    ids = [p["run_id"] for p in vq.released(vq.sb_points(), "stage2")]
+    assert ids == ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub", "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",
+                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]
+    assert not any("RL" in i for i in ids)                            # B4 (RL40/RL35 WP0-T0, WP8-T0) is not part of stage 2
+    assert not any(i.endswith("WP0-T0-none") for i in ids)            # the no-wp points belong to the first queue, never started twice
+    for p in vq.released(vq.sb_points(), "stage2"):                   # every storage point of stage 2 carries the 50 MW connection
+        d = yaml.safe_load((q / "designs" / f"{p['run_id']}.yaml").read_text(encoding="utf-8"))
+        if d["tes_mwh"] > 0:
+            assert d["tes_power_mw"] == (50.0 if f.name.startswith("SB") else 4.8), f.name
+        else:
+            assert "tes_power_mw" not in d
+    assert len(list(tmp_path.glob("MM-*.yaml"))) == 10 and len(list(tmp_path.glob("SB-*.yaml"))) == 15
+
+
+def _result(q, rid, lb, ub):
+    d = vq.OUT / "SB" / rid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "weg_ab.json").write_text(json.dumps({"finished": "x", "year_final": {"bound_EUR": lb, "incumbent_EUR": ub, "width_pct": 0.05}}),
+                                   encoding="utf-8")
+
+
+def test_b5_waits_for_b2(q):
+    assert vq.b5_point() is None
+
+
+@pytest.mark.parametrize("hub,src,site,sep", [((100.0, 110.0), (80.0, 90.0), "source", True), ((80.0, 90.0), (100.0, 110.0), "hub", True),
+                                              ((100.0, 110.0), (105.0, 120.0), "hub", False), ((105.0, 120.0), (100.0, 110.0), "source", False)])
+def test_b5_site_rule(q, hub, src, site, sep):
+    _result(q, "SB-HK2-WP8-T146-hub", *hub)
+    _result(q, "SB-HK2-WP8-T146-source", *src)
+    s, how = vq.better_site_b2()
+    assert s == site and (("separated" in how) is sep) and (("OVERLAP" in how) is (not sep))
+    p = vq.b5_point()
+    assert p["run_id"] == f"SB-HK2RL35-WP8-T146-{site}" and p["part"] == "B5" and p["scenario"] == f"SB-{'S1' if site == 'hub' else 'S3'}-HK2RL35"
+
+
+def test_release_no_wp_takes_only_wp0_t0(q):
+    """Author release 2026-12-06: only the points without heat pump and without store (they do not depend on WRG1Q_MW)."""
+    ids = [p["run_id"] for p in vq.released(vq.sb_points(), "no-wp")]
+    assert ids == ["SB-HK0-WP0-T0-none", "SB-HK2-WP0-T0-none", "SB-HK2RL40-WP0-T0-none", "SB-HK2RL35-WP0-T0-none"]
+    assert not any("WP8" in i or "T146" in i for i in ids)
+    assert len(vq.released(vq.sb_points(), "all")) == len(vq.sb_points())
+    with pytest.raises(ValueError):
+        vq.released(vq.sb_points(), "everything")
+
+
+def test_release_stage2_order_and_exclusions(q):
+    """Author release 2026-12-06 (stage 2): WP0-T146-hub first, then B1 to B3 with WP8; B4 WP8 and B5 are not in the list (B5 follows B2)."""
+    ids = [p["run_id"] for p in vq.released(vq.sb_points(), "stage2")]
+    assert ids == ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub", "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",
+                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]
+    assert not any("RL" in i for i in ids)                            # B4 (RL40/RL35 WP0-T0, WP8-T0) is not part of stage 2
+    assert not any(i.endswith("WP0-T0-none") for i in ids)            # the no-wp points belong to the first queue, never started twice
+    for p in vq.released(vq.sb_points(), "stage2"):                   # every storage point of stage 2 carries the 50 MW connection
+        d = yaml.safe_load(Path(ROOT / p["design"] if not Path(p["design"]).is_absolute() else p["design"]).read_text(encoding="utf-8")) \
+            if False else yaml.safe_load((q / "designs" / f"{p['run_id']}.yaml").read_text(encoding="utf-8"))
+        if d["tes_mwh"] > 0:
+            assert d["tes_power_mw"] == 50.0
+
+
+def test_wait_for_old_lane(tmp_path, monkeypatch):
+    log = tmp_path / "old.log"
+    monkeypatch.setattr(vq, "STOP", tmp_path / "STOP")
+    log.write_text("[x] lane B: queue empty -- slot B idle\n", encoding="utf-8")
+    assert vq.wait_for_old_lane("B", log, poll_s=0) is True            # lane B of the old queue has run dry -> new lane B may start
+    (tmp_path / "STOP").write_text("", encoding="utf-8")
+    assert vq.wait_for_old_lane("A", log, poll_s=0) is False           # lane A is not released and STOP is set -> nothing starts
+
+
+def test_b5_lane_waits_for_b2_while_the_other_lane_runs(q, monkeypatch):
+    """B2 not finished and the other lane active -> the B5 lane waits (keeps its slot); nothing else active -> it gives up."""
+    monkeypatch.setattr(vq, "B5_POLL_S", 0)
+    monkeypatch.setattr(vq, "STOP", q / "STOP")
+    monkeypatch.setitem(vq.B5_STATE, "taken", False)
+    calls = {"n": 0}
+
+    def fake_b5():
+        calls["n"] += 1
+        return None if calls["n"] < 3 else {"run_id": "SB-HK2RL35-WP8-T146-source"}
+    monkeypatch.setattr(vq, "b5_point", fake_b5)
+    vq.ACTIVE.clear(); vq.ACTIVE.add("A")
+    p = vq.take_b5("B")
+    assert p == {"run_id": "SB-HK2RL35-WP8-T146-source"} and calls["n"] == 3
+    monkeypatch.setitem(vq.B5_STATE, "taken", False)
+    monkeypatch.setattr(vq, "b5_point", lambda: None)
+    vq.ACTIVE.clear()
+    assert vq.take_b5("B") is None                                    # nobody else runs -> B2 can never finish -> give up, report
+
+
+def test_runs_log_wrg_unit_flag():
+    import scripts.paper_2.v12.runs_log as rl
+    assert rl.wrg_unit_flag(8.0, confirmed=False) == "yes"            # heat pump: the source limit acts, unit unconfirmed
+    assert rl.wrg_unit_flag(0.0, confirmed=False) == "no_hp"          # WP0: the series is not used
+    assert rl.wrg_unit_flag(None, confirmed=False) == "no_hp"
+    assert rl.wrg_unit_flag(8.0, confirmed=True) == "no_confirmed"    # only after the author's answer is stored

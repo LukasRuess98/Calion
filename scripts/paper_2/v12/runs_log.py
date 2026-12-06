@@ -192,6 +192,22 @@ def point_row(work: Path, name: str) -> dict | None:
     return out
 
 
+# v14 (author 2026-12-06): the unit of the heat-pump source series WRG1Q_MW is not confirmed (origin of the raw numbers undocumented, see
+# docs/paper_2/agent_reports/v14/tables/wrg1q_herkunft.md). Every v14 point with a heat pump carries wrg_unit_unconfirmed = "yes" in
+# runs_v14.csv until the author's answer is stored in WRG_UNIT_CONFIRMED.txt (the file holds his answer, never create it without it).
+# Points without a heat pump (WP0) do not use the series: "no_hp".
+WRG_CONFIRMED = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "WRG_UNIT_CONFIRMED.txt"
+
+
+def wrg_unit_flag(wp_mw, confirmed: bool | None = None) -> str:
+    confirmed = WRG_CONFIRMED.exists() if confirmed is None else confirmed
+    try:
+        has_hp = float(wp_mw) > 0
+    except (TypeError, ValueError):
+        has_hp = False
+    return "no_hp" if not has_hp else ("no_confirmed" if confirmed else "yes")
+
+
 def stufe1_rows(out_base: Path) -> list[dict]:
     rows = []
     s1 = out_base / "stufe1"
@@ -237,6 +253,9 @@ def main():
     for r in rows:
         r["method"] = "Weg A (test)"
     rows += stufe1_rows(Path(a.out_base))
+    if Path(a.out_base).name == "v14":
+        for r in rows:
+            r["wrg_unit_unconfirmed"] = wrg_unit_flag(r.get("WP_MW"))
     cols = list(dict.fromkeys(k for r in rows for k in r))
     Path(a.csv).parent.mkdir(parents=True, exist_ok=True)
     with open(a.csv, "w", newline="", encoding="utf-8") as f:

@@ -20,6 +20,11 @@ without a passed alignment test for the current model-code key (align_test.requi
 Results: output/v14/stufe1/SB/<point>/ ; log output/v14/_launch/stufe1d_queue.log (stdout) ; table docs/paper_2/agent_reports/v14/runs_v14.csv.
 Release stages (author, 2026-12-06): `--release no-wp` takes only the points WITHOUT a heat pump and without a store (WP0-T0 of HK0, HK2,
 HK2RL40, HK2RL35; they do not depend on WRG1Q_MW) and no B5; the WP points stay locked until the unit of WRG1Q_MW is clarified.
+`--release stage2` (author, 2026-12-06, after the no-wp points): WP0-T146-hub of HK2 and HK0 first (50 MW connection, no heat pump), then B1 to B3
+with WP8 UNDER RESERVATION (unit of WRG1Q_MW unconfirmed: runs_log.py marks every heat-pump point wrg_unit_unconfirmed = yes in runs_v14.csv until
+the author's answer is stored), then B5 at the better site of B2. NOT released: the two B4 WP8 points (RL40/RL35 WP8-T0). Started with
+`--after-log <log of the no-wp queue>`: each lane waits until the same lane of that queue has logged "queue empty", so no lane idles and
+never more than two computations run (two-run rule).
 `--release all` (default) is the full order. Memmingen is not in this queue at all.
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
@@ -79,12 +84,22 @@ def sb_points():
     return p
 
 
+STAGE2 = ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub",                                   # no heat pump, 50 MW connection
+          "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",                                      # B1 (WP8, under reservation)
+          "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source",                                 # B2
+          "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]                                 # B3
+
+
 def released(points, release: str):
-    """Author release stage: 'no-wp' = only WP0-T0 (no heat pump, no store); 'all' = every point of the order."""
+    """Author release stage: 'no-wp' = only WP0-T0 (no heat pump, no store); 'stage2' = WP0-T146-hub, then B1 to B3 with WP8 (B5 follows
+    after B2, B4 WP8 not released); 'all' = every point of the order."""
     if release == "all":
         return list(points)
     if release == "no-wp":
         return [q for q in points if q["wp"] == 0 and q["tes"] == 0]
+    if release == "stage2":
+        by = {q["run_id"]: q for q in points}
+        return [by[r] for r in STAGE2]
     raise ValueError(f"unknown release stage {release!r}")
 
 
@@ -215,7 +230,48 @@ B5_LOCK = threading.Lock()
 B5_STATE = {"taken": False}
 
 
-def worker(cpus, lane):
+def wait_for_old_lane(lane, old_log: Path, poll_s: int = 30) -> bool:
+    """Block until the same lane of the earlier queue has finished its last point (its log says so). False if STOP appeared."""
+    pats = (f"lane {lane}: queue empty", f"lane {lane}: STOP file present", "v14 queue finished")
+    log(f"lane {lane}: waits for lane {lane} of the earlier queue ({_rel(old_log)})")
+    while True:
+        if STOP.exists():
+            log(f"lane {lane}: STOP file present while waiting -- nothing started")
+            return False
+        txt = old_log.read_text(encoding="utf-8", errors="replace") if old_log.exists() else ""
+        if any(p in txt for p in pats):
+            log(f"lane {lane}: the earlier queue released lane {lane}")
+            return True
+        time.sleep(poll_s)
+
+
+RUN_LOCK = threading.Lock()
+ACTIVE: set = set()                    # lanes that are running a point right now
+B5_POLL_S = 300
+
+
+def take_b5(lane):
+    """B5 is the last point and needs both B2 points finished (its site is the better one of B2). If B2 is still running in the other lane this
+    lane WAITS (it does not give its slot up); it gives up only when no other lane is running anything, or on STOP."""
+    while True:
+        with B5_LOCK:
+            if B5_STATE["taken"]:
+                return None
+            p = b5_point()
+            if p is not None:
+                B5_STATE["taken"] = True
+                return p
+        with RUN_LOCK:
+            others = bool(ACTIVE - {lane})
+        if STOP.exists() or not others:
+            return None
+        log(f"lane {lane}: B5 waits for B2 (the other lane is still running)")
+        time.sleep(B5_POLL_S)
+
+
+def worker(cpus, lane, after_log: Path | None = None):
+    if after_log is not None and not wait_for_old_lane(lane, after_log):
+        return
     while True:
         if STOP.exists():
             log(f"lane {lane}: STOP file present -- nothing new is started, slot {lane} idle after the running point")
@@ -223,28 +279,33 @@ def worker(cpus, lane):
         try:
             p = SBQ.get_nowait()
         except queue.Empty:
-            with B5_LOCK:                                      # B5 last, once; B2 is long finished by then (it is queued before)
-                p = None if B5_STATE["taken"] else b5_point()
-                B5_STATE["taken"] = B5_STATE["taken"] or p is not None
+            p = take_b5(lane)
             if p is None:
                 log(f"lane {lane}: queue empty -- slot {lane} idle")
                 return
-        run_sb(p, cpus)
+        with RUN_LOCK:
+            ACTIVE.add(lane)
+        try:
+            run_sb(p, cpus)
+        finally:
+            with RUN_LOCK:
+                ACTIVE.discard(lane)
 
 
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "all"], default="all")
+    ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     a = ap.parse_args()
-    B5_STATE["taken"] = a.release != "all"                      # B5 is a WP point: not released with 'no-wp'
+    B5_STATE["taken"] = a.release not in ("all", "stage2")      # B5 is a WP point: not released with 'no-wp'
     pts = released(sb_points(), a.release)
     for _p in pts:
         SBQ.put(_p)
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
     log(f"v14 queue start (release {a.release}), alignment key {require()}, {SBQ.qsize()} points"
-        f"{' (+ B5 after B2)' if a.release == 'all' else ''}: {[q['run_id'] for q in pts]}")
-    ts = [threading.Thread(target=worker, args=("0-15", "A")), threading.Thread(target=worker, args=("16-31", "B"))]
+        f"{' (+ B5 after B2)' if a.release in ('all', 'stage2') else ''}: {[q['run_id'] for q in pts]}")
+    ts = [threading.Thread(target=worker, args=("0-15", "A", a.after_log)), threading.Thread(target=worker, args=("16-31", "B", a.after_log))]
     for t in ts:
         t.start()
         time.sleep(20)          # lane B starts after A's driver has read the alignment key and begun its precompute

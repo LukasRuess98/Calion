@@ -1,0 +1,422 @@
+{
+ "rows": [
+  {
+   "stage": "läuft",
+   "point": "SB-HK0-WP0-T0-none",
+   "analogues": [
+    [
+     "v12:SB-HK0-WP0-T0-none",
+     5.0,
+     5.0
+    ]
+   ],
+   "low_h": 5.0216666666666665,
+   "plan_h": 5.0216666666666665,
+   "high_h": 5.0216666666666665
+  },
+  {
+   "stage": "läuft",
+   "point": "SB-HK2-WP0-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP0-T0-none",
+     4.7,
+     4.7
+    ],
+    [
+     "v13:SB-HK2RL40-WP0-T0-none",
+     4.7,
+     4.7
+    ],
+    [
+     "v12:SB-HK2-WP0-T0-none",
+     9.3,
+     9.4
+    ]
+   ],
+   "low_h": 4.664722222222222,
+   "plan_h": 4.664722222222222,
+   "high_h": 9.340277777777779
+  },
+  {
+   "stage": "läuft",
+   "point": "SB-HK2RL40-WP0-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL40-WP0-T0-none",
+     4.7,
+     4.7
+    ]
+   ],
+   "low_h": 4.664722222222222,
+   "plan_h": 4.664722222222222,
+   "high_h": 4.664722222222222
+  },
+  {
+   "stage": "läuft",
+   "point": "SB-HK2RL35-WP0-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP0-T0-none",
+     4.7,
+     4.7
+    ]
+   ],
+   "low_h": 4.670277777777778,
+   "plan_h": 4.670277777777778,
+   "high_h": 4.670277777777778
+  },
+  {
+   "stage": "Stufe 2",
+   "point": "SB-HK2-WP0-T146-hub",
+   "analogues": [
+    [
+     "v12:SB-HK2-WP0-T146-hub",
+     12.4,
+     12.4
+    ],
+    [
+     "v12:SB-HK0-WP0-T146-hub",
+     5.8,
+     5.8
+    ]
+   ],
+   "low_h": 5.791666666666667,
+   "plan_h": 12.35361111111111,
+   "high_h": 12.35361111111111
+  },
+  {
+   "stage": "Stufe 2",
+   "point": "SB-HK0-WP0-T146-hub",
+   "analogues": [
+    [
+     "v13:SB-HK0-WP0-T146-hub",
+     19.7,
+     20.4
+    ],
+    [
+     "v12:SB-HK0-WP0-T146-hub",
+     5.8,
+     5.8
+    ]
+   ],
+   "low_h": 5.791666666666667,
+   "plan_h": 19.684166666666666,
+   "high_h": 19.684166666666666
+  },
+  {
+   "stage": "Stufe 2 B1",
+   "point": "SB-HK0-WP8-T0-none",
+   "analogues": [
+    [
+     "v12:SB-HK0-WP8-T0-none",
+     5.2,
+     5.2
+    ]
+   ],
+   "low_h": 5.168333333333333,
+   "plan_h": 5.168333333333333,
+   "high_h": 5.168333333333333
+  },
+  {
+   "stage": "Stufe 2 B1",
+   "point": "SB-HK2-WP8-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP8-T0-none",
+     4.9,
+     4.9
+    ],
+    [
+     "v13:SB-HK2RL40-WP8-T0-none",
+     4.7,
+     4.7
+    ],
+    [
+     "v12:SB-HK2-WP8-T0-none",
+     9.4,
+     9.4
+    ]
+   ],
+   "low_h": 4.671111111111111,
+   "plan_h": 4.894444444444445,
+   "high_h": 9.365
+  },
+  {
+   "stage": "Stufe 2 B2",
+   "point": "SB-HK2-WP8-T146-hub",
+   "analogues": [
+    [
+     "v13:SB-HK2-WP8-T146-hub-cap42",
+     12.1,
+     12.1
+    ],
+    [
+     "v12:SB-HK2-WP8-T146-hub",
+     2.0,
+     2.0
+    ]
+   ],
+   "low_h": 1.9977777777777779,
+   "plan_h": 12.098888888888888,
+   "high_h": 12.098888888888888
+  },
+  {
+   "stage": "Stufe 2 B2",
+   "point": "SB-HK2-WP8-T146-source",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP8-T146-source",
+     20.1,
+     20.2
+    ],
+    [
+     "v13:SB-HK2RL40-WP8-T146-source",
+     22.4,
+     22.4
+    ],
+    [
+     "v12:SB-HK2-WP8-T146-source",
+     4.4,
+     4.4
+    ]
+   ],
+   "low_h": 4.354444444444445,
+   "plan_h": 20.129722222222224,
+   "high_h": 22.35972222222222
+  },
+  {
+   "stage": "Stufe 2 B3",
+   "point": "SB-HK0-WP8-T146-hub",
+   "analogues": [
+    [
+     "v13:SB-HK0-WP8-T146-hub",
+     22.8,
+     22.8
+    ],
+    [
+     "v13:SB-HK0-WP8-T146-hub-cap25",
+     22.1,
+     22.2
+    ],
+    [
+     "v12:SB-HK0-WP8-T146-hub",
+     9.7,
+     9.7
+    ]
+   ],
+   "low_h": 9.683333333333334,
+   "plan_h": 22.837777777777777,
+   "high_h": 22.837777777777777
+  },
+  {
+   "stage": "Stufe 2 B3",
+   "point": "SB-HK0-WP8-T146-source",
+   "analogues": [
+    [
+     "v12:SB-HK0-WP8-T146-source",
+     18.1,
+     18.1
+    ]
+   ],
+   "low_h": 18.10361111111111,
+   "plan_h": 18.10361111111111,
+   "high_h": 18.10361111111111
+  },
+  {
+   "stage": "Stufe 2 B5",
+   "point": "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP8-T146-source",
+     20.1,
+     20.2
+    ],
+    [
+     "v13:SB-HK2RL40-WP8-T146-source",
+     22.4,
+     22.4
+    ]
+   ],
+   "low_h": 20.129722222222224,
+   "plan_h": 20.129722222222224,
+   "high_h": 22.35972222222222
+  }
+ ],
+ "cases": {
+  "low": {
+   "noqueue_free_h": [
+    9.329444444444444,
+    9.691944444444445
+   ],
+   "stage2_end_h": 51.96555555555556,
+   "stage2_end": "Tue 08.12. 23:51",
+   "stage2_serial_h": 75.69166666666666,
+   "noqueue_end": "Mon 07.12. 05:35",
+   "schedule": [
+    [
+     "SB-HK2-WP0-T146-hub",
+     9.3,
+     15.1
+    ],
+    [
+     "SB-HK0-WP0-T146-hub",
+     9.7,
+     15.5
+    ],
+    [
+     "SB-HK0-WP8-T0-none",
+     15.1,
+     20.3
+    ],
+    [
+     "SB-HK2-WP8-T0-none",
+     15.5,
+     20.2
+    ],
+    [
+     "SB-HK2-WP8-T146-hub",
+     20.2,
+     22.2
+    ],
+    [
+     "SB-HK2-WP8-T146-source",
+     20.3,
+     24.6
+    ],
+    [
+     "SB-HK0-WP8-T146-hub",
+     22.2,
+     31.8
+    ],
+    [
+     "SB-HK0-WP8-T146-source",
+     24.6,
+     42.7
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     31.8,
+     52.0
+    ]
+   ],
+   "stage2_end_plus30": "Wed 09.12. 12:32"
+  },
+  "plan": {
+   "noqueue_free_h": [
+    9.329444444444444,
+    9.691944444444445
+   ],
+   "stage2_end_h": 84.44250000000001,
+   "stage2_end": "Thu 10.12. 08:20",
+   "stage2_serial_h": 135.40027777777777,
+   "noqueue_end": "Mon 07.12. 05:35",
+   "schedule": [
+    [
+     "SB-HK2-WP0-T146-hub",
+     9.3,
+     21.7
+    ],
+    [
+     "SB-HK0-WP0-T146-hub",
+     9.7,
+     29.4
+    ],
+    [
+     "SB-HK0-WP8-T0-none",
+     21.7,
+     26.9
+    ],
+    [
+     "SB-HK2-WP8-T0-none",
+     26.9,
+     31.7
+    ],
+    [
+     "SB-HK2-WP8-T146-hub",
+     29.4,
+     41.5
+    ],
+    [
+     "SB-HK2-WP8-T146-source",
+     31.7,
+     51.9
+    ],
+    [
+     "SB-HK0-WP8-T146-hub",
+     41.5,
+     64.3
+    ],
+    [
+     "SB-HK0-WP8-T146-source",
+     51.9,
+     70.0
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     64.3,
+     84.4
+    ]
+   ],
+   "stage2_end_plus30": "Fri 11.12. 06:46"
+  },
+  "high": {
+   "noqueue_free_h": [
+    9.686388888888889,
+    14.010555555555555
+   ],
+   "stage2_end_h": 90.99111111111111,
+   "stage2_end": "Thu 10.12. 14:53",
+   "stage2_serial_h": 144.33083333333332,
+   "noqueue_end": "Mon 07.12. 09:54",
+   "schedule": [
+    [
+     "SB-HK2-WP0-T146-hub",
+     9.7,
+     22.0
+    ],
+    [
+     "SB-HK0-WP0-T146-hub",
+     14.0,
+     33.7
+    ],
+    [
+     "SB-HK0-WP8-T0-none",
+     22.0,
+     27.2
+    ],
+    [
+     "SB-HK2-WP8-T0-none",
+     27.2,
+     36.6
+    ],
+    [
+     "SB-HK2-WP8-T146-hub",
+     33.7,
+     45.8
+    ],
+    [
+     "SB-HK2-WP8-T146-source",
+     36.6,
+     58.9
+    ],
+    [
+     "SB-HK0-WP8-T146-hub",
+     45.8,
+     68.6
+    ],
+    [
+     "SB-HK0-WP8-T146-source",
+     58.9,
+     77.0
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     68.6,
+     91.0
+    ]
+   ],
+   "stage2_end_plus30": "Fri 11.12. 13:59"
+  }
+ }
+}
