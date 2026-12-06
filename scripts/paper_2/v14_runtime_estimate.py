@@ -36,10 +36,11 @@ POINTS = [
      "v13:SB-HK2RL35-WP8-T146-source"),
     ("Stufe 2 B3", "SB-HK0-WP8-T146-hub", ["v13:SB-HK0-WP8-T146-hub", "v13:SB-HK0-WP8-T146-hub-cap25", "v12:SB-HK0-WP8-T146-hub"], "v13:SB-HK0-WP8-T146-hub"),
     ("Stufe 2 B3", "SB-HK0-WP8-T146-source", ["v12:SB-HK0-WP8-T146-source"], "v12:SB-HK0-WP8-T146-source"),
+    ("Stufe 2 B4", "SB-HK2RL35-WP8-T0-none", ["v13:SB-HK2RL35-WP8-T0-none"], "v13:SB-HK2RL35-WP8-T0-none"),
     ("Stufe 2 B5", "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)", ["v13:SB-HK2RL35-WP8-T146-source", "v13:SB-HK2RL40-WP8-T146-source"],
      "v13:SB-HK2RL35-WP8-T146-source"),
+    ("Stufe 2 B4 nach B5", "SB-HK2RL40-WP8-T0-none", ["v13:SB-HK2RL40-WP8-T0-none"], "v13:SB-HK2RL40-WP8-T0-none"),
 ]
-NOT_RELEASED = [("B4 WP8", "SB-HK2RL40-WP8-T0-none", "v13:SB-HK2RL40-WP8-T0-none"), ("B4 WP8", "SB-HK2RL35-WP8-T0-none", "v13:SB-HK2RL35-WP8-T0-none")]
 
 
 def load() -> dict:
@@ -51,14 +52,18 @@ def load() -> dict:
     return d
 
 
-def simulate(durs: list[float], lane_free: list[float]) -> tuple[float, list[tuple[int, float, float]]]:
-    """Greedy two-lane schedule in queue order; lane_free = hours (after START_NOQUEUE) at which each lane becomes free."""
+def simulate(durs: list[float], lane_free: list[float], after: dict | None = None) -> tuple[float, list[tuple[int, float, float]]]:
+    """Greedy two-lane schedule in queue order; lane_free = hours (after START_NOQUEUE) at which each lane becomes free.
+    after = {item index: [indices that must have ended first]} (B5 needs both B2 points; the lane waits, it is not given up)."""
     free = list(lane_free)
     sched = []
+    ends = {}
     for i, h in enumerate(durs):
         k = min(range(2), key=lambda j: free[j])
-        sched.append((i, free[k], free[k] + h))
-        free[k] += h
+        start = max([free[k]] + [ends[j] for j in (after or {}).get(i, [])])
+        sched.append((i, start, start + h))
+        ends[i] = start + h
+        free[k] = start + h
     return max(free), sched
 
 
@@ -76,7 +81,10 @@ def main():
         dur = [r[f"{case}_h"] for r in run]
         # no-wp queue: points pulled in order [HK0, HK2, RL40, RL35]; lane A starts HK0, lane B HK2 (1 min later, neglected)
         free_lanes = sorted(_free_after(dur))
-        end, sched = simulate([r[f"{case}_h"] for r in st2], free_lanes)
+        names = [r["point"] for r in st2]
+        b2 = [names.index("SB-HK2-WP8-T146-hub"), names.index("SB-HK2-WP8-T146-source")]
+        b5 = next(i for i, n in enumerate(names) if n.startswith("SB-HK2RL35-WP8-T146"))
+        end, sched = simulate([r[f"{case}_h"] for r in st2], free_lanes, {b5: b2})
         res[case] = {"noqueue_free_h": free_lanes, "stage2_end_h": end,
                      "stage2_end": (START_NOQUEUE + timedelta(hours=end)).strftime("%a %d.%m. %H:%M"),
                      "stage2_serial_h": sum(r[f"{case}_h"] for r in st2),

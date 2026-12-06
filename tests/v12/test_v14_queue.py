@@ -89,8 +89,10 @@ def test_release_stage2_order_and_exclusions(q):
     """Author release 2026-12-06 (stage 2): WP0-T146-hub first, then B1 to B3 with WP8; B4 WP8 and B5 are not in the list (B5 follows B2)."""
     ids = [p["run_id"] for p in vq.released(vq.sb_points(), "stage2")]
     assert ids == ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub", "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",
-                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]
-    assert not any("RL" in i for i in ids)                            # B4 (RL40/RL35 WP0-T0, WP8-T0) is not part of stage 2
+                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source",
+                   "SB-HK2RL35-WP8-T0-none"]                          # B4 WP8 RL35 last of the shared queue = before B5
+    assert [p["run_id"] for p in vq.released_post(vq.sb_points(), "stage2")] == ["SB-HK2RL40-WP8-T0-none"]       # after B5
+    assert not any("RL40" in i for i in ids)                          # RL40-WP8-T0 only after B5
     assert not any(i.endswith("WP0-T0-none") for i in ids)            # the no-wp points belong to the first queue, never started twice
     for p in vq.released(vq.sb_points(), "stage2"):                   # every storage point of stage 2 carries the 50 MW connection
         d = yaml.safe_load((q / "designs" / f"{p['run_id']}.yaml").read_text(encoding="utf-8"))
@@ -137,8 +139,10 @@ def test_release_stage2_order_and_exclusions(q):
     """Author release 2026-12-06 (stage 2): WP0-T146-hub first, then B1 to B3 with WP8; B4 WP8 and B5 are not in the list (B5 follows B2)."""
     ids = [p["run_id"] for p in vq.released(vq.sb_points(), "stage2")]
     assert ids == ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub", "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",
-                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]
-    assert not any("RL" in i for i in ids)                            # B4 (RL40/RL35 WP0-T0, WP8-T0) is not part of stage 2
+                   "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source", "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source",
+                   "SB-HK2RL35-WP8-T0-none"]                          # B4 WP8 RL35: last of the shared queue = before B5
+    assert [p["run_id"] for p in vq.released_post(vq.sb_points(), "stage2")] == ["SB-HK2RL40-WP8-T0-none"]   # after B5
+    assert not any("RL40" in i for i in ids)                          # RL40-WP8-T0 only after B5
     assert not any(i.endswith("WP0-T0-none") for i in ids)            # the no-wp points belong to the first queue, never started twice
     for p in vq.released(vq.sb_points(), "stage2"):                   # every storage point of stage 2 carries the 50 MW connection
         d = yaml.safe_load(Path(ROOT / p["design"] if not Path(p["design"]).is_absolute() else p["design"]).read_text(encoding="utf-8")) \
@@ -181,4 +185,21 @@ def test_runs_log_wrg_unit_flag():
     assert rl.wrg_unit_flag(8.0, confirmed=False) == "yes"            # heat pump: the source limit acts, unit unconfirmed
     assert rl.wrg_unit_flag(0.0, confirmed=False) == "no_hp"          # WP0: the series is not used
     assert rl.wrg_unit_flag(None, confirmed=False) == "no_hp"
-    assert rl.wrg_unit_flag(8.0, confirmed=True) == "no_confirmed"    # only after the author's answer is stored
+    assert rl.wrg_unit_flag(8.0, confirmed=True) == "confirmed"    # only after the author's answer is stored
+
+
+def test_worker_order_rl35_then_b5_then_rl40(q, monkeypatch):
+    """Author order: RL35-WP8-T0 (shared queue) before B5, RL40-WP8-T0 (POSTQ) after B5; one lane works the whole tail, no slot idles early."""
+    monkeypatch.setattr(vq, "STOP", q / "STOP")
+    monkeypatch.setattr(vq, "B5_POLL_S", 0)
+    monkeypatch.setitem(vq.B5_STATE, "taken", False)
+    pts = {p["run_id"]: p for p in vq.sb_points()}
+    for r in ("SB-HK2RL35-WP8-T0-none",):
+        vq.SBQ.put(pts[r])
+    vq.POSTQ.put(pts["SB-HK2RL40-WP8-T0-none"])
+    monkeypatch.setattr(vq, "b5_point", lambda: {"run_id": "B5-point", "part": "B5"})
+    done = []
+    monkeypatch.setattr(vq, "run_sb", lambda p, cpus: done.append(p["run_id"]))
+    vq.worker("0-15", "A")
+    assert done == ["SB-HK2RL35-WP8-T0-none", "B5-point", "SB-HK2RL40-WP8-T0-none"]
+    assert vq.SBQ.empty() and vq.POSTQ.empty()

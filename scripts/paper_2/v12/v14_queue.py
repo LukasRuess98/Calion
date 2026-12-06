@@ -22,7 +22,8 @@ Release stages (author, 2026-12-06): `--release no-wp` takes only the points WIT
 HK2RL40, HK2RL35; they do not depend on WRG1Q_MW) and no B5; the WP points stay locked until the unit of WRG1Q_MW is clarified.
 `--release stage2` (author, 2026-12-06, after the no-wp points): WP0-T146-hub of HK2 and HK0 first (50 MW connection, no heat pump), then B1 to B3
 with WP8 UNDER RESERVATION (unit of WRG1Q_MW unconfirmed: runs_log.py marks every heat-pump point wrg_unit_unconfirmed = yes in runs_v14.csv until
-the author's answer is stored), then B5 at the better site of B2. NOT released: the two B4 WP8 points (RL40/RL35 WP8-T0). Started with
+the author's answer is stored), then B4 WP8 (author, later the same day): RL35-WP8-T0 BEFORE B5 (it is the last point of the shared queue, so the
+lane that would otherwise wait for B2 takes it), B5 at the better site of B2, RL40-WP8-T0 AFTER B5 (POSTQ). Started with
 `--after-log <log of the no-wp queue>`: each lane waits until the same lane of that queue has logged "queue empty", so no lane idles and
 never more than two computations run (two-run rule).
 `--release all` (default) is the full order. Memmingen is not in this queue at all.
@@ -87,12 +88,14 @@ def sb_points():
 STAGE2 = ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub",                                   # no heat pump, 50 MW connection
           "SB-HK0-WP8-T0-none", "SB-HK2-WP8-T0-none",                                      # B1 (WP8, under reservation)
           "SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source",                                 # B2
-          "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source"]                                 # B3
+          "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source",                                 # B3
+          "SB-HK2RL35-WP8-T0-none"]                                                        # B4 WP8, before B5 (the reference of B5's storage value)
+STAGE2_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # B4 WP8, after B5
 
 
 def released(points, release: str):
-    """Author release stage: 'no-wp' = only WP0-T0 (no heat pump, no store); 'stage2' = WP0-T146-hub, then B1 to B3 with WP8 (B5 follows
-    after B2, B4 WP8 not released); 'all' = every point of the order."""
+    """Author release stage: 'no-wp' = only WP0-T0 (no heat pump, no store); 'stage2' = WP0-T146-hub, then B1 to B3 with WP8, then
+    RL35-WP8-T0 (B5 follows after B2, RL40-WP8-T0 after B5, see released_post); 'all' = every point of the order."""
     if release == "all":
         return list(points)
     if release == "no-wp":
@@ -101,6 +104,12 @@ def released(points, release: str):
         by = {q["run_id"]: q for q in points}
         return [by[r] for r in STAGE2]
     raise ValueError(f"unknown release stage {release!r}")
+
+
+def released_post(points, release: str):
+    """Points that run only AFTER B5 has been taken (author order: RL40-WP8-T0 after B5)."""
+    by = {q["run_id"]: q for q in points}
+    return [by[r] for r in STAGE2_POST] if release == "stage2" else []
 
 
 def _interval(rid: str):
@@ -224,6 +233,7 @@ def run_sb(p, cpus):
 
 
 SBQ: "queue.Queue" = queue.Queue()
+POSTQ: "queue.Queue" = queue.Queue()          # points that run after B5 has been taken
 
 
 B5_LOCK = threading.Lock()
@@ -280,9 +290,13 @@ def worker(cpus, lane, after_log: Path | None = None):
             p = SBQ.get_nowait()
         except queue.Empty:
             p = take_b5(lane)
-            if p is None:
-                log(f"lane {lane}: queue empty -- slot {lane} idle")
-                return
+            if p is None:                                      # B5 is taken (by this or the other lane) -> the points that follow B5
+                try:
+                    p = POSTQ.get_nowait()
+                    log(f"lane {lane}: B5 is taken, takes {p['run_id']} (after B5)")
+                except queue.Empty:
+                    log(f"lane {lane}: queue empty -- slot {lane} idle")
+                    return
         with RUN_LOCK:
             ACTIVE.add(lane)
         try:
@@ -302,9 +316,13 @@ def main():
     pts = released(sb_points(), a.release)
     for _p in pts:
         SBQ.put(_p)
+    post = released_post(sb_points(), a.release)
+    for _p in post:
+        POSTQ.put(_p)
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
     log(f"v14 queue start (release {a.release}), alignment key {require()}, {SBQ.qsize()} points"
-        f"{' (+ B5 after B2)' if a.release in ('all', 'stage2') else ''}: {[q['run_id'] for q in pts]}")
+        f"{' (+ B5 after B2)' if a.release in ('all', 'stage2') else ''}: {[q['run_id'] for q in pts]}"
+        f"{' + after B5: ' + str([q['run_id'] for q in post]) if post else ''}")
     ts = [threading.Thread(target=worker, args=("0-15", "A", a.after_log)), threading.Thread(target=worker, args=("16-31", "B", a.after_log))]
     for t in ts:
         t.start()

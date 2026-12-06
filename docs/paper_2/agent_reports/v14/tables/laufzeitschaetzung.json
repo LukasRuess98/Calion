@@ -224,6 +224,20 @@
    "high_h": 18.10361111111111
   },
   {
+   "stage": "Stufe 2 B4",
+   "point": "SB-HK2RL35-WP8-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL35-WP8-T0-none",
+     4.9,
+     4.9
+    ]
+   ],
+   "low_h": 4.894444444444445,
+   "plan_h": 4.894444444444445,
+   "high_h": 4.894444444444445
+  },
+  {
    "stage": "Stufe 2 B5",
    "point": "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
    "analogues": [
@@ -241,6 +255,20 @@
    "low_h": 20.129722222222224,
    "plan_h": 20.129722222222224,
    "high_h": 22.35972222222222
+  },
+  {
+   "stage": "Stufe 2 B4 nach B5",
+   "point": "SB-HK2RL40-WP8-T0-none",
+   "analogues": [
+    [
+     "v13:SB-HK2RL40-WP8-T0-none",
+     4.7,
+     4.7
+    ]
+   ],
+   "low_h": 4.671111111111111,
+   "plan_h": 4.671111111111111,
+   "high_h": 4.671111111111111
   }
  ],
  "cases": {
@@ -249,9 +277,9 @@
     9.329444444444444,
     9.691944444444445
    ],
-   "stage2_end_h": 51.96555555555556,
-   "stage2_end": "Tue 08.12. 23:51",
-   "stage2_serial_h": 75.69166666666666,
+   "stage2_end_h": 56.86,
+   "stage2_end": "Wed 09.12. 04:45",
+   "stage2_serial_h": 85.25722222222223,
    "noqueue_end": "Mon 07.12. 05:35",
    "schedule": [
     [
@@ -295,21 +323,31 @@
      42.7
     ],
     [
-     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     "SB-HK2RL35-WP8-T0-none",
      31.8,
-     52.0
+     36.7
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     36.7,
+     56.9
+    ],
+    [
+     "SB-HK2RL40-WP8-T0-none",
+     42.7,
+     47.4
     ]
    ],
-   "stage2_end_plus30": "Wed 09.12. 12:32"
+   "stage2_end_plus30": "Wed 09.12. 18:54"
   },
   "plan": {
    "noqueue_free_h": [
     9.329444444444444,
     9.691944444444445
    ],
-   "stage2_end_h": 84.44250000000001,
-   "stage2_end": "Thu 10.12. 08:20",
-   "stage2_serial_h": 135.40027777777777,
+   "stage2_end_h": 89.33694444444446,
+   "stage2_end": "Thu 10.12. 13:14",
+   "stage2_serial_h": 144.96583333333334,
    "noqueue_end": "Mon 07.12. 05:35",
    "schedule": [
     [
@@ -353,21 +391,31 @@
      70.0
     ],
     [
-     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     "SB-HK2RL35-WP8-T0-none",
      64.3,
-     84.4
+     69.2
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     69.2,
+     89.3
+    ],
+    [
+     "SB-HK2RL40-WP8-T0-none",
+     70.0,
+     74.7
     ]
    ],
-   "stage2_end_plus30": "Fri 11.12. 06:46"
+   "stage2_end_plus30": "Fri 11.12. 13:07"
   },
   "high": {
    "noqueue_free_h": [
     9.686388888888889,
     14.010555555555555
    ],
-   "stage2_end_h": 90.99111111111111,
-   "stage2_end": "Thu 10.12. 14:53",
-   "stage2_serial_h": 144.33083333333332,
+   "stage2_end_h": 95.88555555555556,
+   "stage2_end": "Thu 10.12. 19:47",
+   "stage2_serial_h": 153.89638888888888,
    "noqueue_end": "Mon 07.12. 09:54",
    "schedule": [
     [
@@ -411,12 +459,22 @@
      77.0
     ],
     [
-     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     "SB-HK2RL35-WP8-T0-none",
      68.6,
-     91.0
+     73.5
+    ],
+    [
+     "SB-HK2RL35-WP8-T146-(besserer Standort aus B2)",
+     73.5,
+     95.9
+    ],
+    [
+     "SB-HK2RL40-WP8-T0-none",
+     77.0,
+     81.7
     ]
    ],
-   "stage2_end_plus30": "Fri 11.12. 13:59"
+   "stage2_end_plus30": "Fri 11.12. 20:20"
   }
  }
 }
