@@ -27,14 +27,24 @@ def _run(tmp_path, scen, **extra):
     return R, json.loads((out / "validation.json").read_text())
 
 
-@pytest.mark.parametrize("scen", ["SB-S0-HK0-PIN0", "MM-S0-HK0-PIN0"])
+# v14 A6: no Memmingen run (a solve) until the author released the Memmingen data -- the loader refuses the file (consumer gaps).
+# The MM case is switched on again with the release.
+SCENS = ["SB-S0-HK0-PIN0", pytest.param("MM-S0-HK0-PIN0", marks=pytest.mark.skip(reason="v14 A6: Memmingen data not released, loader refuses the file"))]
+
+
+@pytest.mark.parametrize("scen", SCENS)
 def test_fixed_balance_closes(tmp_path, scen):
     R, v = _run(tmp_path, scen)
     assert max(abs(x) for x in R) < 1e-5, (min(R), max(R))
     assert v["system_balance"]["status"] == "ok"
 
 
-@pytest.mark.parametrize("scen", ["SB-S0-HK0-PIN0", "MM-S0-HK0-PIN0"])
+# v14 A6: no Memmingen run (a solve) until the author released the Memmingen data -- the loader refuses the file (consumer gaps).
+# The MM case is switched on again with the release.
+SCENS = ["SB-S0-HK0-PIN0", pytest.param("MM-S0-HK0-PIN0", marks=pytest.mark.skip(reason="v14 A6: Memmingen data not released, loader refuses the file"))]
+
+
+@pytest.mark.parametrize("scen", SCENS)
 def test_legacy_shows_offset(tmp_path, scen):
     R, _ = _run(tmp_path, scen, CALION_LEGACY_JUNCTION_ENERGY="1")
     assert sum(R) > 0.5 and min(R) > -1e-6
