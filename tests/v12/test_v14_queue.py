@@ -73,3 +73,13 @@ def test_b5_site_rule(q, hub, src, site, sep):
     assert s == site and (("separated" in how) is sep) and (("OVERLAP" in how) is (not sep))
     p = vq.b5_point()
     assert p["run_id"] == f"SB-HK2RL35-WP8-T146-{site}" and p["part"] == "B5" and p["scenario"] == f"SB-{'S1' if site == 'hub' else 'S3'}-HK2RL35"
+
+
+def test_release_no_wp_takes_only_wp0_t0(q):
+    """Author release 2026-12-06: only the points without heat pump and without store (they do not depend on WRG1Q_MW)."""
+    ids = [p["run_id"] for p in vq.released(vq.sb_points(), "no-wp")]
+    assert ids == ["SB-HK0-WP0-T0-none", "SB-HK2-WP0-T0-none", "SB-HK2RL40-WP0-T0-none", "SB-HK2RL35-WP0-T0-none"]
+    assert not any("WP8" in i or "T146" in i for i in ids)
+    assert len(vq.released(vq.sb_points(), "all")) == len(vq.sb_points())
+    with pytest.raises(ValueError):
+        vq.released(vq.sb_points(), "everything")

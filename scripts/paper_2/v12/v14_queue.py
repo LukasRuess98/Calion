@@ -18,6 +18,9 @@ supply series, which HK2-RL shares). Two lanes (CPUs 0-15 and 16-31, 16 threads 
 dry takes the next point. A Gurobi licence refusal is waited out and the same point retried (15 min, 8 tries). Every driver refuses to start
 without a passed alignment test for the current model-code key (align_test.require).
 Results: output/v14/stufe1/SB/<point>/ ; log output/v14/_launch/stufe1d_queue.log (stdout) ; table docs/paper_2/agent_reports/v14/runs_v14.csv.
+Release stages (author, 2026-12-06): `--release no-wp` takes only the points WITHOUT a heat pump and without a store (WP0-T0 of HK0, HK2,
+HK2RL40, HK2RL35; they do not depend on WRG1Q_MW) and no B5; the WP points stay locked until the unit of WRG1Q_MW is clarified.
+`--release all` (default) is the full order. Memmingen is not in this queue at all.
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
 """
@@ -74,6 +77,15 @@ def sb_points():
     p += [point("B3", "HK0", 8, 146, "hub"), point("B3", "HK0", 8, 146, "source"), point("B3", "HK0", 0, 146, "hub")]
     p += [point("B4", f"HK2RL{rl}", wp, 0, "none") for rl in (40, 35) for wp in (0, 8)]
     return p
+
+
+def released(points, release: str):
+    """Author release stage: 'no-wp' = only WP0-T0 (no heat pump, no store); 'all' = every point of the order."""
+    if release == "all":
+        return list(points)
+    if release == "no-wp":
+        return [q for q in points if q["wp"] == 0 and q["tes"] == 0]
+    raise ValueError(f"unknown release stage {release!r}")
 
 
 def _interval(rid: str):
@@ -221,10 +233,17 @@ def worker(cpus, lane):
 
 
 def main():
-    for _p in sb_points():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--release", choices=["no-wp", "all"], default="all")
+    a = ap.parse_args()
+    B5_STATE["taken"] = a.release != "all"                      # B5 is a WP point: not released with 'no-wp'
+    pts = released(sb_points(), a.release)
+    for _p in pts:
         SBQ.put(_p)
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
-    log(f"v14 queue start, alignment key {require()}, {SBQ.qsize()} points (+ B5 after B2): {[q['run_id'] for q in sb_points()]}")
+    log(f"v14 queue start (release {a.release}), alignment key {require()}, {SBQ.qsize()} points"
+        f"{' (+ B5 after B2)' if a.release == 'all' else ''}: {[q['run_id'] for q in pts]}")
     ts = [threading.Thread(target=worker, args=("0-15", "A")), threading.Thread(target=worker, args=("16-31", "B"))]
     for t in ts:
         t.start()
