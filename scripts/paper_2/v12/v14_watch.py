@@ -7,8 +7,8 @@ Events (one line each):  PUNKTENDE, FEHLER (rc != 0, no year result, licence ref
 LEERE SPUR (a lane ran dry or STOP), SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
 intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session).
 
-Keep-alive: a Windows scheduled task (task name v14_watch, see tables/waechter.md) starts this script every 5 minutes; a running watcher keeps a
-heartbeat file fresh, a second instance sees it and exits at once; a dead watcher is replaced within 5 minutes and continues at the saved log
+Keep-alive: a Windows scheduled task (task name v14_watch, see tables/waechter.md) starts this script every 2 minutes; a running watcher keeps a
+heartbeat file fresh (own thread, every 15 s), a second instance sees it and exits at once; a dead watcher is replaced within 5 minutes and continues at the saved log
 offsets (output/v14/_launch/watch_state.json), so no event is lost and none is written twice.
 
 Only the standard library and psutil. No force push. Only ereignisse.log is committed (git commit --only), other staged files stay untouched.
@@ -36,7 +36,7 @@ ERRLOG = LAUNCH / "watch_errors.log"
 OUT = ROOT / "output" / "v14" / "stufe1" / "SB"
 QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2"}     # log -> command line marker of its process
 POLL_S = 20
-HEART_FRESH_S = 120
+HEART_FRESH_S = 60                 # the heartbeat thread writes every 15 s, independent of a slow git push
 PROC_CHECK_S = 300
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 GIT = shutil.which("git") or r"C:\Users\LKR\AppData\Local\Programs\Git\cmd\git.exe"
@@ -258,6 +258,20 @@ def heartbeat_fresh() -> bool:
         return False
 
 
+def start_heartbeat_thread():
+    """Heartbeat from a daemon thread: 'fresh' then means 'process alive', also while the main loop waits for a slow git push."""
+    import threading
+
+    def beat():
+        while True:
+            try:
+                HEART.write_text(now(), encoding="utf-8")
+            except OSError:
+                pass
+            time.sleep(15)
+    threading.Thread(target=beat, daemon=True).start()
+
+
 def own_start_event() -> str:
     try:
         import psutil
@@ -282,6 +296,8 @@ def run(once: bool = False, push: bool = True, logs: dict[str, Path] | None = No
         return                                                # another watcher is alive: this instance has nothing to do
     st = load_state()
     HEART.write_text(now(), encoding="utf-8")
+    if not once:
+        start_heartbeat_thread()
     first = [own_start_event()]
     lines = first + collect(st, logs)
     append_events(lines)
@@ -292,7 +308,6 @@ def run(once: bool = False, push: bool = True, logs: dict[str, Path] | None = No
     while not once:
         time.sleep(POLL_S)
         try:                                                  # one bad poll must not kill the watcher
-            HEART.write_text(now(), encoding="utf-8")
             lines = collect(st, logs)
             if time.time() - last_proc > PROC_CHECK_S:
                 last_proc = time.time()
