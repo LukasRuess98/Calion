@@ -107,3 +107,11 @@ Außerhalb `tests/v12`: 10 Tests schlagen fehl und 4 Module lassen sich nicht la
 ## Nicht getan, nicht angefasst
 
 Paper 1 (kein Eingriff, kein Lauf). Kein Memmingen-Lauf. Kein Lauf von Teil B. Der Wächter-Scheduler und der Hauptbaum (`Loc_TES_Study_P2`) sind unberührt. Keine fremden Prozesse angefasst.
+
+## Nachtrag 2026-12-06 (Freigabe des Autors nach der Meldung zu Teil A)
+
+Freigegeben und gestartet: nur Punkte ohne Wärmepumpe, Stadtbach WP0-T0 für HK0, HK2, HK2-RL40 und HK2-RL35 (B1/B4), zwei Spuren, Warteschlange `v14_queue.py --release no-wp` (Commit d4a417d). Gesperrt bleiben alle WP8-Punkte (bis die Einheit von `WRG1Q_MW` geklärt ist, Befund `tables/wrg1q_herkunft.md`) und Memmingen (bis die Fragen 1 und 2 aus A6 beantwortet sind).
+
+Entscheidungen des Autors zu den Modellannahmen, die als Text für den Methodenteil gelten (so übernehmen, nicht ändern):
+- **AVA:** Die Abfallverwertung speist in jeder Stunde des Jahres konstant 45 MW ein. Es gibt keine Verfügbarkeitsreihe, keinen Stillstand, keine Revision und keine Lastfolge (die Eingangsdatei hat keine AVA-Spalte). Das ist eine **Annahme**.
+- **Bestandsleistungen:** Die Leistungen der Bestandsanlagen (HKW 127 MW, GT-Ost 35 MW, BMHKW 14,5 MW, Kessel) gelten bei 99/60 °C und werden bei höherem Vorlauf nicht abgesenkt. Bei HK0 steigt der Vorlauf bis 124 °C (Mittel 99,9 °C). Das ist eine **Annahme und zugleich eine Grenze**: Die HK0-Ergebnisse können die Leistungsfähigkeit der Bestandsanlagen bei hohem Vorlauf überschätzen. Bei HK2 (Vorlauf im Mittel 70 °C) ist die Grenze ohne Bedeutung.
