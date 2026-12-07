@@ -5,7 +5,9 @@ docs/paper_2/agent_reports/v14/ereignisse.log and commits + pushes THAT FILE ONL
 
 Events (one line each):  PUNKTENDE, FEHLER (rc != 0, no year result, licence refused, queue process gone, Traceback), ABGELEHNTER VOLLSTART,
 LEERE SPUR (a lane ran dry or STOP), SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
-intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session).
+intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session),
+WARTESCHLANGE_FEHLT (author order 2026-12-07, for a server restart: at its OWN START the watcher finds no v14_queue.py process although points of the
+planned queues are still open -> one event, pushed; the watcher never starts a queue itself).
 
 Keep-alive: a Windows scheduled task (task name v14_watch, see tables/waechter.md) starts this script every 2 minutes; a running watcher keeps a
 heartbeat file fresh (own thread, every 15 s), a second instance sees it and exits at once; a dead watcher is replaced within 5 minutes and continues at the saved log
@@ -42,12 +44,15 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 GIT = shutil.which("git") or r"C:\Users\LKR\AppData\Local\Programs\Git\cmd\git.exe"
 HEADER = ("# ereignisse.log: Ereignisse der v14-Warteschlangen, geschrieben vom Hintergrund-Wächter scripts/paper_2/v12/v14_watch.py\n"
           "# Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, "
-          "WARTESCHLANGE FERTIG, WAECHTER\n"
+          "WARTESCHLANGE FERTIG, WAECHTER, WARTESCHLANGE_FEHLT\n"
           "# Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).\n")
 
 LINE = re.compile(r"^\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (?P<msg>.*)$")
 DONE = re.compile(r"^SB (?P<pt>\S+) done rc=(?P<rc>\S+) width (?P<w>\S+) % (?P<q>.*?) start_R (?P<sr>\S+) second-pass months (?P<sp>.*)$")
 B2 = ("SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source")
+QUEUE_SCRIPT = "v14_queue.py"
+POINT_ID = re.compile(r"SB-[A-Za-z0-9]+-WP\d+-T\d+-[A-Za-z]+")
+B5_PREFIX = "SB-HK2RL35-WP8-T146-"                                     # B5 = RL35 WP8 T146 at the better B2 site (hub or source)
 
 
 def now() -> str:
@@ -208,6 +213,70 @@ def missing_queue_events(st: dict, logs: dict[str, Path]) -> list[str]:
     return out
 
 
+def any_queue_process() -> bool:
+    """True when ANY process runs the script v14_queue.py (any --release). Exact test on the argument list: python executable + an
+    argument whose file name is v14_queue.py, so a shell line that merely mentions the name (grep, tail) does not count."""
+    import psutil
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            cl = p.info["cmdline"] or []
+        except Exception:
+            continue
+        if len(cl) >= 2 and "python" in os.path.basename(cl[0].replace("\\", "/")).lower() \
+                and any(os.path.basename(a.replace("\\", "/")) == QUEUE_SCRIPT for a in cl[1:]):
+            return True
+    return False
+
+
+def point_done(pt: str, out: Path = OUT) -> bool:
+    """Same criterion as v14_queue._done: weg_ab.json with a year result and the 'finished' marker."""
+    try:
+        txt = (out / pt / "weg_ab.json").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return "year_final" in txt and "finished" in txt
+
+
+def open_points(logs: dict[str, Path], out: Path = OUT) -> list[str]:
+    """Points that a (re)started queue would still compute: every point named in the LAST 'v14 queue start' line of each queue log
+    (incl. the 'after B5' list) without a finished result, plus B5 when a log announces it ('+ B5 after B2') and neither site is finished."""
+    planned, b5 = [], False
+    for path in logs.values():
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        start = [l for l in lines if "v14 queue start" in l]
+        if not start:
+            continue
+        for pt in POINT_ID.findall(start[-1]):
+            if pt not in planned:
+                planned.append(pt)
+        b5 = b5 or "B5 after B2" in start[-1]
+    todo = [pt for pt in planned if not point_done(pt, out)]
+    if b5 and not any(point_done(B5_PREFIX + s, out) for s in ("hub", "source")):
+        todo.append("B5 (SB-HK2RL35-WP8-T146, Standort nach B2)")
+    return todo
+
+
+def queue_missing_at_start(logs: dict[str, Path], out: Path = OUT) -> str | None:
+    """Event WARTESCHLANGE_FEHLT for the watcher's own start: points are open but no queue process runs (typical after a server restart).
+    None when nothing is open, when a queue process runs, or when the process list cannot be read (then no guess: the reason goes to watch_errors.log)."""
+    todo = open_points(logs, out)
+    if not todo:
+        return None
+    try:
+        if any_queue_process():
+            return None
+    except Exception as e:
+        err(f"start check: process list not readable: {type(e).__name__}: {e}")
+        return None
+    shown = ", ".join(todo[:12]) + (f" und {len(todo) - 12} weitere" if len(todo) > 12 else "")
+    stop = " STOP-Datei vorhanden (Anhalten war ausdrücklich gewollt)." if (LAUNCH / "STOP").exists() else ""
+    return ev(now(), "WARTESCHLANGE_FEHLT", "", f"beim Start des Wächters läuft kein v14_queue.py-Prozess, obwohl {len(todo)} Punkt(e) offen sind: "
+                                              f"{shown}. Die Warteschlangen müssen neu gestartet werden (Serverneustart?); der Wächter startet sie nicht selbst.{stop}")
+
+
 def git(*args, timeout=180):
     return subprocess.run([GIT, *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
 
@@ -299,9 +368,12 @@ def run(once: bool = False, push: bool = True, logs: dict[str, Path] | None = No
     if not once:
         start_heartbeat_thread()
     first = [own_start_event()]
+    missing = queue_missing_at_start(logs)
+    if missing:
+        first.append(missing)
     lines = first + collect(st, logs)
     append_events(lines)
-    pushed = push_events(f"v14 ereignisse: Wächter gestartet, {len(lines) - 1} Ereignis(se)", push)
+    pushed = push_events(f"v14 ereignisse: Wächter gestartet, {len(lines) - 1} Ereignis(se){': WARTESCHLANGE_FEHLT' if missing else ''}", push)
     st["pending_push"] = not pushed
     save_state(st)
     last_proc = 0.0

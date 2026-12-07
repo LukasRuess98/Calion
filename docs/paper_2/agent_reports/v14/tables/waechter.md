@@ -4,12 +4,22 @@ Geschrieben für: Lukas, damit klar ist, was der Wächter tut, wie man ihn prüf
 
 ## Was er tut
 
-- Skript `scripts/paper_2/v12/v14_watch.py`, Test `tests/v12/test_v14_watch.py` (8 Tests).
+- Skript `scripts/paper_2/v12/v14_watch.py`, Test `tests/v12/test_v14_watch.py` (13 Tests).
 - Er liest alle 20 s die beiden Warteschlangen-Logs (`output/v14/_launch/stufe1d_queue.log`, `stufe2_queue.log`) und schreibt jedes Ereignis mit Zeitstempel in `docs/paper_2/agent_reports/v14/ereignisse.log`. Danach committet und pusht er **nur diese Datei** (`git commit --only`, kein Force-Push, andere vorgemerkte Dateien bleiben unberührt). Mehrere Ereignisse aus einem Durchlauf ergeben einen Commit.
-- Ereignisarten: `PUNKTENDE`, `FEHLER` (rc ungleich 0, kein Jahresergebnis, Lizenz verweigert, Prozess der Warteschlange weg, Traceback), `ABGELEHNTER VOLLSTART`, `LEERE SPUR`, `SPUR UEBERGEBEN`, `B2 FERTIG` (mit beiden Intervallen und dem Vorbehalt zur Einheit von `WRG1Q_MW`), `B5-STANDORT`, `WARTESCHLANGE FERTIG`, `WAECHTER` (eigener Start mit Aufrufkette).
+- Ereignisarten: `PUNKTENDE`, `FEHLER` (rc ungleich 0, kein Jahresergebnis, Lizenz verweigert, Prozess der Warteschlange weg, Traceback), `ABGELEHNTER VOLLSTART`, `LEERE SPUR`, `SPUR UEBERGEBEN`, `B2 FERTIG` (mit beiden Intervallen und dem Vorbehalt zur Einheit von `WRG1Q_MW`), `B5-STANDORT`, `WARTESCHLANGE FERTIG`, `WAECHTER` (eigener Start mit Aufrufkette), `WARTESCHLANGE_FEHLT` (siehe unten).
 - `LEERE SPUR` erscheint auch kurz bei der Übergabe von der ersten an die zweite Warteschlange. Gleich danach folgt `SPUR UEBERGEBEN`. Eine Spur, die wirklich still steht, erkennt man daran, dass kein `SPUR UEBERGEBEN` und kein neuer Punkt folgt.
 - Zustand (Leseposition je Log, erledigte Punkte): `output/v14/_launch/watch_state.json`. Ein neu gestarteter Wächter macht dort weiter, nichts geht verloren, nichts steht doppelt. Heartbeat: `watch_heartbeat.txt` (alle 15 s, eigener Thread). Fehler des Wächters selbst: `watch_errors.log` (lokal, nicht im Repository).
 - Fehlt der Warteschlangen-Prozess, ohne dass das Log "queue finished" meldet, meldet der Wächter `FEHLER` (Prüfung alle 5 Minuten).
+
+## WARTESCHLANGE_FEHLT (Ergänzung vom 07.12. für den Fall eines Serverneustarts)
+
+- **Wann:** Nur beim **eigenen Start** des Wächters, einmal. Er findet **keinen** Prozess, der `v14_queue.py` ausführt (egal mit welchem `--release`), **obwohl Punkte offen sind**. Dann schreibt er ein Ereignis `WARTESCHLANGE_FEHLT` mit der Liste der offenen Punkte und pusht es wie jedes andere Ereignis.
+- **Offene Punkte:** Alle Punkte der **letzten** Zeile `v14 queue start …` jedes Warteschlangen-Logs (einschließlich der Liste "after B5") ohne fertiges Ergebnis, dazu B5, solange die Zeile `(+ B5 after B2)` trägt und kein B5-Standort fertig ist. "Fertig" heißt wie in der Warteschlange selbst: `weg_ab.json` mit `year_final` und dem Marker `finished`. Ein Punkt, der gerade läuft, ist offen.
+- **Prozessprüfung:** Python-Prozess mit einem Argument namens `v14_queue.py`. Eine Shell-Zeile, die den Namen nur erwähnt (grep, tail), zählt nicht.
+- **Kein Alarm in diesen Fällen:** eine Warteschlange läuft, nichts ist offen, es gibt kein Warteschlangen-Log, oder die Prozessliste ist nicht lesbar (dann steht der Grund in `watch_errors.log`, es wird nicht geraten). Liegt eine STOP-Datei vor, steht das im Ereignis ("Anhalten war ausdrücklich gewollt").
+- **Was er nicht tut:** Er startet keine Warteschlange und keinen Punkt selbst. Die Warteschlangen starten mit den Befehlen aus den Start-Zeilen der Logs neu, Punkte mit vorhandenem Ergebnis werden übersprungen.
+- **Unverändert:** Alle anderen Ereignisse, die Prüfung alle 5 Minuten (`FEHLER` bei verschwundener Warteschlange), Heartbeat, Zustandsdatei und Push-Verhalten.
+- **Grenze:** Die Aufgabe `v14_watch` läuft im Modus "nur wenn angemeldet". Nach einem Serverneustart startet sie erst bei der Anmeldung des Benutzers. Meldet sich niemand an, läuft weder der Wächter noch eine Warteschlange, und es gibt keine Meldung. Das ließe sich nur mit einem gespeicherten Passwort (Modus "unabhängig von der Anmeldung") oder einem anderen Konto ändern. Beides habe ich nicht angefasst.
 
 ## Wie er unabhängig von der Agent-Session läuft
 
