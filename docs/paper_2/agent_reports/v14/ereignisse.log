@@ -18,3 +18,4 @@
 2026-12-07 13:36:16 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP0-T146-hub, Monatsblock 7/12 (6 fertig), Lücke 46.6 % nach 1426 s; Spur B: SB-HK0-WP8-T0-none, Jahresschritt (Zusammensetzen, Start-Bilanz, Speicher-Gate)
 2026-12-07 17:46:15 | PUNKTENDE | SB-HK0-WP8-T0-none | Breite 0.084 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe2_queue.log)
 2026-12-07 19:36:36 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP0-T146-hub, Jahresschritt, Lücke 0.20 % nach 2123 s; Spur B: SB-HK2-WP8-T0-none, Jahresschritt, Lücke 0.15 % nach 4243 s
+2026-12-07 22:32:25 | PUNKTENDE | SB-HK2-WP8-T0-none | Breite 0.139 %, imprecise (not repeated), Start-Bilanz ok, Zweitdurchgang Monate [] (stufe2_queue.log)
