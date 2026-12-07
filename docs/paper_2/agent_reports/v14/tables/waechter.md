@@ -4,9 +4,9 @@ Geschrieben für: Lukas, damit klar ist, was der Wächter tut, wie man ihn prüf
 
 ## Was er tut
 
-- Skript `scripts/paper_2/v12/v14_watch.py`, Test `tests/v12/test_v14_watch.py` (13 Tests).
+- Skript `scripts/paper_2/v12/v14_watch.py`, Test `tests/v12/test_v14_watch.py` (19 Tests).
 - Er liest alle 20 s die beiden Warteschlangen-Logs (`output/v14/_launch/stufe1d_queue.log`, `stufe2_queue.log`) und schreibt jedes Ereignis mit Zeitstempel in `docs/paper_2/agent_reports/v14/ereignisse.log`. Danach committet und pusht er **nur diese Datei** (`git commit --only`, kein Force-Push, andere vorgemerkte Dateien bleiben unberührt). Mehrere Ereignisse aus einem Durchlauf ergeben einen Commit.
-- Ereignisarten: `PUNKTENDE`, `FEHLER` (rc ungleich 0, kein Jahresergebnis, Lizenz verweigert, Prozess der Warteschlange weg, Traceback), `ABGELEHNTER VOLLSTART`, `LEERE SPUR`, `SPUR UEBERGEBEN`, `B2 FERTIG` (mit beiden Intervallen und dem Vorbehalt zur Einheit von `WRG1Q_MW`), `B5-STANDORT`, `WARTESCHLANGE FERTIG`, `WAECHTER` (eigener Start mit Aufrufkette), `WARTESCHLANGE_FEHLT` (siehe unten).
+- Ereignisarten: `PUNKTENDE`, `FEHLER` (rc ungleich 0, kein Jahresergebnis, Lizenz verweigert, Prozess der Warteschlange weg, Traceback), `ABGELEHNTER VOLLSTART`, `LEERE SPUR`, `SPUR UEBERGEBEN`, `B2 FERTIG` (mit beiden Intervallen und dem Vorbehalt zur Einheit von `WRG1Q_MW`), `B5-STANDORT`, `WARTESCHLANGE FERTIG`, `WAECHTER` (eigener Start mit Aufrufkette), `WARTESCHLANGE_FEHLT` (siehe unten), `LEBENSZEICHEN` (siehe unten).
 - `LEERE SPUR` erscheint auch kurz bei der Übergabe von der ersten an die zweite Warteschlange. Gleich danach folgt `SPUR UEBERGEBEN`. Eine Spur, die wirklich still steht, erkennt man daran, dass kein `SPUR UEBERGEBEN` und kein neuer Punkt folgt.
 - Zustand (Leseposition je Log, erledigte Punkte): `output/v14/_launch/watch_state.json`. Ein neu gestarteter Wächter macht dort weiter, nichts geht verloren, nichts steht doppelt. Heartbeat: `watch_heartbeat.txt` (alle 15 s, eigener Thread). Fehler des Wächters selbst: `watch_errors.log` (lokal, nicht im Repository).
 - Fehlt der Warteschlangen-Prozess, ohne dass das Log "queue finished" meldet, meldet der Wächter `FEHLER` (Prüfung alle 5 Minuten).
@@ -20,6 +20,13 @@ Geschrieben für: Lukas, damit klar ist, was der Wächter tut, wie man ihn prüf
 - **Was er nicht tut:** Er startet keine Warteschlange und keinen Punkt selbst. Die Warteschlangen starten mit den Befehlen aus den Start-Zeilen der Logs neu, Punkte mit vorhandenem Ergebnis werden übersprungen.
 - **Unverändert:** Alle anderen Ereignisse, die Prüfung alle 5 Minuten (`FEHLER` bei verschwundener Warteschlange), Heartbeat, Zustandsdatei und Push-Verhalten.
 - **Grenze:** Die Aufgabe `v14_watch` läuft im Modus "nur wenn angemeldet". Nach einem Serverneustart startet sie erst bei der Anmeldung des Benutzers. Meldet sich niemand an, läuft weder der Wächter noch eine Warteschlange, und es gibt keine Meldung. Das ließe sich nur mit einem gespeicherten Passwort (Modus "unabhängig von der Anmeldung") oder einem anderen Konto ändern. Beides habe ich nicht angefasst.
+
+## LEBENSZEICHEN (Ergänzung vom 07.12.)
+
+- **Was:** Alle 6 Stunden schreibt der Wächter eine Zeile `LEBENSZEICHEN` mit Zeitstempel und dem Stand beider Spuren in `ereignisse.log` und pusht sie wie jedes Ereignis. Die erste Zeile kommt kurz nach dem Start, danach alle 6 Stunden. Der Zeitpunkt steht in `watch_state.json`, ein Neustart des Wächters ändert den Rhythmus nicht.
+- **Inhalt je Spur:** Punkt und Stand. Im Blockschritt `Monatsblock k/12 (n fertig[, Zweitdurchgang]), Lücke x % nach y s` (letzte Gurobi-Zeile des laufenden Blocks), im Jahresschritt `Jahresschritt, Lücke x % nach y s` (oder `Zusammensetzen, Start-Bilanz, Speicher-Gate`, solange der Löser noch nichts loggt). Keine Rechnung auf der Spur: `keine Rechnung`.
+- **Woher:** Die Spur kommt aus den Argumenten des laufenden `weg_ab.py` (`--cpus 0-15` = Spur A, `16-31` = Spur B, Punkt aus `--work`), der Stand aus `driver.out` und den Gurobi-Logs im Ordner des Punkts. Ein Jahr hat 12 Monatsblöcke (m01 bis m12).
+- **Grenzen:** Die Lücke ist die letzte Zeile des Gurobi-Logs, kein Endwert. Ist die Prozessliste oder ein Log nicht lesbar, steht das in der Zeile, die Zeile entfällt nicht. Das Lebenszeichen sagt, dass der Wächter lebt und was die Spuren tun. Es ersetzt keine Prüfung der Ergebnisse.
 
 ## Wie er unabhängig von der Agent-Session läuft
 

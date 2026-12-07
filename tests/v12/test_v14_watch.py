@@ -3,6 +3,7 @@ B2-finished event, commit of the event file ONLY."""
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -252,4 +253,141 @@ def test_own_start_writes_and_pushes_the_event_and_otherwise_nothing_changes(tmp
     kinds = [l.split(" | ")[1] for l in (tmp_path / "ev.log").read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
     assert kinds == ["WAECHTER"]
     assert "WARTESCHLANGE_FEHLT" not in next(" ".join(c) for c in calls if c[0] == "commit")
+
+
+# ---- LEBENSZEICHEN (author order 2026-12-07): every 6 hours one line with the state of both lanes ----
+def make_point(out, pt, blocks=(), second_pass=None, block_log=None, year_log=None, driver=True):
+    d = out / pt
+    (d / "months" / "logs").mkdir(parents=True, exist_ok=True)
+    if driver:
+        drv = ["alignment test ok (model-code key x)"] + [f"month {m:2d} [2025-{m:02d}-01 00:00 .. 2025-{m:02d}-07 23:00] status=optimal obj=1.0 gap=1e-05 wall=10.0 s"
+                                                         for m in blocks]
+        if second_pass:
+            drv.append(f"month {second_pass}: gap 5.02 % > 1.00 % -> second pass with 7200 s")
+        (d / "driver.out").write_text("\n".join(drv) + "\n", encoding="utf-8")
+    if block_log:
+        (d / "months" / "logs" / "gurobi_AB-0.2500-m07.log").write_text(block_log, encoding="utf-8")
+    if year_log:
+        (d / "year.out").write_text(year_log, encoding="utf-8")
+
+
+REAL_LINE = vw.lebenszeichen_line                                                  # captured before any monkeypatch
+GAP_LOG = "  5304  6010 3518981.01   56   562 3520914.85 3518070.89  0.08%  10.9  614s\n"
+YEAR_LOG = "[2026-12-07 12:43:35] gurobipy - INFO - H 2147  2148                    2.421923e+07 2.4216e+07  0.01%  16.1 2877s\n"
+
+
+def test_point_progress_month_block_second_pass_year_step_and_start(tmp_path):
+    out = tmp_path
+    make_point(out, "P1", blocks=range(1, 7), block_log=GAP_LOG)
+    assert vw.point_progress("P1", out) == "Monatsblock 7/12 (6 fertig), Lücke 0.08 % nach 614 s"
+    make_point(out, "P2", blocks=range(1, 7), second_pass=7, block_log=GAP_LOG)
+    assert vw.point_progress("P2", out) == "Monatsblock 7/12 (6 fertig, Zweitdurchgang), Lücke 0.08 % nach 614 s"
+    make_point(out, "P2b", blocks=range(1, 8), second_pass=7)                      # the second pass of block 7 is over: block 8 is next, no flag
+    assert vw.point_progress("P2b", out) == "Monatsblock 8/12 (7 fertig)"
+    make_point(out, "P3", blocks=range(1, 13), year_log=YEAR_LOG)
+    assert vw.point_progress("P3", out) == "Jahresschritt, Lücke 0.01 % nach 2877 s"
+    make_point(out, "P4", blocks=range(1, 13))
+    assert vw.point_progress("P4", out).startswith("Jahresschritt (Zusammensetzen")
+    make_point(out, "P5", driver=False)
+    assert vw.point_progress("P5", out).startswith("Start")
+    make_point(out, "P6", blocks=range(1, 13))
+    finish(out, "P6")
+    assert vw.point_progress("P6", out).startswith("Ergebnis liegt vor")
+    make_point(out, "P7")                                                          # driver started, no block yet
+    assert vw.point_progress("P7", out) == "Monatsblock 1/12 (0 fertig)"
+
+
+def test_weg_ab_jobs_maps_lanes_by_cpus_and_ignores_mentions(monkeypatch):
+    class P:
+        def __init__(self, cl):
+            self.info = {"cmdline": cl}
+    py = "C:\\Program Files\\Python311\\python.exe"
+
+    def job(pt, cpus):
+        return P([py, "scripts/paper_2/v12/weg_ab.py", "--scenario", "SB-S0-HK0", "--design", f"output\\v14\\_designs\\{pt}.yaml",
+                  "--work", f"output\\v14\\stufe1\\SB\\{pt}", "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", "full"])
+    procs = [job("SB-HK0-WP0-T146-hub", "0-15"), job("SB-HK0-WP8-T0-none", "16-31"), P(["bash", "-c", "grep x scripts/paper_2/v12/weg_ab.py"]),
+             P([py, "-m", "scripts.paper_2.scenario_runner", "-s", "SB-S0-HK0"]), P(None)]
+    import psutil
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs=None: iter(procs))
+    assert vw.weg_ab_jobs() == {"A": "SB-HK0-WP0-T146-hub", "B": "SB-HK0-WP8-T0-none"}
+
+
+def test_lebenszeichen_line_has_time_stamp_and_both_lanes(tmp_path, monkeypatch):
+    make_point(tmp_path, "PA", blocks=range(1, 7), block_log=GAP_LOG)
+    monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {"A": "PA"})
+    t, kind, pt, text = vw.lebenszeichen_line(tmp_path).split(" | ")
+    assert kind == "LEBENSZEICHEN" and re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$", t)
+    assert text == "Spur A: PA, Monatsblock 7/12 (6 fertig), Lücke 0.08 % nach 614 s; Spur B: keine Rechnung"
+
+    def boom():
+        raise RuntimeError("no psutil")
+    monkeypatch.setattr(vw, "weg_ab_jobs", boom)
+    text = vw.lebenszeichen_line(tmp_path).split(" | ")[3]                         # a failed read is written into the line, the line is never skipped
+    assert "Spur A: keine Rechnung; Spur B: keine Rechnung" in text and "Prozessliste nicht lesbar" in text
+
+
+def test_life_due_every_six_hours():
+    assert vw.life_due({}) is True                                                 # none yet: first one right after the start
+    st = {"lebenszeichen": 1000.0}
+    assert vw.life_due(st, 1000.0 + 6 * 3600 - 1) is False
+    assert vw.life_due(st, 1000.0 + 6 * 3600) is True
+
+
+def run_loop(tmp_path, monkeypatch, last_life, polls=2):
+    """The real loop of run() for `polls` polls: the third sleep ends it. Returns (kinds written, commit messages)."""
+    logs, out = start_logs(tmp_path), tmp_path / "out"
+    monkeypatch.setattr(vw, "ROOT", tmp_path)
+    for name, val in {"LAUNCH": tmp_path, "STATE": tmp_path / "st.json", "HEART": tmp_path / "hb.txt", "EVENTS": tmp_path / "ev.log", "OUT": out}.items():
+        monkeypatch.setattr(vw, name, val)
+    if last_life is not None:
+        (tmp_path / "st.json").write_text(json.dumps({"offsets": {}, "done_clean": {}, "b2_reported": False, "queue_missing": {},
+                                                      "pending_push": False, "lebenszeichen": last_life}), encoding="utf-8")
+    calls = []
+
+    class R:
+        returncode, stdout, stderr = 0, "p2_v9_consolidation\n", ""
+
+    class Stop(Exception):
+        pass
+    n = {"sleeps": 0}
+
+    def fake_sleep(s):
+        n["sleeps"] += 1
+        if n["sleeps"] > polls:
+            raise Stop()
+    monkeypatch.setattr(vw, "git", lambda *a, **k: (calls.append(a), R())[1])
+    monkeypatch.setattr(vw, "any_queue_process", lambda: True)
+    monkeypatch.setattr(vw, "missing_queue_events", lambda st, logs: [])
+    monkeypatch.setattr(vw, "start_heartbeat_thread", lambda: None)
+    monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {"A": "PA", "B": "PB"})
+    monkeypatch.setattr(vw, "lebenszeichen_line", lambda: REAL_LINE(out))           # its default `out` was bound at import time: point it to the test dir
+    monkeypatch.setattr(vw.time, "sleep", fake_sleep)
+    make_point(out, "PA", blocks=range(1, 7), block_log=GAP_LOG)
+    make_point(out, "PB", blocks=range(1, 13), year_log=YEAR_LOG)
+    with pytest.raises(Stop):
+        vw.run(once=False, push=True, logs=logs)
+    kinds = [l.split(" | ")[1] for l in (tmp_path / "ev.log").read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
+    return kinds, [" ".join(c) for c in calls if c[0] == "commit"], tmp_path / "ev.log", json.loads((tmp_path / "st.json").read_text(encoding="utf-8"))
+
+
+def test_loop_writes_and_pushes_lebenszeichen_once_per_six_hours(tmp_path, monkeypatch):
+    import time as _t
+    # no state yet (fresh start or first deployment): one LEBENSZEICHEN at the first poll, none at the second, pushed with a commit
+    kinds, commits, evlog, st = run_loop(tmp_path, monkeypatch, None, polls=2)
+    assert kinds == ["WAECHTER", "LEBENSZEICHEN"]
+    assert any("LEBENSZEICHEN" in c and "--only" in c for c in commits)
+    text = [l for l in evlog.read_text(encoding="utf-8").splitlines() if "| LEBENSZEICHEN |" in l][0]
+    assert "Spur A: PA, Monatsblock 7/12 (6 fertig)" in text and "Spur B: PB, Jahresschritt, Lücke 0.01 % nach 2877 s" in text
+    assert _t.time() - st["lebenszeichen"] < 60                                    # the time is kept in the state file (restart keeps the rhythm)
+
+
+def test_loop_keeps_the_rhythm_across_a_restart(tmp_path, monkeypatch):
+    import time as _t
+    (tmp_path / "a").mkdir()
+    kinds, _, _, _ = run_loop(tmp_path / "a", monkeypatch, _t.time() - 3600, polls=2)
+    assert kinds == ["WAECHTER"]                                                   # the last one is 1 h old: none yet
+    (tmp_path / "b").mkdir()
+    kinds, _, _, _ = run_loop(tmp_path / "b", monkeypatch, _t.time() - 7 * 3600, polls=2)
+    assert kinds == ["WAECHTER", "LEBENSZEICHEN"]                                  # 7 h old: due again, exactly once
 

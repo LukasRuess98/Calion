@@ -7,7 +7,8 @@ Events (one line each):  PUNKTENDE, FEHLER (rc != 0, no year result, licence ref
 LEERE SPUR (a lane ran dry or STOP), SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
 intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session),
 WARTESCHLANGE_FEHLT (author order 2026-12-07, for a server restart: at its OWN START the watcher finds no v14_queue.py process although points of the
-planned queues are still open -> one event, pushed; the watcher never starts a queue itself).
+planned queues are still open -> one event, pushed; the watcher never starts a queue itself),
+LEBENSZEICHEN (author order 2026-12-07: every 6 hours one line with the state of both lanes: point and month block, or year step; pushed like an event).
 
 Keep-alive: a Windows scheduled task (task name v14_watch, see tables/waechter.md) starts this script every 2 minutes; a running watcher keeps a
 heartbeat file fresh (own thread, every 15 s), a second instance sees it and exits at once; a dead watcher is replaced within 5 minutes and continues at the saved log
@@ -44,7 +45,7 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 GIT = shutil.which("git") or r"C:\Users\LKR\AppData\Local\Programs\Git\cmd\git.exe"
 HEADER = ("# ereignisse.log: Ereignisse der v14-Warteschlangen, geschrieben vom Hintergrund-Wächter scripts/paper_2/v12/v14_watch.py\n"
           "# Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, "
-          "WARTESCHLANGE FERTIG, WAECHTER, WARTESCHLANGE_FEHLT\n"
+          "WARTESCHLANGE FERTIG, WAECHTER, WARTESCHLANGE_FEHLT, LEBENSZEICHEN\n"
           "# Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).\n")
 
 LINE = re.compile(r"^\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (?P<msg>.*)$")
@@ -53,6 +54,12 @@ B2 = ("SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source")
 QUEUE_SCRIPT = "v14_queue.py"
 POINT_ID = re.compile(r"SB-[A-Za-z0-9]+-WP\d+-T\d+-[A-Za-z]+")
 B5_PREFIX = "SB-HK2RL35-WP8-T146-"                                     # B5 = RL35 WP8 T146 at the better B2 site (hub or source)
+LIFE_S = 6 * 3600                                                      # LEBENSZEICHEN every 6 hours
+N_BLOCKS = 12                                                          # monthly blocks of the year (weg_ab.windows: m01 .. m12)
+LANE_OF_CPUS = {"0-15": "A", "16-31": "B"}                             # --cpus of weg_ab.py -> lane (v14_queue.worker)
+BLOCK_LINE = re.compile(r"^month\s+(\d+) \[", re.M)                      # driver.out: a finished monthly block
+SECOND_PASS_LINE = re.compile(r"^month\s+(\d+): gap", re.M)              # driver.out: block goes to the second pass
+GAP_TIME = re.compile(r"(\d+(?:\.\d+)?)%\s.*?(\d+)s\s*$")                # Gurobi progress line: ... gap% ... elapsed s
 
 
 def now() -> str:
@@ -277,6 +284,79 @@ def queue_missing_at_start(logs: dict[str, Path], out: Path = OUT) -> str | None
                                               f"{shown}. Die Warteschlangen müssen neu gestartet werden (Serverneustart?); der Wächter startet sie nicht selbst.{stop}")
 
 
+def weg_ab_jobs() -> dict[str, str]:
+    """Lane ('A'/'B') -> point id of the running weg_ab.py driver (from its --cpus and --work arguments)."""
+    import psutil
+    jobs = {}
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            cl = p.info["cmdline"] or []
+        except Exception:
+            continue
+        if len(cl) >= 2 and "python" in os.path.basename(cl[0].replace("\\", "/")).lower() \
+                and any(os.path.basename(a.replace("\\", "/")) == "weg_ab.py" for a in cl[1:]):
+            args = {cl[i]: cl[i + 1] for i in range(len(cl) - 1) if cl[i].startswith("--")}
+            lane, work = LANE_OF_CPUS.get(args.get("--cpus", "")), args.get("--work", "")
+            if lane and work:
+                jobs[lane] = os.path.basename(work.replace("\\", "/").rstrip("/"))
+    return jobs
+
+
+def last_gap_time(path: Path) -> str:
+    """', Lücke 0.95 % nach 3104 s' from the last parsable Gurobi progress line of a log ('' when there is none)."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, path.stat().st_size - 8192))
+            tail = f.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(tail):
+        m = GAP_TIME.search(line)
+        if m:
+            return f", Lücke {m.group(1)} % nach {m.group(2)} s"
+    return ""
+
+
+def point_progress(pt: str, out: Path = OUT) -> str:
+    """Where a running point is: monthly block k of 12 (finished, second pass, gap) or the year step (gap). Read from driver.out and the Gurobi logs."""
+    d = out / pt
+    if point_done(pt, out):
+        return "Ergebnis liegt vor (Nachbearbeitung)"
+    try:
+        drv = (d / "driver.out").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "Start (noch kein Treiber-Log)"
+    done = {int(m) for m in BLOCK_LINE.findall(drv)}
+    if len(done) >= N_BLOCKS:
+        return "Jahresschritt" + (last_gap_time(d / "year.out") or " (Zusammensetzen, Start-Bilanz, Speicher-Gate)")
+    cur = max(done) + 1 if done else 1
+    second = any(int(m) == cur for m in SECOND_PASS_LINE.findall(drv))
+    logs = sorted((d / "months" / "logs").glob("gurobi_*.log"), key=lambda p: p.stat().st_mtime) if (d / "months" / "logs").exists() else []
+    return f"Monatsblock {cur}/{N_BLOCKS} ({len(done)} fertig{', Zweitdurchgang' if second else ''}){last_gap_time(logs[-1]) if logs else ''}"
+
+
+def life_due(st: dict, t: float | None = None) -> bool:
+    """True when the last LEBENSZEICHEN is 6 h or more ago or there was none yet. The time sits in the state file, so a restart keeps the rhythm."""
+    return (time.time() if t is None else t) - st.get("lebenszeichen", 0.0) >= LIFE_S
+
+
+def lebenszeichen_line(out: Path = OUT) -> str:
+    """The LEBENSZEICHEN event: time stamp and state of both lanes. Always yields a line (a failed read is written into it, not skipped)."""
+    note = ""
+    try:
+        jobs = weg_ab_jobs()
+    except Exception as e:
+        jobs, note = {}, f" (Prozessliste nicht lesbar: {type(e).__name__}: {e})"
+    parts = []
+    for lane in ("A", "B"):
+        pt = jobs.get(lane)
+        try:
+            parts.append(f"Spur {lane}: {pt}, {point_progress(pt, out)}" if pt else f"Spur {lane}: keine Rechnung")
+        except Exception as e:
+            parts.append(f"Spur {lane}: {pt}, Stand nicht lesbar ({type(e).__name__}: {e})")
+    return ev(now(), "LEBENSZEICHEN", "", "; ".join(parts) + note)
+
+
 def git(*args, timeout=180):
     return subprocess.run([GIT, *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
 
@@ -384,6 +464,12 @@ def run(once: bool = False, push: bool = True, logs: dict[str, Path] | None = No
             if time.time() - last_proc > PROC_CHECK_S:
                 last_proc = time.time()
                 lines += missing_queue_events(st, logs)
+            if life_due(st):                                      # first one right after the start, then every 6 h (also across restarts)
+                st["lebenszeichen"] = time.time()
+                try:                                              # the sign of life must never swallow the events of this poll
+                    lines.append(lebenszeichen_line())
+                except Exception as e:
+                    lines.append(ev(now(), "LEBENSZEICHEN", "", f"Zustand der Spuren nicht lesbar: {type(e).__name__}: {e}"))
             if lines:
                 append_events(lines)
                 kinds = ", ".join(sorted({l.split(" | ")[1] for l in lines}))
