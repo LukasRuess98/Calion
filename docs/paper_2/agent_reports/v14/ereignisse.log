@@ -16,3 +16,4 @@
 2026-12-07 13:26:13 | WAECHTER | - | gestartet pid=74896, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
 2026-12-07 13:34:13 | WAECHTER | - | gestartet pid=76548, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
 2026-12-07 13:36:16 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP0-T146-hub, Monatsblock 7/12 (6 fertig), Lücke 46.6 % nach 1426 s; Spur B: SB-HK0-WP8-T0-none, Jahresschritt (Zusammensetzen, Start-Bilanz, Speicher-Gate)
+2026-12-07 17:46:15 | PUNKTENDE | SB-HK0-WP8-T0-none | Breite 0.084 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe2_queue.log)
