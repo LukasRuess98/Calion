@@ -11,3 +11,4 @@
 2026-12-07 05:42:50 | PUNKTENDE | SB-HK2RL35-WP0-T0-none | Breite 0.117 %, imprecise (not repeated), Start-Bilanz ok, Zweitdurchgang Monate [] (stufe1d_queue.log)
 2026-12-07 05:43:13 | LEERE SPUR | - | lane A: queue empty -- slot A idle (stufe1d_queue.log)
 2026-12-07 05:43:13 | WARTESCHLANGE FERTIG | - | v14 queue finished -- both slots idle (stufe1d_queue.log)
+2026-12-07 05:43:18 | SPUR UEBERGEBEN | - | lane A: the earlier queue released lane A (stufe2_queue.log)
