@@ -338,7 +338,8 @@ def run_loop(tmp_path, monkeypatch, last_life, polls=2):
     """The real loop of run() for `polls` polls: the third sleep ends it. Returns (kinds written, commit messages)."""
     logs, out = start_logs(tmp_path), tmp_path / "out"
     monkeypatch.setattr(vw, "ROOT", tmp_path)
-    for name, val in {"LAUNCH": tmp_path, "STATE": tmp_path / "st.json", "HEART": tmp_path / "hb.txt", "EVENTS": tmp_path / "ev.log", "OUT": out}.items():
+    for name, val in {"LAUNCH": tmp_path, "STATE": tmp_path / "st.json", "HEART": tmp_path / "hb.txt", "EVENTS": tmp_path / "ev.log", "OUT": out,
+                      "ERRLOG": tmp_path / "err.log"}.items():                      # the real watch_errors.log stays untouched by tests
         monkeypatch.setattr(vw, name, val)
     if last_life is not None:
         (tmp_path / "st.json").write_text(json.dumps({"offsets": {}, "done_clean": {}, "b2_reported": False, "queue_missing": {},
