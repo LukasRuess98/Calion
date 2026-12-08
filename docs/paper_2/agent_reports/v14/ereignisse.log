@@ -26,3 +26,4 @@
 2026-12-08 13:15:54 | PUNKTENDE | SB-HK2-WP8-T146-source | Breite 0.070 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe2_queue.log)
 2026-12-08 13:16:01 | B2 FERTIG | SB-HK2-WP8-T146 | beide B2-Punkte fertig, Standortfrage (RQ2) mit den korrigierten Daten ablesbar: hub [Schranke 23,490,571, Zielwert 23,502,096] EUR, Breite 0.049 %; source [Schranke 23,806,449, Zielwert 23,823,185] EUR, Breite 0.070 %. Intervalle getrennt: Hub niedrigere Kosten. UNTER VORBEHALT: Einheit von WRG1Q_MW unbestätigt (wrg_unit_unconfirmed).
 2026-12-08 13:36:59 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP8-T146-source, Monatsblock 1/12 (0 fertig), Lücke 0.15 % nach 902 s; Spur B: SB-HK0-WP8-T146-hub, Monatsblock 5/12 (4 fertig), Lücke 73.9 % nach 763 s
+2026-12-08 19:37:46 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP8-T146-source, Monatsblock 6/12 (5 fertig), Lücke 70.6 % nach 2779 s; Spur B: SB-HK0-WP8-T146-hub, Monatsblock 7/12 (6 fertig), Lücke 74.0 % nach 431 s
