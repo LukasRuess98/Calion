@@ -28,3 +28,4 @@
 2026-12-08 13:36:59 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP8-T146-source, Monatsblock 1/12 (0 fertig), Lücke 0.15 % nach 902 s; Spur B: SB-HK0-WP8-T146-hub, Monatsblock 5/12 (4 fertig), Lücke 73.9 % nach 763 s
 2026-12-08 19:37:46 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP8-T146-source, Monatsblock 6/12 (5 fertig), Lücke 70.6 % nach 2779 s; Spur B: SB-HK0-WP8-T146-hub, Monatsblock 7/12 (6 fertig), Lücke 74.0 % nach 431 s
 2026-12-09 01:38:03 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP8-T146-source, Monatsblock 10/12 (9 fertig), Lücke 0.18 % nach 2281 s; Spur B: SB-HK0-WP8-T146-hub, Monatsblock 9/12 (8 fertig)
+2026-12-09 03:04:09 | FEHLER | SB-HK0-WP8-T146-source | Punkt ohne Ergebnis: rc=1, Breite None (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz None (stufe2_queue.log)
