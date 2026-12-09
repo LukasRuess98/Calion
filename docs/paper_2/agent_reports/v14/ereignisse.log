@@ -31,3 +31,5 @@
 2026-12-09 03:04:09 | FEHLER | SB-HK0-WP8-T146-source | Punkt ohne Ergebnis: rc=1, Breite None (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz None (stufe2_queue.log)
 2026-12-09 07:38:08 | LEBENSZEICHEN | - | Spur A: SB-HK2RL35-WP8-T0-none, Jahresschritt, Lücke 0.13 % nach 13375 s; Spur B: SB-HK0-WP8-T146-hub, Jahresschritt, Lücke 0.29 % nach 5885 s
 2026-12-09 07:50:36 | PUNKTENDE | SB-HK2RL35-WP8-T0-none | Breite 0.125 %, imprecise (not repeated), Start-Bilanz ok, Zweitdurchgang Monate [] (stufe2_queue.log)
+2026-12-09 07:51:43 | B5-STANDORT | SB-HK2RL35-WP8-T146 | hub: intervals separated (hub lower cost) (stufe2_queue.log)
+2026-12-09 07:51:45 | FEHLER | SB-HK2RL35-WP8-T146-hub | Punkt ohne Ergebnis: rc=1, Breite None (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz None (stufe2_queue.log)
