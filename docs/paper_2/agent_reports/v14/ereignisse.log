@@ -52,3 +52,7 @@
 2026-12-10 17:40:39 | SPUR UEBERGEBEN | - | lane A: the earlier queue released lane A (stufe4_queue.log)
 2026-12-10 19:39:06 | LEBENSZEICHEN | - | Spur A: SB-HK2RL35-WP0-T146-hub, Monatsblock 5/12 (4 fertig), Lücke 0.83 % nach 1463 s; Spur B: SB-HK2RL35-WP8-T146-hub, Monatsblock 9/12 (8 fertig), Lücke 0.14 % nach 1893 s
 2026-12-10 21:49:15 | PUNKTENDE | SB-HK2RL35-WP8-T146-hub | Breite 0.046 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe3_queue.log)
+2026-12-10 21:50:46 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe3_queue.log); noch nicht fertig: SB-HK2RL35-WP0-T146-hub; läuft jetzt: Spur A: SB-HK2RL35-WP0-T146-hub
+2026-12-10 21:50:46 | WARTESCHLANGE FERTIG | - | v14 queue finished -- both slots idle (stufe3_queue.log)
+2026-12-10 21:51:01 | SPUR UEBERGEBEN | - | lane B: the earlier queue released lane B (stufe4_queue.log)
+2026-12-10 21:51:01 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe4_queue.log); noch nicht fertig: SB-HK2RL35-WP0-T146-hub; läuft jetzt: Spur A: SB-HK2RL35-WP0-T146-hub
