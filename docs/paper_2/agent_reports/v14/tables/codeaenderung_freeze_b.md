@@ -8,7 +8,7 @@ Geschrieben für: Lukas, als Beleg, dass die Änderung additiv ist und die 13 fe
 
 | | Schlüssel des Modellcodes (`align_test.code_key`) | Stand |
 |---|---|---|
-| alt (Tag `p2-v14-freeze`) | `70d52708eea3c501` | Commit 2fbda73, 13 fertige Ergebnisse tragen ihn |
+| alt (Tag `p2-v14-freeze`) | `70d52708eea3c501` | Commit 32ac4d5 (Tag-Objekt 2fbda73), 13 fertige Ergebnisse tragen ihn |
 | neu (Tag `p2-v14-freeze-b`) | `a7d67f6d2f31f5fe` | Commit 31843cf (Modellcode), B3-Quelle und B5 laufen darunter |
 
 Der Schlüssel ist der Hash der Git-Baum-Kennungen von `calion`, `configs/paper_2` und `scripts/paper_2/scenario_runner.py`. Jede Änderung in `scenarios.yaml` oder im Modellcode ändert ihn, auch eine rein additive. Gültigkeit der alten Ergebnisse unter dem alten Schlüssel: siehe Beleg unten (`tables/modellbeleg.md`, Rohdaten `output/v14/_proof/old|new/*.json`).
