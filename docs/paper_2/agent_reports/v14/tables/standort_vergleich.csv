@@ -1,0 +1,3 @@
+HK,WP_MW,wrg_unit_unconfirmed,status,pending,S_T_hub_lo,S_T_hub_hi,S_T_source_lo,S_T_source_hi,P_used_hub_MW,P_used_source_MW,overlap,diff_lo,diff_hi,diff_verdict,TAC_hub_minus_source_lo,TAC_hub_minus_source_hi,imprecise
+HK0,8,yes,ausstehend,B3 (SB-HK0-WP8-T146-source),,,,,,,,,,,,,
+HK2,8,yes,ok,,245516.22185000032,289999.58478999883,-42176.537738040905,7518.316241956432,50.0,33.094464355563595,False,270956.3420680434,299217.6860680402,Hub höher,-332613.734389998,-304352.39039000124,True
