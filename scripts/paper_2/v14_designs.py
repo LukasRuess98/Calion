@@ -9,6 +9,7 @@ used peak stays variant (ii); the connection power is a fixed input, no longer t
   B3  SB HK0:           the same three
   B4  SB HK2RL40, HK2RL35: WP0-T0, WP8-T0
   B5  SB HK2RL35:       WP8-T146 at the better site of B2   (--rl35-site hub|source, given after B2)
+  B7  SB HK2RL35:       WP0-T146-hub (author 2026-12-10, lane A after B3; scenario SB-S1-HK2RL35, 50 MW connection)
   B6  MM HK0 and HK2:   WP0-T0, WP0-T14-hub, WP1-T0, WP1-T14-hub, WP1-T14-source (10 points as in Stufe 1; WP0 with the store at the
                         source stays analytical, it is not solved)   -- only after A6 is released
 
@@ -40,7 +41,7 @@ def design(net: str, hk: str, wp: float, tes: float, site: str, part: str) -> di
     return d
 
 
-def points(rl35_site: str | None, mm: bool) -> list[dict]:
+def points(rl35_site: str | None, mm: bool, rl35_wp0_hub: bool = False) -> list[dict]:
     p = []
     for hk in ("HK0", "HK2"):                                                       # B1
         p += [design("SB", hk, wp, 0, "none", "B1") for wp in (0, 8)]
@@ -50,6 +51,8 @@ def points(rl35_site: str | None, mm: bool) -> list[dict]:
         p += [design("SB", hk, wp, 0, "none", "B4") for wp in (0, 8)]
     if rl35_site:                                                                   # B5
         p.append(design("SB", "HK2RL35", 8, 146, rl35_site, "B5"))
+    if rl35_wp0_hub:                                                                # B7 (author 2026-12-10): RL35 storage value without a heat pump
+        p.append(design("SB", "HK2RL35", 0, 146, "hub", "B7"))
     if mm:                                                                          # B6
         for hk in ("HK0", "HK2"):
             p += [design("MM", hk, 0, 0, "none", "B6"), design("MM", hk, 1, 0, "none", "B6"), design("MM", hk, 0, 14, "hub", "B6"),
@@ -66,21 +69,31 @@ def align_points() -> list[dict]:
             design("SB", "HK2RL35", 8, 146, "hub", "align")]
 
 
-def write(rl35_site: str | None = None, mm: bool = False, out: Path = DES, align: bool = False) -> list[Path]:
+def write(rl35_site: str | None = None, mm: bool = False, out: Path = DES, align: bool = False, rl35_wp0_hub: bool = False) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     files = []
-    for d in (align_points() if align else points(rl35_site, mm)):
+    for d in (align_points() if align else points(rl35_site, mm, rl35_wp0_hub)):
         f = out / f"{d['run_id']}.yaml"
         f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
         files.append(f)
     return files
 
 
+def write_b7(out: Path = DES) -> Path:
+    """Only the B7 design (SB-HK2RL35-WP0-T146-hub); the files of running points are not touched."""
+    out.mkdir(parents=True, exist_ok=True)
+    d = design("SB", "HK2RL35", 0, 146, "hub", "B7")
+    f = out / f"{d['run_id']}.yaml"
+    f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return f
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--rl35-site", choices=["hub", "source"])
     ap.add_argument("--mm", action="store_true", help="write the MM designs too (only after A6 is released)")
+    ap.add_argument("--rl35-wp0-hub", action="store_true", help="B7: also write SB-HK2RL35-WP0-T146-hub (author 2026-12-10)")
     ap.add_argument("--align", action="store_true", help="write the designs of the alignment test cases (output/v14/_designs_align)")
     a = ap.parse_args()
-    for f in write(a.rl35_site, a.mm, ALIGN_DES if a.align else DES, a.align):
+    for f in write(a.rl35_site, a.mm, ALIGN_DES if a.align else DES, a.align, a.rl35_wp0_hub):
         print(f.relative_to(ROOT))

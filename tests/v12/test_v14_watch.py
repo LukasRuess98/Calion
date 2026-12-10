@@ -412,6 +412,7 @@ def test_startpruefung_event_and_idle_lane_event_parse():
     # STOP is a decision, not 'nothing released': it keeps its own kind
     assert kinds("[2026-12-10 12:00:00] lane B: STOP file present -- nothing new is started, slot B idle") == [("LEERE SPUR", "")]
     assert "stufe3_queue.log" in vw.QUEUES and vw.QUEUES["stufe3_queue.log"] == "--release stage3"
+    assert vw.QUEUES["stufe4_queue.log"] == "--release stage4"
     assert "SPUR_LEER_NICHTS_FREIGEGEBEN" in vw.HEADER and "STARTPRUEFUNG" in vw.HEADER
 
 

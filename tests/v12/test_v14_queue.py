@@ -255,3 +255,15 @@ def test_precheck_marks_failed_points_logs_them_and_the_watcher_reads_the_line(q
     assert json.loads((q / "skipped_points.json").read_text(encoding="utf-8")) == bad
     got = vw.parse_line("stufe3_queue.log", "[2026-12-10 12:00:00] " + next(l for l in lines if "FEHLER" in l))
     assert [(g[1], g[2]) for g in got] == [("STARTPRUEFUNG", "SB-HK2RL35-WP8-T146-hub")]
+
+
+def test_stage4_is_one_rl35_hub_point_without_heat_pump(q):
+    """author 2026-12-10: lane A after B3 takes SB-HK2RL35-WP0-T146-hub (scenario SB-S1-HK2RL35, WP 0, 146 MWh, 50 MW connection)."""
+    pts = vq.released(vq.sb_points(), "stage4")
+    assert [p["run_id"] for p in pts] == ["SB-HK2RL35-WP0-T146-hub"]
+    p = pts[0]
+    assert p["scenario"] == "SB-S1-HK2RL35" and p["hk"] == "HK2RL35" and p["wp"] == 0 and p["tes"] == 146 and p["design_exists"]
+    d = yaml.safe_load((vq.DES / "SB-HK2RL35-WP0-T146-hub.yaml").read_text(encoding="utf-8"))
+    assert d["hp_mw"] == 0.0 and d["ek_mw"] == 0.0 and d["tes_mwh"] == 146.0 and d["tes_site"] == "hub" and d["tes_power_mw"] == 50.0
+    assert vq.scenario_ids() >= {p["scenario"]}
+    assert vq.released_post(vq.sb_points(), "stage4") == []

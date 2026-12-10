@@ -32,6 +32,8 @@ other; then RL40-WP8-T0 if it is still open (it is done: skipped).
 START CHECK (author, 2026-12-10, since SB-S1-HK2RL35 did not exist and B5 died after 2 s): before a queue starts a computation EVERY point of the queue
 (and B5 at its resolved site) is only BUILT, without a solve (CALION_BUILD_ONLY, the real scenario runner and design file, December block). A missing design
 file or scenario or a failed build marks the point, it is skipped, the queue log gets a "STARTPRUEFUNG <point>: FEHLER" line and the watcher writes the event.
+`--release stage4` (author, 2026-12-10, "Freigabe Spur A nach B3"): SB-HK2RL35-WP0-T146-hub (B7: scenario SB-S1-HK2RL35, WP 0, 146 MWh, 50 MW connection, start check
+included, method as the other hub points); started with `--after-log stufe3_queue.log`, so lane A takes it when lane A of stage 3 has run dry (after B3).
 `--release all` (default) is the full order. Memmingen is not in this queue at all.
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
@@ -97,6 +99,7 @@ STAGE2 = ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub",                         
           "SB-HK2RL35-WP8-T0-none"]                                                        # B4 WP8, before B5 (the reference of B5's storage value)
 STAGE2_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # B4 WP8, after B5
 STAGE3 = ["SB-HK0-WP8-T146-source"]                                                        # 2026-12-10: B3 source (months 1-11 re-used), B5 in the other lane
+STAGE4 = ["SB-HK2RL35-WP0-T146-hub"]                                                       # 2026-12-10: lane A after B3 (author release), B7
 STAGE3_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # "if still open": it is done -> run_sb skips it
 
 
@@ -113,6 +116,10 @@ def released(points, release: str):
     if release == "stage3":
         by = {q["run_id"]: q for q in points}
         return [by[r] for r in STAGE3]
+    if release == "stage4":                                  # B7: one extra design file, written here (scenario SB-S1-HK2RL35 exists since the tag -b)
+        import scripts.paper_2.v14_designs as vd
+        vd.write_b7(DES)                                     # only the B7 file; the designs of running points are not rewritten
+        return [point("B7", "HK2RL35", 0, 146, "hub")]
     raise ValueError(f"unknown release stage {release!r}")
 
 
@@ -387,7 +394,7 @@ def worker(cpus, lane, after_log: Path | None = None):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
