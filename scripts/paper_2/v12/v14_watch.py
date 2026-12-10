@@ -4,7 +4,10 @@ It reads the two queue logs (output/v14/_launch/stufe1d_queue.log, stufe2_queue.
 docs/paper_2/agent_reports/v14/ereignisse.log and commits + pushes THAT FILE ONLY after each event (or batch of events found in one poll).
 
 Events (one line each):  PUNKTENDE, FEHLER (rc != 0, no year result, licence refused, queue process gone, Traceback), ABGELEHNTER VOLLSTART,
-LEERE SPUR (a lane ran dry or STOP), SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
+LEERE SPUR (STOP: a lane stops because of the STOP file), SPUR_LEER_NICHTS_FREIGEGEBEN (author order 2026-12-10: a lane ran dry because nothing released is
+left; the line names what is not finished yet and what runs now; the agent puts this on top of every report), STARTPRUEFUNG (author order 2026-12-10: the
+start check of a queue could not build a point without a solve -- scenario or design missing, build failed -- the point is marked and skipped),
+SPUR UEBERGEBEN (stage 2 took over a lane), B2 FERTIG (both B2 points done: RQ2 readable, with the two
 intervals), B5-STANDORT, WARTESCHLANGE FERTIG, WAECHTER (own start, with the parent process: the evidence that it does not hang on the session),
 WARTESCHLANGE_FEHLT (author order 2026-12-07, for a server restart: at its OWN START the watcher finds no v14_queue.py process although points of the
 planned queues are still open -> one event, pushed; the watcher never starts a queue itself),
@@ -37,14 +40,14 @@ STATE = LAUNCH / "watch_state.json"
 HEART = LAUNCH / "watch_heartbeat.txt"
 ERRLOG = LAUNCH / "watch_errors.log"
 OUT = ROOT / "output" / "v14" / "stufe1" / "SB"
-QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2"}     # log -> command line marker of its process
+QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2", "stufe3_queue.log": "--release stage3"}     # log -> command line marker of its process
 POLL_S = 20
 HEART_FRESH_S = 60                 # the heartbeat thread writes every 15 s, independent of a slow git push
 PROC_CHECK_S = 300
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 GIT = shutil.which("git") or r"C:\Users\LKR\AppData\Local\Programs\Git\cmd\git.exe"
 HEADER = ("# ereignisse.log: Ereignisse der v14-Warteschlangen, geschrieben vom Hintergrund-Wächter scripts/paper_2/v12/v14_watch.py\n"
-          "# Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, "
+          "# Zeit | Art | Punkt | Text.  Art: PUNKTENDE, FEHLER, ABGELEHNTER VOLLSTART, LEERE SPUR, SPUR_LEER_NICHTS_FREIGEGEBEN, STARTPRUEFUNG, SPUR UEBERGEBEN, B2 FERTIG, B5-STANDORT, "
           "WARTESCHLANGE FERTIG, WAECHTER, WARTESCHLANGE_FEHLT, LEBENSZEICHEN\n"
           "# Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).\n")
 
@@ -103,7 +106,12 @@ def parse_line(src: str, raw: str) -> list[tuple[str, str, str, str]]:
     if "licence refused" in msg:
         mm = re.search(r"SB (\S+?):", msg)
         return [(ts, "FEHLER", mm.group(1) if mm else "", f"Gurobi-Lizenz verweigert: {msg} ({src})")]
-    if re.search(r"lane \w: queue empty", msg) or "STOP file present" in msg:
+    sp = re.match(r"STARTPRUEFUNG (\S+): FEHLER \((.*)\) -- Punkt markiert", msg)
+    if sp:                                                 # before the generic "Error" rule below: the reason may contain that word
+        return [(ts, "STARTPRUEFUNG", sp.group(1), f"Punkt markiert und übersprungen: {sp.group(2)[:300]} ({src})")]
+    if re.search(r"lane \w: queue empty", msg):
+        return [(ts, "SPUR_LEER_NICHTS_FREIGEGEBEN", "", f"{msg} -- nichts Freigegebenes übrig ({src})")]
+    if "STOP file present" in msg:
         return [(ts, "LEERE SPUR", "", f"{msg} ({src})")]
     if "released lane" in msg:
         return [(ts, "SPUR UEBERGEBEN", "", f"{msg} ({src})")]
@@ -163,6 +171,20 @@ def read_new(path: Path, offset: int) -> tuple[list[str], int]:
     return data[:cut].decode("utf-8", errors="replace").splitlines(), offset + cut
 
 
+def empty_lane_detail(logs: dict[str, Path], out: Path = OUT) -> str:
+    """What is not finished although a lane is empty (planned points of the queue logs without a result) and what runs right now. Best effort."""
+    try:
+        todo = open_points(logs, out)
+    except Exception as e:
+        todo = [f"nicht lesbar: {type(e).__name__}"]
+    try:
+        jobs = weg_ab_jobs()
+    except Exception:
+        jobs = {}
+    run = ", ".join(f"Spur {l}: {p}" for l, p in sorted(jobs.items())) or "keine Rechnung läuft"
+    return f"; noch nicht fertig: {', '.join(todo) if todo else 'nichts'}; läuft jetzt: {run}"
+
+
 def collect(st: dict, logs: dict[str, Path], out: Path = OUT) -> list[str]:
     """New events from all logs (updates st offsets / done_clean). Pure apart from reading files."""
     lines = []
@@ -170,6 +192,8 @@ def collect(st: dict, logs: dict[str, Path], out: Path = OUT) -> list[str]:
         new, st["offsets"][name] = read_new(path, st["offsets"].get(name, 0))
         for raw in new:
             for ts, kind, pt, text in parse_line(name, raw):
+                if kind == "SPUR_LEER_NICHTS_FREIGEGEBEN":
+                    text += empty_lane_detail(logs, out)
                 lines.append(ev(ts or now(), kind, pt, text))
                 if kind == "PUNKTENDE":
                     st["done_clean"][pt] = True

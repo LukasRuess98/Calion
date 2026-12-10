@@ -25,12 +25,14 @@ MODEL_PATHS = ["calion", "configs/paper_2", "scripts/paper_2/scenario_runner.py"
 CASES = [("SB-S3-HK0", "SB-HK0-WP8-T146-source"), ("SB-S1-HK2", "SB-HK2-WP8-T146-hub"),
          ("MM-S3-HK0", "MM-HK0-WP1-T14-source"), ("MM-S1-HK2", "MM-HK2-WP1-T14-hub"),
          # v13.2: the stage with a constant return of 35 degC (v14: RL35, the RL40 storage point is no longer computed) and the SB-HK0 hub design
-         ("SB-S3-HK2RL35", "SB-HK2RL35-WP8-T146-source"), ("SB-S1-HK0", "SB-HK0-WP8-T146-hub")]
+         ("SB-S3-HK2RL35", "SB-HK2RL35-WP8-T146-source"), ("SB-S1-HK0", "SB-HK0-WP8-T146-hub"),
+         # v14-b (2026-12-10): the hub scenario of the RL35 stage (B5 at the better B2 site = hub), added with the scenario itself
+         ("SB-S1-HK2RL35", "SB-HK2RL35-WP8-T146-hub")]
 # v14 A5: the designs of the cases carry the uniform connection power (50 MW SB / 4.8 MW MM); scripts/paper_2/v14_designs.py --align writes them
 DESIGN_DIR = "output/v14/_designs_align"
 # year-mean return temperature of each case (the real Weg-AB blocks run with CALION_REF_TRL_C = this full-year value, refs.json).
 # v13.2: with it the dT-scaled connection bound of a fixed design (51.8 MW x dT/15) is the one of the real run, not that of an arbitrary 50 degC.
-REF_TRL = {"SB-S3-HK0": "61.53", "SB-S1-HK0": "61.53", "SB-S1-HK2": "45", "SB-S3-HK2RL35": "35",
+REF_TRL = {"SB-S3-HK0": "61.53", "SB-S1-HK0": "61.53", "SB-S1-HK2": "45", "SB-S3-HK2RL35": "35", "SB-S1-HK2RL35": "35",
            "MM-S3-HK0": "63.6", "MM-S1-HK2": "51"}
 WINDOWS = [("year", None, None), ("block_feb", "2025-02-01 00:00", "2025-03-07 23:00"),
            ("block_dec", "2025-12-01 00:00", "2025-12-31 23:00")]

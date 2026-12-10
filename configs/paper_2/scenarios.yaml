@@ -1075,6 +1075,16 @@ scenarios:
     hot_charging: true
     description: "Stadtbach: TES at J4, hot charging at 95 degC, HK2 heat curve with return 35 degC (v13.2 C2)"
 
+  # v14-b (2026-12-10): TES at the hub (J1, no hot charging) with the lowered HK2 return 35 degC; B5 runs at the better B2 site (= hub), same structure as SB-S1-HK2
+  - id: "SB-S1-HK2RL35"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2RL35"
+    tes_node: "S1"
+    hp_node: "J4"
+    baseline: false
+    description: "Stadtbach: TES at J1, HP/EK at J4, HK2 heat curve with return 35 degC (v14-b, B5 at the hub)"
+
   - id: "SB-S4-HK0"
     network: "stadtbach"
     config: "configs/paper_2/Stadtbach_topo.yaml"

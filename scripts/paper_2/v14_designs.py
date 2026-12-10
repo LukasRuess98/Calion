@@ -58,10 +58,12 @@ def points(rl35_site: str | None, mm: bool) -> list[dict]:
 
 
 def align_points() -> list[dict]:
-    """The six cases of scripts/paper_2/v12/align_test.py: both sites, both heat curves, both networks and the RL stage."""
+    """The seven cases of scripts/paper_2/v12/align_test.py: both sites, both heat curves, both networks and the RL stage at both sites
+    (the seventh, SB-S1-HK2RL35 at the hub, was added 2026-12-10 with the scenario of the same name)."""
     return [design("SB", "HK0", 8, 146, "source", "align"), design("SB", "HK2", 8, 146, "hub", "align"),
             design("MM", "HK0", 1, 14, "source", "align"), design("MM", "HK2", 1, 14, "hub", "align"),
-            design("SB", "HK2RL35", 8, 146, "source", "align"), design("SB", "HK0", 8, 146, "hub", "align")]
+            design("SB", "HK2RL35", 8, 146, "source", "align"), design("SB", "HK0", 8, 146, "hub", "align"),
+            design("SB", "HK2RL35", 8, 146, "hub", "align")]
 
 
 def write(rl35_site: str | None = None, mm: bool = False, out: Path = DES, align: bool = False) -> list[Path]:

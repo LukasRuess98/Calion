@@ -26,6 +26,12 @@ the author's answer is stored), then B4 WP8 (author, later the same day): RL35-W
 lane that would otherwise wait for B2 takes it), B5 at the better site of B2, RL40-WP8-T0 AFTER B5 (POSTQ). Started with
 `--after-log <log of the no-wp queue>`: each lane waits until the same lane of that queue has logged "queue empty", so no lane idles and
 never more than two computations run (two-run rule).
+`--release stage3` (author, 2026-12-10, tag p2-v14-freeze-b): the two points that failed in stage 2 -- SB-HK0-WP8-T146-source (B3; month 12 was infeasible,
+months 1-11 are re-used, month 12 gets the repeat with the relaxed terminal SOC of weg_ab.py) in one lane and B5 (resolved at the better B2 site, hub) in the
+other; then RL40-WP8-T0 if it is still open (it is done: skipped).
+START CHECK (author, 2026-12-10, since SB-S1-HK2RL35 did not exist and B5 died after 2 s): before a queue starts a computation EVERY point of the queue
+(and B5 at its resolved site) is only BUILT, without a solve (CALION_BUILD_ONLY, the real scenario runner and design file, December block). A missing design
+file or scenario or a failed build marks the point, it is skipped, the queue log gets a "STARTPRUEFUNG <point>: FEHLER" line and the watcher writes the event.
 `--release all` (default) is the full order. Memmingen is not in this queue at all.
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
@@ -70,10 +76,9 @@ def _rel(path: Path) -> str:
 
 def point(part, hk, wp, t, site, suffix=""):
     rid = f"SB-{hk}-WP{wp:g}-T{t:g}-{site}{suffix}"
-    f = DES / f"{rid}.yaml"
-    assert f.exists(), f
+    f = DES / f"{rid}.yaml"            # a missing file is reported by the start check (precheck), no assertion that kills the whole queue
     return {"part": part, "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f),
-            "scenario": f"SB-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "SB" / rid)}
+            "scenario": f"SB-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "SB" / rid), "design_exists": f.exists()}
 
 
 def sb_points():
@@ -91,6 +96,8 @@ STAGE2 = ["SB-HK2-WP0-T146-hub", "SB-HK0-WP0-T146-hub",                         
           "SB-HK0-WP8-T146-hub", "SB-HK0-WP8-T146-source",                                 # B3
           "SB-HK2RL35-WP8-T0-none"]                                                        # B4 WP8, before B5 (the reference of B5's storage value)
 STAGE2_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # B4 WP8, after B5
+STAGE3 = ["SB-HK0-WP8-T146-source"]                                                        # 2026-12-10: B3 source (months 1-11 re-used), B5 in the other lane
+STAGE3_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # "if still open": it is done -> run_sb skips it
 
 
 def released(points, release: str):
@@ -103,13 +110,16 @@ def released(points, release: str):
     if release == "stage2":
         by = {q["run_id"]: q for q in points}
         return [by[r] for r in STAGE2]
+    if release == "stage3":
+        by = {q["run_id"]: q for q in points}
+        return [by[r] for r in STAGE3]
     raise ValueError(f"unknown release stage {release!r}")
 
 
 def released_post(points, release: str):
     """Points that run only AFTER B5 has been taken (author order: RL40-WP8-T0 after B5)."""
     by = {q["run_id"]: q for q in points}
-    return [by[r] for r in STAGE2_POST] if release == "stage2" else []
+    return [by[r] for r in STAGE2_POST] if release == "stage2" else [by[r] for r in STAGE3_POST] if release == "stage3" else []
 
 
 def _interval(rid: str):
@@ -139,6 +149,74 @@ def b5_point():
     import scripts.paper_2.v14_designs as vd
     vd.write(rl35_site=site, out=DES)                         # writes (or rewrites identically) the design files of the queue
     return point("B5", "HK2RL35", 8, 146, site)
+
+
+SCEN_YAML = ROOT / "configs" / "paper_2" / "scenarios.yaml"
+PRECHECK_DIR = ROOT / "output" / "v14" / "_launch" / "_precheck"
+SKIPPED = ROOT / "output" / "v14" / "_launch" / "skipped_points.json"     # the marked points of a queue start (id -> reason)
+PRECHECK_WORKERS = 3
+PRECHECK_TIMEOUT_S = 1500
+
+
+def scenario_ids() -> set:
+    import yaml
+    d = yaml.safe_load(SCEN_YAML.read_text(encoding="utf-8"))
+    return {s["id"] for s in d["scenarios"]}
+
+
+def build_check(p, ids: set | None = None, timeout: int = PRECHECK_TIMEOUT_S) -> str | None:
+    """Build ONE point without a solve. None = ok, else the reason. A missing design file or scenario is found without a build; otherwise the real
+    scenario runner builds the model of the point's design (December block, as the align test builds a block) and must stop at the BUILD-ONLY marker."""
+    if not p.get("design_exists", (ROOT / p["design"]).exists()):
+        return f"Designdatei fehlt: {p['design']}"
+    try:
+        if p["scenario"] not in (ids if ids is not None else scenario_ids()):
+            return f"Szenario {p['scenario']} steht nicht in configs/paper_2/scenarios.yaml"
+    except Exception as e:                                   # an unreadable scenario file is a failed check, not a crash of the queue
+        return f"scenarios.yaml nicht lesbar: {type(e).__name__}: {e}"
+    out = PRECHECK_DIR / p["run_id"]
+    out.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_BUILD_ONLY="1", CALION_NO_SOLFILES="1", CALION_HP_DEFAULT_CHANNEL="off",
+               CALION_OUT_BASE=str(out), CALION_FIXED_DESIGN=str(ROOT / p["design"]), CALION_HORIZON_START="2025-12-01 00:00",
+               CALION_HORIZON_END="2025-12-31 23:00", CALION_DEMAND_CHARGE_OFF="1", CALION_PEAK_CAP_MW="1000", CALION_REF_TRL_C="50",
+               CALION_REF_TVL_AVG_C="80")
+    for k in ("CALION_WARMSTART_DUMP", "CALION_SOC_MODE", "CALION_SOC_END_MODE", "CALION_RUN_TAG"):
+        env.pop(k, None)
+    try:
+        r = subprocess.run([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", p["scenario"], "-g", "1"], cwd=ROOT, env=env,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return f"Build nach {timeout} s nicht fertig"
+    txt = r.stdout + r.stderr
+    (out / "build.out").write_text(txt, encoding="utf-8")
+    if "[BUILD-ONLY] stop after model build" in txt:
+        return None
+    errs = [l.strip() for l in txt.splitlines() if "ERROR" in l or "Error" in l or "Unknown scenario" in l]
+    return "Build fehlgeschlagen: " + (errs[-1][:240] if errs else f"rc={r.returncode}, keine BUILD-ONLY-Marke, siehe {_rel(out / 'build.out')}")
+
+
+def precheck(points, workers: int = PRECHECK_WORKERS, check=build_check) -> dict:
+    """START CHECK: build every point without a solve. Returns {run_id: reason} of the failed ones; logs one line per failure
+    ("STARTPRUEFUNG <id>: FEHLER (<reason>) -- Punkt markiert und uebersprungen", read by the watcher) and writes the marks to skipped_points.json."""
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        ids = scenario_ids()
+    except Exception:
+        ids = None
+    pts = list(points)
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        res = list(ex.map(lambda q: check(q, ids), pts))
+    bad = {q["run_id"]: r for q, r in zip(pts, res) if r}
+    for rid, why in bad.items():
+        log(f"STARTPRUEFUNG {rid}: FEHLER ({why}) -- Punkt markiert und uebersprungen")
+    log(f"STARTPRUEFUNG: {len(pts)} Punkt(e) ohne Solve gebaut, {len(pts) - len(bad)} ok, {len(bad)} markiert")
+    try:
+        SKIPPED.parent.mkdir(parents=True, exist_ok=True)
+        old = json.loads(SKIPPED.read_text(encoding="utf-8")) if SKIPPED.exists() else {}
+        SKIPPED.write_text(json.dumps(dict(old, **bad), indent=1, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+    return bad
 
 
 def runs_log():
@@ -309,20 +387,38 @@ def worker(cpus, lane, after_log: Path | None = None):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     a = ap.parse_args()
-    B5_STATE["taken"] = a.release not in ("all", "stage2")      # B5 is a WP point: not released with 'no-wp'
+    B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
     pts = released(sb_points(), a.release)
+    post = released_post(sb_points(), a.release)
+    (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
+    key = require()
+    # START CHECK before anything is computed: every point of this queue, and B5 at its resolved site, is built without a solve
+    todo = [q for q in pts + post if not _done(ROOT / q["work"])]
+    b5 = None
+    if not B5_STATE["taken"]:
+        try:
+            b5 = b5_point()
+        except Exception as e:
+            log(f"STARTPRUEFUNG B5: FEHLER (Standort/Entwurf nicht bestimmbar: {type(e).__name__}: {e}) -- Punkt markiert und uebersprungen")
+            B5_STATE["taken"] = True
+        if b5 is not None and not _done(ROOT / b5["work"]):
+            todo.append(b5)
+    bad = precheck(todo) if todo else {}
+    if b5 is not None and b5["run_id"] in bad:
+        B5_STATE["taken"] = True                      # B5 is marked: no lane takes it
+    pts = [q for q in pts if q["run_id"] not in bad]
+    post = [q for q in post if q["run_id"] not in bad]
     for _p in pts:
         SBQ.put(_p)
-    post = released_post(sb_points(), a.release)
     for _p in post:
         POSTQ.put(_p)
-    (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
-    log(f"v14 queue start (release {a.release}), alignment key {require()}, {SBQ.qsize()} points"
-        f"{' (+ B5 after B2)' if a.release in ('all', 'stage2') else ''}: {[q['run_id'] for q in pts]}"
-        f"{' + after B5: ' + str([q['run_id'] for q in post]) if post else ''}")
+    log(f"v14 queue start (release {a.release}), alignment key {key}, {SBQ.qsize()} points"
+        f"{' (+ B5 after B2)' if a.release in ('all', 'stage2', 'stage3') else ''}: {[q['run_id'] for q in pts]}"
+        f"{' + after B5: ' + str([q['run_id'] for q in post]) if post else ''}"
+        f"{' | markiert und uebersprungen: ' + str(sorted(bad)) if bad else ''}")
     ts = [threading.Thread(target=worker, args=("0-15", "A", a.after_log)), threading.Thread(target=worker, args=("16-31", "B", a.after_log))]
     for t in ts:
         t.start()

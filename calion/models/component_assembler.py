@@ -1698,7 +1698,27 @@ class ComponentAssembler:
                 _E0.fix(float(_os_b9.environ["CALION_SOC_START_MWH"]))
             if _os_b9.environ.get("CALION_SOC_END_MWH"):
                 # last block of the sequential UB pass closes the annual cycle on January's start state
-                _E[self.t.last()].fix(float(_os_b9.environ["CALION_SOC_END_MWH"]))
+                _end_mwh = float(_os_b9.environ["CALION_SOC_END_MWH"])
+                # v14-b (2026-12-10): terminal condition of that block, CALION_SOC_END_MODE = eq | ge | band.
+                #   eq (DEFAULT, unchanged): E[last] fixed to the value.
+                #   ge: E[last] >= value.   band: |E[last] - value| <= CALION_SOC_END_TOL_MWH.
+                # Only weg_ab.py sets ge/band, only for the repeat of the LAST month block after an infeasible first attempt; the full-year model (cyclic
+                # mode, its own terminal constraint) never reaches this branch.
+                _end_mode = _os_b9.environ.get("CALION_SOC_END_MODE", "eq").strip().lower()
+                if _end_mode not in ("eq", "ge", "band"):
+                    raise ValueError(f"CALION_SOC_END_MODE must be eq|ge|band, got {_end_mode!r}")
+                if _end_mode == "eq":
+                    _E[self.t.last()].fix(_end_mwh)
+                else:
+                    _ev = _E[self.t.last()]
+                    _lb0 = 0.0 if _ev.lb is None else float(_ev.lb)
+                    if _end_mode == "ge":
+                        _ev.setlb(max(_lb0, _end_mwh))
+                    else:
+                        _tol = float(_os_b9.environ["CALION_SOC_END_TOL_MWH"])
+                        _ev.setlb(max(_lb0, _end_mwh - _tol))
+                        _ev.setub(_end_mwh + _tol if _ev.ub is None else min(float(_ev.ub), _end_mwh + _tol))
+                    logger.info("[B9] %s: terminal SOC mode %s, E[last] in [%s, %s] MWh (value %.4f)", name, _end_mode, _ev.lb, _ev.ub, _end_mwh)
             _lam_s = float(_os_b9.environ.get("CALION_SOC_START_VALUE", 0.0) or 0.0)
             _lam_e = float(_os_b9.environ.get("CALION_SOC_END_VALUE", 0.0) or 0.0)
             _t_last = self.t.last()

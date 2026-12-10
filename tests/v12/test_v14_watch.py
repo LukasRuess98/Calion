@@ -37,7 +37,7 @@ def test_rejected_full_start_licence_idle_lane_and_handover():
     assert kinds(rej2) == [("ABGELEHNTER VOLLSTART", "SB-HK0-WP0-T146-hub")]
     lic = "[2026-12-06 22:00:00] SB SB-HK2-WP8-T146-hub: Gurobi licence refused (try 1/8) -- retry in 900 s"
     assert kinds(lic) == [("FEHLER", "SB-HK2-WP8-T146-hub")]
-    assert kinds("[2026-12-06 22:00:00] lane A: queue empty -- slot A idle") == [("LEERE SPUR", "")]
+    assert kinds("[2026-12-06 22:00:00] lane A: queue empty -- slot A idle") == [("SPUR_LEER_NICHTS_FREIGEGEBEN", "")]
     assert kinds("[2026-12-06 22:00:00] lane B: STOP file present -- nothing new is started, slot B idle after the running point") == [("LEERE SPUR", "")]
     assert kinds("[2026-12-06 22:00:00] lane A: the earlier queue released lane A") == [("SPUR UEBERGEBEN", "")]
     assert kinds("[2026-12-06 22:00:00] v14 queue finished -- both slots idle") == [("WARTESCHLANGE FERTIG", "")]
@@ -53,7 +53,8 @@ def make_logs(tmp_path):
     return logs
 
 
-def test_offsets_no_loss_no_duplicates_after_restart(tmp_path):
+def test_offsets_no_loss_no_duplicates_after_restart(tmp_path, monkeypatch):
+    monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {})
     logs = make_logs(tmp_path)
     st = {"offsets": {}, "done_clean": {}, "b2_reported": False, "queue_missing": {}, "pending_push": False}
     logs["stufe1d_queue.log"].write_text(DONE_OK + "\n", encoding="utf-8")
@@ -67,7 +68,7 @@ def test_offsets_no_loss_no_duplicates_after_restart(tmp_path):
         f.write("[2026-12-06 23:00:01] SB SB-HK0-WP0-T146-hub: full start REJ")      # partial line at the end waits for its newline
     logs["stufe2_queue.log"].write_text("[2026-12-06 23:00:02] lane A: the earlier queue released lane A\n", encoding="utf-8")
     got = vw.collect(st2, logs, tmp_path)
-    assert [g.split(" | ")[1] for g in got] == ["LEERE SPUR", "SPUR UEBERGEBEN"]
+    assert [g.split(" | ")[1] for g in got] == ["SPUR_LEER_NICHTS_FREIGEGEBEN", "SPUR UEBERGEBEN"]
     with open(logs["stufe1d_queue.log"], "a", encoding="utf-8") as f:
         f.write("ECTED -> moved aside, re-solve with binaries only\n")
     got = vw.collect(st2, logs, tmp_path)
@@ -392,3 +393,38 @@ def test_loop_keeps_the_rhythm_across_a_restart(tmp_path, monkeypatch):
     kinds, _, _, _ = run_loop(tmp_path / "b", monkeypatch, _t.time() - 7 * 3600, polls=2)
     assert kinds == ["WAECHTER", "LEBENSZEICHEN"]                                  # 7 h old: due again, exactly once
 
+
+
+# ---- author order 2026-12-10: STARTPRUEFUNG and SPUR_LEER_NICHTS_FREIGEGEBEN, the third queue log ------------------------------------------------
+
+def test_startpruefung_event_and_idle_lane_event_parse():
+    bad = ("[2026-12-10 12:00:00] STARTPRUEFUNG SB-HK2RL35-WP8-T146-hub: FEHLER (Szenario SB-S1-HK2RL35 steht nicht in configs/paper_2/scenarios.yaml) "
+           "-- Punkt markiert und uebersprungen")
+    assert kinds(bad) == [("STARTPRUEFUNG", "SB-HK2RL35-WP8-T146-hub")]
+    ev = vw.parse_line("stufe3_queue.log", bad)[0][3]
+    assert "Szenario SB-S1-HK2RL35 steht nicht" in ev and "markiert und übersprungen" in ev
+    # the reason may contain the word Error: still the start-check event, not the generic FEHLER
+    err = "[2026-12-10 12:00:00] STARTPRUEFUNG SB-X-WP8-T146-hub: FEHLER (Build fehlgeschlagen: ERROR [x] Error in y) -- Punkt markiert und uebersprungen"
+    assert kinds(err) == [("STARTPRUEFUNG", "SB-X-WP8-T146-hub")]
+    assert kinds("[2026-12-10 12:00:00] STARTPRUEFUNG: 2 Punkt(e) ohne Solve gebaut, 2 ok, 0 markiert") == []          # all ok: no event
+    idle = vw.parse_line("stufe3_queue.log", "[2026-12-10 12:00:00] lane B: queue empty -- slot B idle")
+    assert idle[0][1] == "SPUR_LEER_NICHTS_FREIGEGEBEN" and "nichts Freigegebenes" in idle[0][3]
+    # STOP is a decision, not 'nothing released': it keeps its own kind
+    assert kinds("[2026-12-10 12:00:00] lane B: STOP file present -- nothing new is started, slot B idle") == [("LEERE SPUR", "")]
+    assert "stufe3_queue.log" in vw.QUEUES and vw.QUEUES["stufe3_queue.log"] == "--release stage3"
+    assert "SPUR_LEER_NICHTS_FREIGEGEBEN" in vw.HEADER and "STARTPRUEFUNG" in vw.HEADER
+
+
+def test_idle_lane_event_names_open_points_and_running_jobs(tmp_path, monkeypatch):
+    out = tmp_path / "SB"
+    (out / "SB-HK0-WP8-T146-source").mkdir(parents=True)                       # open: no finished result
+    log = tmp_path / "stufe3_queue.log"
+    log.write_text("[2026-12-10 12:00:00] v14 queue start (release stage3), alignment key abc, 1 points (+ B5 after B2): ['SB-HK0-WP8-T146-source']\n"
+                   "[2026-12-10 20:00:00] lane A: queue empty -- slot A idle\n", encoding="utf-8")
+    monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {"B": "SB-HK2RL35-WP8-T146-hub"})
+    st = {"offsets": {}, "done_clean": {}, "b2_reported": True, "queue_missing": {}, "pending_push": False}
+    got = vw.collect(st, {"stufe3_queue.log": log}, out)
+    assert len(got) == 1 and "SPUR_LEER_NICHTS_FREIGEGEBEN" in got[0]
+    assert "SB-HK0-WP8-T146-source" in got[0] and "Spur B: SB-HK2RL35-WP8-T146-hub" in got[0] and "noch nicht fertig" in got[0]
+    monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {})
+    assert "keine Rechnung läuft" in vw.empty_lane_detail({"stufe3_queue.log": log}, out)

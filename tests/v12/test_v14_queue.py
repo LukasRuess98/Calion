@@ -203,3 +203,55 @@ def test_worker_order_rl35_then_b5_then_rl40(q, monkeypatch):
     vq.worker("0-15", "A")
     assert done == ["SB-HK2RL35-WP8-T0-none", "B5-point", "SB-HK2RL40-WP8-T0-none"]
     assert vq.SBQ.empty() and vq.POSTQ.empty()
+
+
+# ---- author order 2026-12-10: stage3 and the START CHECK ----------------------------------------------------------------------------------------
+
+def test_stage3_takes_b3_source_then_b5_and_rl40_if_open(q):
+    assert [p["run_id"] for p in vq.released(vq.sb_points(), "stage3")] == ["SB-HK0-WP8-T146-source"]
+    assert [p["run_id"] for p in vq.released_post(vq.sb_points(), "stage3")] == ["SB-HK2RL40-WP8-T0-none"]       # "if still open": run_sb skips a finished one
+
+
+def test_point_without_design_file_does_not_kill_the_queue(tmp_path, monkeypatch):
+    monkeypatch.setattr(vq, "DES", tmp_path / "empty")
+    p = vq.point("B5", "HK2RL35", 8, 146, "hub")
+    assert p["design_exists"] is False and p["scenario"] == "SB-S1-HK2RL35"
+
+
+def test_every_scenario_the_queue_can_name_exists_in_scenarios_yaml(q):
+    """The B5 failure of 2026-12-09: SB-S1-HK2RL35 did not exist and the point died after 2 s. Every point of the order and B5 at BOTH sites."""
+    ids = vq.scenario_ids()
+    need = {p["scenario"] for p in vq.sb_points()} | {f"SB-{vq.SITE_SCEN[s]}-HK2RL35" for s in ("hub", "source")}
+    assert need <= ids, sorted(need - ids)
+
+
+def test_build_check_reports_missing_design_and_scenario(q, monkeypatch):
+    p = vq.point("B1", "HK0", 0, 0, "none")
+    assert vq.build_check(dict(p, design_exists=False), {"SB-S0-HK0"}) == f"Designdatei fehlt: {p['design']}"
+    why = vq.build_check(dict(p, scenario="SB-S1-NOPE"), {"SB-S0-HK0"})
+    assert why and "SB-S1-NOPE" in why and "scenarios.yaml" in why
+    # a build that does not reach the BUILD-ONLY marker is a failure with the last error line as reason; with the marker it is ok
+    class R:                                                                      # fake subprocess result
+        def __init__(self, txt):
+            self.stdout, self.stderr, self.returncode = txt, "", 1
+    monkeypatch.setattr(vq, "PRECHECK_DIR", q / "pre")
+    monkeypatch.setattr(vq.subprocess, "run", lambda *a, **k: R("x\nERROR boom in build\n"))
+    assert "Build fehlgeschlagen" in vq.build_check(p, {p["scenario"]}) and "boom" in vq.build_check(p, {p["scenario"]})
+    monkeypatch.setattr(vq.subprocess, "run", lambda *a, **k: R("ERROR [SB] [BUILD-ONLY] stop after model build (CALION_BUILD_ONLY), no solve"))
+    assert vq.build_check(p, {p["scenario"]}) is None
+
+
+def test_precheck_marks_failed_points_logs_them_and_the_watcher_reads_the_line(q, monkeypatch):
+    import scripts.paper_2.v12.v14_watch as vw
+    lines = []
+    monkeypatch.setattr(vq, "log", lines.append)
+    monkeypatch.setattr(vq, "SKIPPED", q / "skipped_points.json")
+    monkeypatch.setattr(vq, "scenario_ids", lambda: {"x"})
+    pts = [vq.point("B3", "HK0", 8, 146, "source"), vq.point("B5", "HK2RL35", 8, 146, "hub")]
+    bad = vq.precheck(pts, workers=2, check=lambda p, ids: "Szenario fehlt" if p["part"] == "B5" else None)
+    assert bad == {"SB-HK2RL35-WP8-T146-hub": "Szenario fehlt"}
+    assert any(l.startswith("STARTPRUEFUNG SB-HK2RL35-WP8-T146-hub: FEHLER (Szenario fehlt) -- Punkt markiert und uebersprungen") for l in lines)
+    assert any("2 Punkt(e) ohne Solve gebaut, 1 ok, 1 markiert" in l for l in lines)
+    assert json.loads((q / "skipped_points.json").read_text(encoding="utf-8")) == bad
+    got = vw.parse_line("stufe3_queue.log", "[2026-12-10 12:00:00] " + next(l for l in lines if "FEHLER" in l))
+    assert [(g[1], g[2]) for g in got] == [("STARTPRUEFUNG", "SB-HK2RL35-WP8-T146-hub")]

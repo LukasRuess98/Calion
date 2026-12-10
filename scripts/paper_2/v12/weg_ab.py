@@ -183,6 +183,23 @@ def month_sequence(args, work, refs, design, cpu_group):
                               [cpu_group])
                 r["second_pass"], r["first_pass_gap"] = True, first_gap
                 dirty = True
+        # v14-b (order 2026-12-10): SB-HK0-WP8-T146-source month 12 was infeasible in the LAST HOUR (IIS: terminal SOC fixed to January's E0 + heat pump rows +
+        # hot-charging equality of hour 744). Only the LAST block and only AFTER an infeasible first attempt is repeated: 1st with CALION_SOC_END_MODE=ge
+        # (E[end] >= E_ref, as ordered), if that is infeasible too 2nd with =band (|E[end] - E_ref| <= --last-block-band-mwh). Reason for the 2nd step: the probe
+        # on the written infeasible model: E_ref = 146.0 MWh = a FULL tank, the standing loss is 0.0273 MWh per hour, so holding the tank at 146.0 to the end
+        # needs a net charge in hour 744, and none is possible there (heat pump minimum load vs waste heat limit). E[end] >= E_ref is as infeasible as the
+        # equality; only E[end] <= E_ref (reached within the band) is feasible. The full-year model never sees this: it keeps its cyclic terminal equality.
+        if (m == 12 and tes is not None and r["obj"] is None and r.get("status") == "infeasible"
+                and args.last_block_retry == "on"):
+            shutil.copy2(mdir / "block.out", mdir / "block_eq_infeasible.out") if (mdir / "block.out").exists() else None   # evidence of attempt 1
+            for mode, extra in (("ge", {}), ("band", {"CALION_SOC_END_TOL_MWH": repr(args.last_block_band_mwh)})):
+                print(f"month {m}: infeasible with the terminal equality -> repeat with CALION_SOC_END_MODE={mode} {extra or ''}", flush=True)
+                r = run_block(dict(job, soc=dict(job["soc"], CALION_SOC_END_MODE=mode, **extra)), bargs, [cpu_group])
+                r["end_mode"], r["end_mode_retry"] = mode, True
+                if r["obj"] is not None:
+                    break
+                if (mdir / "block.out").exists():
+                    shutil.copy2(mdir / "block.out", mdir / f"block_{mode}_infeasible.out")
         r["wall_s"] = round(time.time() - tb, 1)
         rows.append(dict(r, n_month_h=n, year_offset=off))
         print(f"month {m:2d} [{start} .. {end}] status={r['status']} obj={r['obj']} gap={r['gap']} "
@@ -297,8 +314,8 @@ def year_solve(args, work, stitched, cpu_group):
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C",
               "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE", "CALION_SEED_SKIP",
               "CALION_WARMSTART_FIXBIN", "CALION_RUN_TAG", "CALION_SEED_FILL_ZERO", "CALION_MDOT_UB_REF",
-              "CALION_MDOT_UB_EXPORT", "CALION_BUILD_ONLY"):
-        env.pop(k, None)
+              "CALION_MDOT_UB_EXPORT", "CALION_BUILD_ONLY", "CALION_SOC_END_MODE", "CALION_SOC_END_TOL_MWH"):
+        env.pop(k, None)                  # the full-year model always keeps its cyclic terminal equality (v14-b)
     t0 = time.time()
     with open(log, "w", encoding="utf-8") as fh:
         p = subprocess.Popen([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", args.scenario,
@@ -348,6 +365,11 @@ def main():
     ap.add_argument("--stage", default="ab", choices=("a", "ab"))
     ap.add_argument("--second-pass", default="on", choices=("on", "off"),
                     help="v12 (b) 2026-11-13: re-solve blocks with gap > --weak-gap once with --second-pass-timelimit")
+    ap.add_argument("--last-block-retry", default="on", choices=("on", "off"),
+                    help="v14-b 2026-12-10: month 12 that is infeasible with the terminal SOC equality is repeated ONCE with "
+                         "CALION_SOC_END_MODE=ge (E[end] >= E_ref); no other block, never the full-year model")
+    ap.add_argument("--last-block-band-mwh", type=float, default=0.5,
+                    help="v14-b: tolerance of the second repeat of month 12 (CALION_SOC_END_MODE=band): |E[end] - E_ref| <= this [MWh]")
     ap.add_argument("--weak-gap", type=float, default=0.01)
     ap.add_argument("--second-pass-timelimit", type=int, default=7200)
     ap.add_argument("--start-mode", default="full", choices=("full", "binaries"),
@@ -378,8 +400,14 @@ def main():
     rows, e_ref, tes, t_months = month_sequence(args, work, res["refs"], design, cpu_group)
     res["timing_s"]["month_sequence"] = t_months
     res["blocks"] = [{k: r.get(k) for k in ("month", "start", "end", "status", "obj", "gap", "solve_s", "wall_s",
-                                             "n_month_h", "year_offset", "second_pass", "first_pass_gap")}
+                                             "n_month_h", "year_offset", "second_pass", "first_pass_gap", "end_mode", "end_mode_retry")}
                      for r in rows]
+    res["last_block_end_mode"] = next((r["end_mode"] for r in rows if r.get("end_mode_retry")), "eq")   # ge / band = the order of 2026-12-10 was used
+    if res["last_block_end_mode"] != "eq" and args.start_mode == "full":
+        # the stitched year does not close exactly (E[end] != E_ref by construction): the full start would be rejected by the terminal equality of the
+        # year model and that costs a whole year solve -> binaries start (the same start the HK2 points use)
+        print("last block repeated with a relaxed terminal SOC: start mode forced to binaries", flush=True)
+        args.start_mode, res["start_mode_forced"] = "binaries", "last block terminal SOC relaxed"
     res["second_pass"] = {"mode": args.second_pass, "weak_gap": args.weak_gap,
                           "timelimit_s": args.second_pass_timelimit}
     stitched, info = stitch(rows, e_ref, tes, work)
