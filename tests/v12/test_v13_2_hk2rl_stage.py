@@ -15,7 +15,8 @@ from tests.v12._build_helpers import ROOT, design, probe
 
 TAG = "p2-v12-stufe1c"
 NEW_STAGES = ("HK2RL40", "HK2RL35")
-NEW_SCEN = ("SB-S0-HK2RL40", "SB-S0-HK2RL35", "SB-S3-HK2RL40", "SB-S3-HK2RL35")
+# SB-S1-HK2RL35 (hub site of the RL35 stage, B5) was added additively on 2026-12-10 (tag p2-v14-freeze-b); every scenario of the Stufe-1c tag is still identical
+NEW_SCEN = ("SB-S0-HK2RL40", "SB-S0-HK2RL35", "SB-S3-HK2RL40", "SB-S3-HK2RL35", "SB-S1-HK2RL35")
 
 
 def _cfg(text: str) -> dict:
