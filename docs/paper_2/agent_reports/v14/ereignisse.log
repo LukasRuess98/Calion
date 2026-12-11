@@ -57,3 +57,4 @@
 2026-12-10 21:51:01 | SPUR UEBERGEBEN | - | lane B: the earlier queue released lane B (stufe4_queue.log)
 2026-12-10 21:51:01 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe4_queue.log); noch nicht fertig: SB-HK2RL35-WP0-T146-hub; läuft jetzt: Spur A: SB-HK2RL35-WP0-T146-hub
 2026-12-11 01:39:07 | LEBENSZEICHEN | - | Spur A: SB-HK2RL35-WP0-T146-hub, Jahresschritt, Lücke 0.06 % nach 1127 s; Spur B: keine Rechnung
+2026-12-11 05:27:27 | PUNKTENDE | SB-HK2RL35-WP0-T146-hub | Breite 0.054 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe4_queue.log)
