@@ -267,3 +267,45 @@ def test_stage4_is_one_rl35_hub_point_without_heat_pump(q):
     assert d["hp_mw"] == 0.0 and d["ek_mw"] == 0.0 and d["tes_mwh"] == 146.0 and d["tes_site"] == "hub" and d["tes_power_mw"] == 50.0
     assert vq.scenario_ids() >= {p["scenario"]}
     assert vq.released_post(vq.sb_points(), "stage4") == []
+
+
+def test_stage5_is_the_mask_point_with_the_env_setting_and_no_model_change(q, monkeypatch):
+    """v15 C1: SB-HK2-WP0-T146-hub with direct discharge only, through the EXISTING env setting CALION_TES_DISCHARGE_MODE=mask, own
+    run_id and work dir (the finished reference point is never touched); the setting reaches the start check and the run."""
+    pts = vq.released(vq.sb_points(), "stage5")
+    assert [p["run_id"] for p in pts] == ["SB-HK2-WP0-T146-hub-mask"]
+    p = pts[0]
+    assert p["scenario"] == "SB-S1-HK2" and p["wp"] == 0 and p["tes"] == 146 and p["site"] == "hub"
+    assert p["env"] == {"CALION_TES_DISCHARGE_MODE": "mask"}
+    assert p["work"].endswith("SB-HK2-WP0-T146-hub-mask") and p["work"] != vq.point("B2", "HK2", 0, 146, "hub")["work"]
+    d = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub-mask.yaml").read_text(encoding="utf-8"))
+    ref = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub.yaml").read_text(encoding="utf-8"))
+    assert {k: v for k, v in d.items() if k not in ("run_id", "note")} == {k: v for k, v in ref.items() if k not in ("run_id", "note")}
+    assert "mask" in d["note"].lower()
+    assert vq.released_post(vq.sb_points(), "stage5") == []
+
+
+def test_stage5_env_reaches_the_start_check_and_the_run(q, monkeypatch):
+    """The point's env is merged into the build-only environment of the start check and into the weg_ab call."""
+    seen = {}
+
+    class R:
+        stdout, stderr, returncode = "[BUILD-ONLY] stop after model build", "", 0
+
+    def fake_run(cmd, **kw):
+        seen["env"] = kw["env"]
+        return R()
+
+    monkeypatch.setattr(vq.subprocess, "run", fake_run)
+    p = vq.released(vq.sb_points(), "stage5")[0]
+    monkeypatch.setattr(vq, "PRECHECK_DIR", q / "pre")
+    assert vq.build_check(p, {"SB-S1-HK2"}) is None
+    assert seen["env"]["CALION_TES_DISCHARGE_MODE"] == "mask"
+    plain = vq.point("B2", "HK2", 0, 146, "hub")
+    vq.build_check(plain, {"SB-S1-HK2"})
+    assert seen["env"].get("CALION_TES_DISCHARGE_MODE") in (None, "preheat")        # the other points keep the code default
+
+
+def test_watcher_reads_the_stage5_log():
+    import scripts.paper_2.v12.v14_watch as vw
+    assert vw.QUEUES["stufe5_queue.log"] == "--release stage5"

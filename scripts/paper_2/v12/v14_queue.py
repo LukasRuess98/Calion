@@ -101,6 +101,7 @@ STAGE2_POST = ["SB-HK2RL40-WP8-T0-none"]                                        
 STAGE3 = ["SB-HK0-WP8-T146-source"]                                                        # 2026-12-10: B3 source (months 1-11 re-used), B5 in the other lane
 STAGE4 = ["SB-HK2RL35-WP0-T146-hub"]                                                       # 2026-12-10: lane A after B3 (author release), B7
 STAGE3_POST = ["SB-HK2RL40-WP8-T0-none"]                                                   # "if still open": it is done -> run_sb skips it
+MASK_ENV = {"CALION_TES_DISCHARGE_MODE": "mask"}                                            # v15 C1: direct discharge only (default of the code is "preheat")
 
 
 def released(points, release: str):
@@ -120,6 +121,12 @@ def released(points, release: str):
         import scripts.paper_2.v14_designs as vd
         vd.write_b7(DES)                                     # only the B7 file; the designs of running points are not rewritten
         return [point("B7", "HK2RL35", 0, 146, "hub")]
+    if release == "stage5":                                  # v15 C1 (author 2026-12-11): HK2 hub WP0 with direct discharge (existing env setting)
+        import scripts.paper_2.v14_designs as vd
+        vd.write_mask(DES)
+        q = point("C1", "HK2", 0, 146, "hub", suffix="-mask")
+        q["env"] = dict(MASK_ENV)                            # carried into the start check AND the run; the model code is untouched
+        return [q]
     raise ValueError(f"unknown release stage {release!r}")
 
 
@@ -189,6 +196,7 @@ def build_check(p, ids: set | None = None, timeout: int = PRECHECK_TIMEOUT_S) ->
                CALION_REF_TVL_AVG_C="80")
     for k in ("CALION_WARMSTART_DUMP", "CALION_SOC_MODE", "CALION_SOC_END_MODE", "CALION_RUN_TAG"):
         env.pop(k, None)
+    env.update(p.get("env") or {})                           # per-point setting (v15 C1: discharge mode), the same as the run gets
     try:
         r = subprocess.run([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", p["scenario"], "-g", "1"], cwd=ROOT, env=env,
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -292,11 +300,12 @@ def run_sb(p, cpus):
                "--work", p["work"], "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", mode]
         _restore_first_pass(work)
         for k in range(LIC_TRIES):
-            log(f"SB {p['run_id']} ({p['part']}) start Weg AB (cap 0.25 MW, second pass on, start {mode})")
+            log(f"SB {p['run_id']} ({p['part']}) start Weg AB (cap 0.25 MW, second pass on, start {mode})"
+                f"{' with ' + ', '.join(f'{k}={v}' for k, v in p['env'].items()) if p.get('env') else ''}")
             t0 = time.time()
             with open(work / "driver.out", "a", encoding="utf-8") as fh:
                 rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
-                                    env=dict(os.environ, PYTHONIOENCODING="utf-8", CALION_RUN_TAG="v14")).returncode
+                                    env=dict(os.environ, PYTHONIOENCODING="utf-8", CALION_RUN_TAG="v14", **(p.get("env") or {}))).returncode
             if rc == 0 or not _licence_refused(work, t0):
                 break
             log(f"SB {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
@@ -394,7 +403,7 @@ def worker(cpus, lane, after_log: Path | None = None):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'

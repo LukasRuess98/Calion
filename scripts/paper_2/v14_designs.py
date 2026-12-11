@@ -88,6 +88,22 @@ def write_b7(out: Path = DES) -> Path:
     return f
 
 
+MASK_RID = "SB-HK2-WP0-T146-hub-mask"
+
+
+def write_mask(out: Path = DES) -> Path:
+    """v15 Teil C, lane A (author 2026-12-11): SB-HK2-WP0-T146-hub with DIRECT discharge only (CALION_TES_DISCHARGE_MODE=mask, existing setting,
+    no code change). Same design as SB-HK2-WP0-T146-hub, other run_id (own work directory: the finished reference is never touched)."""
+    out.mkdir(parents=True, exist_ok=True)
+    d = design("SB", "HK2", 0, 146, "hub", "C1")
+    d["run_id"] = MASK_RID
+    d["note"] = ("v15 C1 SB HK2 WP 0 MW, TES 146 MWh (hub), connection power 50 MW; discharge mode MASK (CALION_TES_DISCHARGE_MODE=mask: "
+                 "direct discharge only, none where T_VL > store top - HX approach) instead of the default preheat")
+    f = out / f"{d['run_id']}.yaml"
+    f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return f
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--rl35-site", choices=["hub", "source"])

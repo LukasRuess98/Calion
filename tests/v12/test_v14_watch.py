@@ -240,6 +240,10 @@ def test_own_start_writes_and_pushes_the_event_and_otherwise_nothing_changes(tmp
         returncode, stdout, stderr = 0, "p2_v9_consolidation\n", ""
     monkeypatch.setattr(vw, "git", lambda *a, **k: (calls.append(a), R())[1])
     monkeypatch.setattr(vw, "any_queue_process", lambda: False)
+    # the default `out` of point_done is bound at import time (the real result directory): once the real points are finished the start
+    # check would find nothing open -> the test uses its own (empty) result directory (2026-12-11, after v14 had finished all points)
+    _real_done = vw.point_done
+    monkeypatch.setattr(vw, "point_done", lambda pt, _o=None, _out=out: _real_done(pt, _out))   # ignores the import-time default passed by open_points
     vw.run(once=True, push=True, logs=logs)
     kinds = [l.split(" | ")[1] for l in (tmp_path / "ev.log").read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
     assert kinds == ["WAECHTER", "WARTESCHLANGE_FEHLT"]
