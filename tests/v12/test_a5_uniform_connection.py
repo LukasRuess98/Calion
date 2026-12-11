@@ -4,6 +4,8 @@ SB 50 MW; MM 4.8 MW (the same C-rate: 50 MW / 146 MWh x 14 MWh = 4.79 MW). The u
 Pure-function tests plus build-only checks through run_single_scenario (no solver, no licence)."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from scripts.paper_2.scenario_runner import _fixed_tes_power_mw, _read_storage_geometry_yaml
@@ -32,6 +34,38 @@ def test_default_and_explicit_value_are_the_uniform_one(site):
 def test_any_other_value_is_refused(asset, cfg, e, p):
     with pytest.raises(ValueError, match="uniform"):
         _fixed_tes_power_mw(asset, cfg, design(1, e, tes_power_mw=p), "T")
+
+
+def test_the_named_exception_allows_100_mw_but_only_with_the_flag():
+    """v15 C3 (author 2026-12-11): the 100 MW point carries `uniform_power_exception: true`; without the flag 100 MW stays refused."""
+    sb2 = dict(SB, power_max_mw=151.95, delta_T_scenario_k=44.0)          # the HK2 line limit (dT-scaled), 100 MW fits under it
+    d = design(1, 146, "hub", tes_power_mw=100.0)
+    with pytest.raises(ValueError, match="uniform"):
+        _fixed_tes_power_mw("tes_sb", sb2, d, "T")
+    assert _fixed_tes_power_mw("tes_sb", sb2, dict(d, uniform_power_exception=True), "T") == 100.0
+    assert _fixed_tes_power_mw("tes_sb", sb2, dict(d, uniform_power_exception=True, tes_power_mw=50.0), "T") == 50.0   # flag alone changes nothing
+    with pytest.raises(ValueError, match="exceeds the physical bound"):                                               # the line limit still applies
+        _fixed_tes_power_mw("tes_sb", dict(SB, power_max_mw=90.0), dict(d, uniform_power_exception=True), "T")
+    with pytest.raises(ValueError, match="uniform_power_exception"):                                                  # loader: flag needs a value
+        import os, tempfile, yaml
+        from scripts.paper_2.scenario_runner import _load_fixed_design
+        f = Path(tempfile.mkdtemp()) / "d.yaml"
+        f.write_text(yaml.safe_dump(dict(run_id="x", hp_mw=0, ek_mw=0, tes_mwh=146, tes_site="hub", uniform_power_exception=True)), encoding="utf-8")
+        os.environ["CALION_FIXED_DESIGN"] = str(f)
+        try:
+            _load_fixed_design()
+        finally:
+            os.environ.pop("CALION_FIXED_DESIGN", None)
+
+
+def test_the_100mw_design_file_carries_the_flag_and_the_real_build_gets_100_mw(tmp_path):
+    from scripts.paper_2 import v14_designs as vd
+    import yaml
+    f = vd.write_100mw(tmp_path)
+    d = yaml.safe_load(f.read_text(encoding="utf-8"))
+    assert d["tes_power_mw"] == 100.0 and d["uniform_power_exception"] is True and d["tes_site"] == "hub" and d["tes_mwh"] == 146.0
+    got = probe("SB-S1-HK2", d, env=("CALION_REF_TRL_C=51.0",))
+    assert got["tes_sb_cap_power"] == pytest.approx(100.0)
 
 
 def test_the_line_limit_still_bounds_the_uniform_value():

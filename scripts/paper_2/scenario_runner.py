@@ -268,7 +268,7 @@ def _load_waste_heat(cfg: dict, table) -> tuple[np.ndarray, np.ndarray, np.ndarr
     return Q_AW, T_AW, T_amb
 
 
-_FIXED_DESIGN_KEYS = {"run_id", "hp_mw", "ek_mw", "tes_mwh", "tes_power_mw", "tes_site", "note"}
+_FIXED_DESIGN_KEYS = {"run_id", "hp_mw", "ek_mw", "tes_mwh", "tes_power_mw", "tes_site", "note", "uniform_power_exception"}
 _TES_SITE_OF_NODE = {None: "none", "S1": "hub", "S3": "source"}
 
 
@@ -292,6 +292,10 @@ def _load_fixed_design() -> dict | None:
             raise ValueError(f"CALION_FIXED_DESIGN {path}: {k} must be >= 0")
     if (d["tes_mwh"] > 0) != (d["tes_site"] != "none"):
         raise ValueError(f"CALION_FIXED_DESIGN {path}: tes_mwh={d['tes_mwh']} inconsistent with tes_site={d['tes_site']}")
+    if "uniform_power_exception" in d:
+        # v15 C3 (author 2026-12-11): explicit, named exception to the uniform connection power (v14 A5) for ONE point, the 100 MW run
+        if d["uniform_power_exception"] is not True or d.get("tes_power_mw") is None:
+            raise ValueError(f"CALION_FIXED_DESIGN {path}: uniform_power_exception must be true and needs tes_power_mw")
     if d["tes_site"] == "source" and d["hp_mw"] <= 0:
         # Author decision 2026-11-09 (v12): TES at the source node charges ONLY via the HP hot channel (S3);
         # without an HP it can never charge -> its value is structurally 0, the point is reported, not solved.
@@ -329,8 +333,14 @@ def _fixed_tes_power_mw(asset_key: str, a: dict, design: dict, scen_id: str) -> 
         u = float(uni)
         req = design.get("tes_power_mw")
         if req is not None and abs(float(req) - u) > 1e-9:
-            raise ValueError(f"[{scen_id}] fixed design tes_power_mw={req!r}: the connection power of every storage point of this "
-                             f"network is the uniform {u:g} MW (v14 A5, uniform_power_mw), no other value")
+            if design.get("uniform_power_exception") is not True:
+                raise ValueError(f"[{scen_id}] fixed design tes_power_mw={req!r}: the connection power of every storage point of this "
+                                 f"network is the uniform {u:g} MW (v14 A5, uniform_power_mw), no other value")
+            # v15 C3 (author 2026-12-11, "100 MW connection, value of the 50 MW limit"): the design NAMES the exception
+            # (`uniform_power_exception: true`); the requested value replaces the uniform one, the E/P bound stays out (as for the uniform
+            # value), the physical line limit below still applies. Only the 100 MW design file carries the flag.
+            u = float(req)
+            uni = u
         limits = {}
         design = {k: v for k, v in design.items() if k != "tes_power_mw"}
     pm = a.get("power_max_mw")

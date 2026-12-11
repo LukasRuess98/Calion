@@ -135,6 +135,7 @@ def write_100mw(out: Path = DES) -> Path:
     d = design("SB", "HK2", 0, 146, "hub", "C3")
     d["run_id"] = RID_100MW
     d["tes_power_mw"] = 100.0
+    d["uniform_power_exception"] = True      # named exception to the uniform 50 MW (v14 A5), read by scenario_runner._fixed_tes_power_mw
     d["note"] = ("v15 C3 SB HK2 WP 0 MW, TES 146 MWh (hub), connection power 100 MW instead of the uniform 50 MW (what does the 50 MW limit cut off?); "
                  "everything else as SB-HK2-WP0-T146-hub")
     f = out / f"{d['run_id']}.yaml"

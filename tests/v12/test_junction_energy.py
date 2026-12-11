@@ -27,9 +27,9 @@ def _run(tmp_path, scen, **extra):
     return R, json.loads((out / "validation.json").read_text())
 
 
-# v14 A6: no Memmingen run (a solve) until the author released the Memmingen data -- the loader refuses the file (consumer gaps).
-# The MM case is switched on again with the release.
-SCENS = ["SB-S0-HK0-PIN0", pytest.param("MM-S0-HK0-PIN0", marks=pytest.mark.skip(reason="v14 A6: Memmingen data not released, loader refuses the file"))]
+# v15 Teil B: the Memmingen case is switched on again -- the author released the Memmingen data (F1-F4, 2026-12-11) and the strict loader
+# accepts the prepared file inputs_v15/mm/Import_Data_Memmingen_v15.csv (every filled hour flagged, no consumer gap left).
+SCENS = ["SB-S0-HK0-PIN0", "MM-S0-HK0-PIN0"]
 
 
 @pytest.mark.parametrize("scen", SCENS)
@@ -39,9 +39,9 @@ def test_fixed_balance_closes(tmp_path, scen):
     assert v["system_balance"]["status"] == "ok"
 
 
-# v14 A6: no Memmingen run (a solve) until the author released the Memmingen data -- the loader refuses the file (consumer gaps).
-# The MM case is switched on again with the release.
-SCENS = ["SB-S0-HK0-PIN0", pytest.param("MM-S0-HK0-PIN0", marks=pytest.mark.skip(reason="v14 A6: Memmingen data not released, loader refuses the file"))]
+# v15 Teil B: the Memmingen case is switched on again -- the author released the Memmingen data (F1-F4, 2026-12-11) and the strict loader
+# accepts the prepared file inputs_v15/mm/Import_Data_Memmingen_v15.csv (every filled hour flagged, no consumer gap left).
+SCENS = ["SB-S0-HK0-PIN0", "MM-S0-HK0-PIN0"]
 
 
 @pytest.mark.parametrize("scen", SCENS)

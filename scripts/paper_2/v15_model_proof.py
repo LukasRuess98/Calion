@@ -39,9 +39,27 @@ P15 = ROOT / "output" / "v15" / "_proof"
 NEW_DIR, BASE_DIR = P15 / "v15", P15 / "freeze_b"
 
 
+EXTRA = (("SB-HK2-WP0-T146-hub-mask", {"CALION_TES_DISCHARGE_MODE": "mask"}),      # v15 C1: the mask point (direct discharge only, env setting)
+         ("SB-HK2-WP0-T146-hub-100MW", {}))                                          # v15 C3: 100 MW connection (new design file, same model code path)
+_env_of = P.env_of
+
+
+def _env_with_job_env(j, outdir):
+    env = _env_of(j, outdir)
+    env.update(j.get("env") or {})
+    return env
+
+
+P.env_of = _env_with_job_env
+
+
 def sb_jobs() -> list[dict]:
-    P.finished_designs = lambda: sorted(r for r in _finished() if "-mask" not in r)
-    return [j for j in P.jobs(include_new_only=True) if j["scen"].startswith("SB")]
+    P.finished_designs = lambda: sorted(r for r in _finished() if not r.endswith(("-mask", "-100MW")))
+    J = [j for j in P.jobs(include_new_only=True) if j["scen"].startswith("SB")]
+    for rid, env in EXTRA:                                  # designs of the v15 SB points (scenario of the hub design), year model each
+        J.append(dict(name=f"design__{rid}__year", scen="SB-S1-HK2", design=str(P.DES / f"{rid}.yaml"), win="year", soc=None,
+                      new_only=False, heavy=True, env=env))
+    return J
 
 
 def _finished() -> list[str]:
@@ -77,11 +95,14 @@ def run(workers: int, cpus: list[int], min_free_gb: float, only: str | None) -> 
     return 1 if bad else 0
 
 
-def baseline(worktree: Path, workers: int, cpus: list[int], min_free_gb: float) -> int:
-    """Build the SB cases that have no stored hash with the code of the tag (child of the tag's own v14_model_proof.py)."""
+def baseline(worktree: Path, workers: int, cpus: list[int], min_free_gb: float, only: str | None = None) -> int:
+    """Build the SB cases that have no stored hash with the code of the given worktree (child of that worktree's own v14_model_proof.py).
+
+    Tag worktree for everything except the mask point; the mask point (env CALION_TES_DISCHARGE_MODE, introduced in Teil A, commit d1236e3) needs
+    a worktree of that commit: the tag code does not know the setting (--only mask)."""
     import psutil
     BASE_DIR.mkdir(parents=True, exist_ok=True)
-    J = [j for j in sb_jobs() if stored(j) is None]
+    J = [j for j in sb_jobs() if stored(j) is None and (not only or re.search(only, j["name"]))]
     J.sort(key=lambda j: not j["heavy"])
     child = worktree / "scripts" / "paper_2" / "v14_model_proof.py"
     assert child.exists(), child
@@ -125,7 +146,8 @@ def compare(report: Path | None, header: str) -> int:
         src = "stored 2026-12-10 (tag code)"
         if fo is None:
             fo = BASE_DIR / f"{n}.json"
-            src = "built with the tag code"
+            src = ("built with the code of commit d1236e3 (Teil A: mask mode; the tag does not know it)" if n.endswith("mask__year")
+                   else "built with the tag code")
         fn = NEW_DIR / f"{n}.json"
         if j["new_only"] and not fo.exists():
             src = "-"
@@ -169,6 +191,7 @@ if __name__ == "__main__":
             s.add_argument("--only")
         else:
             s.add_argument("--worktree", required=True)
+            s.add_argument("--only")
     c = sub.add_parser("compare")
     c.add_argument("--report")
     c.add_argument("--header", default="SB models: new code vs p2-v14-freeze-b")
@@ -177,5 +200,5 @@ if __name__ == "__main__":
         lo, hi = a.cpus.split("-")
         cp = list(range(int(lo), int(hi) + 1))
         sys.exit(run(a.workers, cp, a.min_free_gb, a.only) if a.cmd == "run"
-                 else baseline(Path(a.worktree), a.workers, cp, a.min_free_gb))
+                 else baseline(Path(a.worktree), a.workers, cp, a.min_free_gb, a.only))
     sys.exit(compare(Path(a.report) if a.report else None, a.header))
