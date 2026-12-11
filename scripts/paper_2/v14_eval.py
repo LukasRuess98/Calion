@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -42,6 +43,8 @@ OUT = V14_DIR / "tables"
 V13_TABLES = ROOT / "docs" / "paper_2" / "agent_reports" / "v13" / "tables"
 WRG_CONFIRMED = V14_DIR / "WRG_UNIT_CONFIRMED.txt"
 NET = "SB"
+HPW = 8                 # heat-pump size [MW] of the HP points (SB 8; v15_eval sets Memmingen 1)
+E_TES = 146             # tank energy [MWh] of the storage points (SB 146; Memmingen 14)
 SITES = ("hub", "source")
 LEVELS = ("HK0", "HK2", "HK2RL40", "HK2RL35")
 LEVEL_LABEL = {"HK0": "HK0 (Messung)", "HK2": "HK2 (RL 45)", "HK2RL40": "HK2-RL40", "HK2RL35": "HK2-RL35"}
@@ -67,12 +70,15 @@ ev.is_v13_run = is_degressive      # value/tank pricing of v12_eval reads this m
 
 
 def load_v14() -> dict[str, dict]:
+    """The standard points of the network NET only: runs_v14.csv also carries the Memmingen points (v15) and the SB variants of v15
+    (`-mask`, `-100MW`), which are evaluated on their own (v15_eval.py) and must not enter the v14 tables."""
+    std = re.compile(rf"^{NET}-[A-Z0-9]+-WP\d+-T\d+-(none|hub|source)$")
     with open(CSV14, newline="", encoding="utf-8") as fh:
-        return {r["scenario_id"]: r for r in csv.DictReader(fh)}
+        return {r["scenario_id"]: r for r in csv.DictReader(fh) if std.match(r["scenario_id"])}
 
 
 def pid(hk: str, wp: int, site: str | None = None) -> str:
-    return ev.pid(NET, hk, wp, 146 if site else 0, site or "none")
+    return ev.pid(NET, hk, wp, E_TES if site else 0, site or "none")
 
 
 def wrg_flag(runs: dict, rid: str, wp: int) -> str:
@@ -119,7 +125,7 @@ def _annuity_run(parts: dict, info: dict, bound: float) -> tuple[float, float]:
 def point_tac(runs: dict, hk: str, wp: int, site: str | None = None) -> ev.Tac | None:
     """TAC of a point; WP0 with the tank at the source is the analytic corner (needs the paired WP8 source point); None if not solved."""
     if site == "source" and wp == 0:
-        ref, pair = runs.get(pid(hk, 0)), runs.get(pid(hk, 8, "source"))
+        ref, pair = runs.get(pid(hk, 0)), runs.get(pid(hk, HPW, "source"))
         if not ref or not pair:
             return None
         info = ev.tes_info(pair)
@@ -134,7 +140,7 @@ def point_tac(runs: dict, hk: str, wp: int, site: str | None = None) -> ev.Tac |
 def storage_row(runs: dict, hk: str, site: str, wp: int) -> dict:
     tes_id, ref_id = pid(hk, wp, site), pid(hk, wp)
     corner = site == "source" and wp == 0
-    paired = pid(hk, 8, "source") if corner else tes_id
+    paired = pid(hk, HPW, "source") if corner else tes_id
     need = [ref_id, paired]
     base = {"HK": hk, "site": site, "WP_MW": wp, "id": tes_id, "ref_id": ref_id, "wrg_unit_unconfirmed": wrg_flag(runs, tes_id, wp),
             "corner": corner}
@@ -187,9 +193,9 @@ def storage_rows(runs: dict) -> list[dict]:
 
 # ───────────────────────────── interaction I_S ─────────────────────────────
 def interaction_row(runs: dict, hk: str, site: str, rows: dict) -> dict:
-    ids = {"0": pid(hk, 0), "W": pid(hk, 8), "T": pid(hk, 0, site), "WT": pid(hk, 8, site)}
-    base = {"HK": hk, "site": site, "structural": site == "source", "WP_MW": 8, "wrg_unit_unconfirmed": wrg_flag(runs, ids["WT"], 8)}
-    t = {"0": point_tac(runs, hk, 0), "W": point_tac(runs, hk, 8), "T": point_tac(runs, hk, 0, site), "WT": point_tac(runs, hk, 8, site)}
+    ids = {"0": pid(hk, 0), "W": pid(hk, HPW), "T": pid(hk, 0, site), "WT": pid(hk, HPW, site)}
+    base = {"HK": hk, "site": site, "structural": site == "source", "WP_MW": HPW, "wrg_unit_unconfirmed": wrg_flag(runs, ids["WT"], HPW)}
+    t = {"0": point_tac(runs, hk, 0), "W": point_tac(runs, hk, HPW), "T": point_tac(runs, hk, 0, site), "WT": point_tac(runs, hk, HPW, site)}
     miss = [ids[x] for x in ("0", "W", "T", "WT") if t[x] is None and not (x == "T" and site == "source")]
     if site == "source" and t["T"] is None and ids["WT"] not in miss:
         miss.append(ids["WT"])
@@ -197,7 +203,7 @@ def interaction_row(runs: dict, hk: str, site: str, rows: dict) -> dict:
         return {**base, "status": "ausstehend", "pending": pending_label(sorted(set(miss), key=miss.index))}
     i_s = ev.interaction(t["0"], t["W"], t["T"], t["WT"])
     s_w, s_t, s_wt = ev.saving(t["0"], t["W"]), ev.saving(t["0"], t["T"]), ev.saving(t["0"], t["WT"])
-    rT, rWT = rows[(hk, site, 0)], rows[(hk, site, 8)]
+    rT, rWT = rows[(hk, site, 0)], rows[(hk, site, HPW)]
     equal = abs(rT["cap_asrun_MW"] - rWT["cap_asrun_MW"]) < 1e-6
     d_ii = rWT["price_shift_EUR"] - rT["price_shift_EUR"]               # I_S priced per point (ii) = I_S(i) + (shift_WT - shift_T)
     verdict = "strukturell" if site == "source" else i_s.verdict("Komplemente", "Substitute")
@@ -214,15 +220,15 @@ def interaction_rows(runs: dict, rows: list[dict]) -> list[dict]:
     out = []
     for hk in ("HK0", "HK2", "HK2RL35"):
         for site in SITES:
-            if (hk, site, 8) not in by:
+            if (hk, site, HPW) not in by:
                 continue
-            ready = all(by[(hk, site, w)]["status"] != "ausstehend" for w in (0, 8))
-            if ready and pid(hk, 0) in runs and pid(hk, 8) in runs:
+            ready = all(by[(hk, site, w)]["status"] != "ausstehend" for w in (0, HPW))
+            if ready and pid(hk, 0) in runs and pid(hk, HPW) in runs:
                 out.append(interaction_row(runs, hk, site, by))
             else:
-                miss = [i for i in (pid(hk, 0), pid(hk, 8), pid(hk, 0, site), pid(hk, 8, site)) if i not in runs and not (site == "source" and i == pid(hk, 0, site))]
-                out.append({"HK": hk, "site": site, "structural": site == "source", "WP_MW": 8, "status": "ausstehend",
-                            "wrg_unit_unconfirmed": wrg_flag(runs, pid(hk, 8, site), 8), "pending": pending_label(miss)})
+                miss = [i for i in (pid(hk, 0), pid(hk, HPW), pid(hk, 0, site), pid(hk, HPW, site)) if i not in runs and not (site == "source" and i == pid(hk, 0, site))]
+                out.append({"HK": hk, "site": site, "structural": site == "source", "WP_MW": HPW, "status": "ausstehend",
+                            "wrg_unit_unconfirmed": wrg_flag(runs, pid(hk, HPW, site), HPW), "pending": pending_label(miss)})
     return out
 
 
@@ -231,8 +237,8 @@ def site_rows(runs: dict, rows: list[dict]) -> list[dict]:
     by = {(r["HK"], r["site"], r["WP_MW"]): r for r in rows}
     out = []
     for hk in ("HK0", "HK2"):
-        h, s = by[(hk, "hub", 8)], by[(hk, "source", 8)]
-        base = {"HK": hk, "WP_MW": 8, "wrg_unit_unconfirmed": wrg_flag(runs, h["id"], 8)}
+        h, s = by[(hk, "hub", HPW)], by[(hk, "source", HPW)]
+        base = {"HK": hk, "WP_MW": HPW, "wrg_unit_unconfirmed": wrg_flag(runs, h["id"], HPW)}
         if h["status"] == "ausstehend" or s["status"] == "ausstehend":
             out.append({**base, "status": "ausstehend", "pending": pending_label([i for r in (h, s) for i in r.get("missing", []) if i == r["id"]])})
             continue
