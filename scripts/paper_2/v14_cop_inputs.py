@@ -4,8 +4,8 @@ Runs scenario_runner with CALION_PRECOMPUTE_ONLY=1 (one process at a time) and r
   network channel:  sink inlet = return series T_RL(t) of the stage, sink outlet = supply series T_VL(t)
   hot channel:      sink inlet = store bottom T_RL,ref + heat exchanger approach, sink outlet = 95 degC (store ceiling)
 next to the COP the former constant sink inlet (60 degC SB / 50 degC MM, config Tsink_in_K) gave.
-MM is read with the loader's missing-hours limit lifted (CALION_DIAGNOSTIC_ALLOW_GAPS, precompute only): the consumer gaps of the
-Memmingen file are open (A6); the series here are the plant temperatures and the waste heat series, no result of a run.
+v15: MM is read from the prepared file with the strict loader limit; its heat pump is the air-source heat pump (source = outdoor temperature,
+COP of Ruhnau et al. 2019); the series here are plant temperatures and the source series, no result of a run.
 
 usage: python scripts/paper_2/v14_cop_inputs.py [out_dir]     -> <out_dir>/cop_eingang.md and cop_eingang.json
 """
@@ -27,8 +27,8 @@ POINTS = (("SB", "HK0", "SB-S3-HK0"), ("SB", "HK2", "SB-S3-HK2"), ("SB", "HK2-RL
 def precompute(scenario: str, work: Path) -> dict:
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_PRECOMPUTE_ONLY="1", CALION_HP_DEFAULT_CHANNEL="off", CALION_NO_SOLFILES="1",
                CALION_OUT_BASE=str(work / scenario))
-    if scenario.startswith("MM"):
-        env["CALION_DIAGNOSTIC_ALLOW_GAPS"] = "1"
+    # v15: the prepared MM input file (mm_prepare_inputs.py) has no gap left -> the strict loader limit applies to MM as well (no diagnostic lift).
+    env.pop("CALION_DIAGNOSTIC_ALLOW_GAPS", None)
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_REF_TRL_C", "CALION_REF_TVL_AVG_C", "CALION_FIXED_DESIGN"):
         env.pop(k, None)
     out = subprocess.run([sys.executable, "-m", "scripts.paper_2.scenario_runner", "-s", scenario, "-g", "1"], cwd=ROOT, env=env,

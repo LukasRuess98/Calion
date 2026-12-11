@@ -309,3 +309,92 @@ def test_stage5_env_reaches_the_start_check_and_the_run(q, monkeypatch):
 def test_watcher_reads_the_stage5_log():
     import scripts.paper_2.v12.v14_watch as vw
     assert vw.QUEUES["stufe5_queue.log"] == "--release stage5"
+
+
+# --------------------------------------------------------------------------------------------- v15 stage 6 (Memmingen + 100 MW point)
+
+def test_stage6_is_the_ten_mm_points_then_the_100mw_point(q):
+    """Author order v15 Teil C: per heat curve WP0-T0, WP1-T0, WP1-T14-hub, WP0-T14-hub, WP1-T14-source (WP0-T14-source stays analytic); store 14 MWh,
+    connection 4.8 MW; afterwards SB-HK2-WP0-T146-hub with a 100 MW connection (own run_id, the finished reference is never touched)."""
+    pts = vq.released(vq.sb_points(), "stage6")
+    mm, last = pts[:-1], pts[-1]
+    assert len(mm) == 10 and all(p["mm"] for p in mm)
+    assert {p["run_id"] for p in mm} == {f"MM-{hk}-WP{wp}-T{t}-{s}" for hk in ("HK0", "HK2")
+                                          for wp, t, s in ((0, 0, "none"), (1, 0, "none"), (1, 14, "hub"), (0, 14, "hub"), (1, 14, "source"))}
+    assert not any(p["run_id"].endswith("WP0-T14-source") for p in mm)
+    assert {p["run_id"]: p["scenario"] for p in mm}["MM-HK2-WP1-T14-source"] == "MM-S3-HK2"
+    assert {p["run_id"]: p["scenario"] for p in mm}["MM-HK0-WP0-T0-none"] == "MM-S0-HK0"
+    assert [p["run_id"] for p in mm][:2] == ["MM-HK2-WP0-T0-none", "MM-HK0-WP0-T0-none"]          # both seeds first
+    for p in mm:
+        d = yaml.safe_load((vq.DES / f"{p['run_id']}.yaml").read_text(encoding="utf-8"))
+        assert d["tes_mwh"] == p["tes"] and (d.get("tes_power_mw") == 4.8 if p["tes"] else "tes_power_mw" not in d)
+        assert p["work"].replace("\\", "/").endswith(f"stufe1/MM/{p['run_id']}") and p["design_exists"]
+    assert last["run_id"] == "SB-HK2-WP0-T146-hub-100MW" and last["after_mm"] and last["scenario"] == "SB-S1-HK2"
+    d = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub-100MW.yaml").read_text(encoding="utf-8"))
+    ref = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub.yaml").read_text(encoding="utf-8"))
+    assert d["tes_power_mw"] == 100.0 and ref["tes_power_mw"] == 50.0
+    assert {k: v for k, v in d.items() if k not in ("run_id", "note", "tes_power_mw")} == \
+           {k: v for k, v in ref.items() if k not in ("run_id", "note", "tes_power_mw")}
+
+
+def test_mm_prerequisites_seed_first_source_after_hub(q):
+    by = {p["run_id"]: p for p in vq.mm_points()}
+    assert vq.mm_prereq(by["MM-HK2-WP0-T0-none"]) is None
+    assert vq.mm_prereq(by["MM-HK2-WP1-T14-hub"]) == "MM-HK2-WP0-T0-none"
+    assert vq.mm_prereq(by["MM-HK0-WP0-T14-hub"]) == "MM-HK0-WP0-T0-none"
+    assert vq.mm_prereq(by["MM-HK0-WP1-T14-source"]) == "MM-HK0-WP1-T14-hub"
+
+
+def test_take_mm_respects_prerequisites_and_gives_a_free_lane_the_next_ready_point(q, monkeypatch):
+    monkeypatch.setattr(vq, "MMQ", list(vq.mm_points()))
+    monkeypatch.setattr(vq, "MM_STATE", {"taken": set(), "finished": set(), "skipped": set()})
+    monkeypatch.setattr(vq, "MM_POLL_S", 0.01)
+    a = vq.take_mm("B")
+    b = vq.take_mm("A")
+    assert (a["run_id"], b["run_id"]) == ("MM-HK2-WP0-T0-none", "MM-HK0-WP0-T0-none")          # both seeds, one per lane
+    sleeps = []
+    monkeypatch.setattr(vq.time, "sleep", lambda s: (sleeps.append(s), vq.MM_STATE["finished"].add("MM-HK2-WP0-T0-none"))[0])
+    c = vq.take_mm("B")                                                                       # nothing ready: waits, then the finished seed releases HK2
+    assert sleeps and c["run_id"] == "MM-HK2-WP1-T0-none"
+    # a skipped (start-check marked) seed does not block its heat curve forever
+    vq.MM_STATE["skipped"].add("MM-HK0-WP0-T0-none")
+    assert vq.take_mm("A")["run_id"] == "MM-HK0-WP1-T0-none"
+
+
+def test_mm_cap_is_the_import_peak_of_the_hub_point_else_wp1_t0(q):
+    p = next(x for x in vq.mm_points() if x["run_id"] == "MM-HK2-WP1-T14-source")
+    assert vq.mm_cap(p) == (None, "missing")
+    for rid, peak in (("MM-HK2-WP1-T0-none", "0.20004"), ("MM-HK2-WP1-T14-hub", "0.07541")):
+        f = vq.OUT / "MM" / rid / "year" / rid / "economics.csv"
+        f.parent.mkdir(parents=True)
+        f.write_text(f"run_id,peak_import_MW\n{rid},{peak}\n", encoding="utf-8")
+    assert vq.mm_cap(p) == (0.0755, "MM-HK2-WP1-T14-hub")           # rounded UP to 1e-4 like the v12 cap (never below the peak)
+    (vq.OUT / "MM" / "MM-HK2-WP1-T14-hub" / "year" / "MM-HK2-WP1-T14-hub" / "economics.csv").unlink()
+    assert vq.mm_cap(p) == (0.2001, "MM-HK2-WP1-T0-none")
+
+
+def test_done_accepts_wega_and_weg_ab_results(tmp_path):
+    (tmp_path / "wega.json").write_text('{"year_final": {}, "finished": "x"}', encoding="utf-8")
+    assert vq._done(tmp_path)
+    t2 = tmp_path / "b"
+    t2.mkdir()
+    (t2 / "weg_ab.json").write_text('{"year_final": {}}', encoding="utf-8")                  # no 'finished' marker -> not done
+    assert not vq._done(t2)
+
+
+def test_mm_point_gets_the_mm_tolerance_and_log_label(q, monkeypatch):
+    """The finished-line of a MM point carries the MM label and the 0.20 % tolerance (SB 0.10 %), in the format the watcher reads."""
+    import scripts.paper_2.v12.v14_watch as vw
+    lines = []
+    monkeypatch.setattr(vq, "log", lambda m: lines.append(m))
+    monkeypatch.setattr(vq, "runs_log", lambda: None)
+    p = next(x for x in vq.mm_points() if x["run_id"] == "MM-HK2-WP1-T0-none")
+    work = vq.ROOT / p["work"]
+    monkeypatch.setitem(p, "work", str(q / "w"))
+    (q / "w").mkdir()
+    (q / "w" / "wega.json").write_text(json.dumps({"year_final": {"width_pct": 0.15}, "finished": "t"}), encoding="utf-8")
+    vq.run_mm(p, "0-15")                                                                       # result exists -> skipped
+    assert lines and "result exists" in lines[0]
+    assert vw.DONE.match("MM MM-HK2-WP1-T0-none done rc=0 width 0.15 % ok start_R n/a second-pass months []")
+    assert vq.MM_IMPRECISE_PCT == 0.20
+    del work

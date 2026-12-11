@@ -176,7 +176,9 @@ def test_workflow_passes_the_columns_and_the_window_of_the_configuration():
 CASES = {
     "SB": (ROOT / "configs/paper_2/Stadtbach_topo.yaml", ROOT / "data/Stadtbach/stadtbach_acron_combined_cleaned.xlsx",
            "Wärmebedarf MW"),
-    "MM": (ROOT / "configs/paper_2/Memmingen_P2_base.yaml", ROOT / "data/Import_Data_Memmingen_epronet_cleaned.xlsx",
+    # v15 (2026-12-11): the MM model table is read from the PREPARED file (scripts/paper_2/mm_prepare_inputs.py); its relation to the old
+    # workbook (measured hours bit-identical, every filled hour flagged) is the job of scripts/paper_2/mm_input_filetest.py.
+    "MM": (ROOT / "configs/paper_2/Memmingen_P2_base.yaml", ROOT / "inputs_v15/mm/Import_Data_Memmingen_v15.csv",
            "Waermebedarf_MWth"),
 }
 DEMAND_RE = re.compile(r"^[vV]_?\d+_demand_MWth$|^zone_\d+_demand_MWth$", re.IGNORECASE)
@@ -203,6 +205,15 @@ def _columns_of_config(cfg_path: Path) -> list[str]:
 
 def _reference(path: Path, wanted: list[str], demand_like) -> pd.DataFrame:
     """Hourly reference from the file with openpyxl + pandas only."""
+    if path.suffix.lower() == ".csv":
+        df = pd.read_csv(path, usecols=lambda c: c == "Datum" or c in wanted)
+        df.index = pd.to_datetime(df.pop("Datum")).round("s")
+        df = df.apply(pd.to_numeric, errors="coerce").sort_index()
+        df = df[~df.index.duplicated(keep="first")]
+        for c in df.columns:
+            if demand_like(c):
+                df[c] = df[c].clip(lower=0.0)
+        return df.resample("1h").mean().ffill().bfill()
     ws = openpyxl.load_workbook(path, read_only=True, data_only=True).worksheets[0]
     it = ws.iter_rows(values_only=True)
     header = [str(h) if h is not None else f"_{i}" for i, h in enumerate(next(it))]
@@ -229,10 +240,9 @@ def _reference(path: Path, wanted: list[str], demand_like) -> pd.DataFrame:
 def test_model_table_equals_the_file_hour_by_hour(net):
     from calion.run.workflow import _build_workflow_inputs
     cfg_path, data_path, heat_header = CASES[net]
-    # MM: the strict default refuses the file (consumer columns with thousands of empty hours, A6); for the identity check the
-    # limit is lifted, the fill rule is the same on both sides.
-    overrides = {"site": {"max_missing_hours": 10 ** 9}} if net == "MM" else None
-    inp = _build_workflow_inputs([str(cfg_path)], overrides=overrides)
+    # v15: the prepared MM file has no consumer gap left, so the STRICT default limit applies to both networks (before v15 the MM
+    # workbook was loaded with the limit lifted: consumer columns with thousands of empty hours, A6).
+    inp = _build_workflow_inputs([str(cfg_path)], overrides=None)
     table = inp.table
     used = _columns_of_config(cfg_path)
     base = ["outdoor_temp_C", "strompreis_EUR_MWh", "grid_co2_kg_MWh", heat_header]
@@ -269,8 +279,13 @@ def test_model_table_equals_the_file_hour_by_hour(net):
     assert float(np.mean(np.all(np.isclose(p, p[:, :1]), axis=1))) < 0.5
 
 
-def test_memmingen_file_is_refused_by_default_while_the_consumer_gaps_are_unresolved():
-    """A6: V_22 94 %, V_15 50 % ... empty. The loader must not carry them forward silently; MM runs wait for the author."""
+def test_memmingen_old_workbook_is_still_refused_and_the_prepared_file_is_accepted_by_default():
+    """A6 / v15: V_22 94 %, V_15 50 % ... were empty in the old workbook -- the strict loader still refuses it (it is not loosened);
+    the prepared file (mm_prepare_inputs.py: regression / profile, every filled hour flagged) loads with the default limit."""
     from calion.run.workflow import _build_workflow_inputs
-    with pytest.raises(RuntimeError, match=r"V_22_demand_MWth"):
-        _build_workflow_inputs([str(CASES["MM"][0])])
+    old = ROOT / "data/Import_Data_Memmingen_epronet_cleaned.xlsx"
+    if old.exists():
+        with pytest.raises(RuntimeError, match=r"V_22_demand_MWth"):
+            _build_workflow_inputs([str(CASES["MM"][0])], overrides={"site": {"input_xlsx": str(old)}})
+    inp = _build_workflow_inputs([str(CASES["MM"][0])])
+    assert len(inp.table) == 8760

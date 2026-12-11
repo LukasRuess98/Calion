@@ -104,6 +104,44 @@ def write_mask(out: Path = DES) -> Path:
     return f
 
 
+def mm_points() -> list[dict]:
+    """v15 Teil C (author 2026-12-11): the Memmingen points per heat curve -- WP0-T0 (the C0 seed of its stage), WP1-T0, WP1-T14-hub, WP0-T14-hub and
+    WP1-T14-source (WP0-T14-source stays analytic). Store 14 MWh, connection power 4.8 MW for every storage point (A5)."""
+    p = []
+    for hk in ("HK0", "HK2"):
+        p += [design("MM", hk, 0, 0, "none", "C2"), design("MM", hk, 1, 0, "none", "C2"), design("MM", hk, 1, 14, "hub", "C2"),
+              design("MM", hk, 0, 14, "hub", "C2"), design("MM", hk, 1, 14, "source", "C2")]
+    return p
+
+
+def write_mm(out: Path = DES) -> list[Path]:
+    """Only the ten MM designs (v15 stage 6); no SB design file is rewritten."""
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    for d in mm_points():
+        f = out / f"{d['run_id']}.yaml"
+        f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        files.append(f)
+    return files
+
+
+RID_100MW = "SB-HK2-WP0-T146-hub-100MW"
+
+
+def write_100mw(out: Path = DES) -> Path:
+    """v15 Teil C (author 2026-12-11): SB-HK2-WP0-T146-hub with a 100 MW connection (value of the 50 MW limit; 498 h at the limit). Same design as the
+    finished hub point except tes_power_mw 100; own run_id, so the finished reference is never touched."""
+    out.mkdir(parents=True, exist_ok=True)
+    d = design("SB", "HK2", 0, 146, "hub", "C3")
+    d["run_id"] = RID_100MW
+    d["tes_power_mw"] = 100.0
+    d["note"] = ("v15 C3 SB HK2 WP 0 MW, TES 146 MWh (hub), connection power 100 MW instead of the uniform 50 MW (what does the 50 MW limit cut off?); "
+                 "everything else as SB-HK2-WP0-T146-hub")
+    f = out / f"{d['run_id']}.yaml"
+    f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return f
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--rl35-site", choices=["hub", "source"])

@@ -44,6 +44,22 @@ def build_source_temperature_series(
     return np.where(Q_AW > 0, T_AW, T_amb)
 
 
+def air_source_cop(T_sink_c: np.ndarray, T_source_c: np.ndarray, reg: dict) -> np.ndarray:
+    """COP of an air-to-water heat pump after Ruhnau, Hirth & Praktiknjo (2019), when2heat (input/cop/cop_parameters.csv, column ``air``):
+
+        COP = correction * (c0 + c1 * dT + c2 * dT^2),   dT = T_sink - T_source [K]
+
+    c0 = 6.08, c1 = -0.0941, c2 = 0.000464, correction = 0.85 (scripts/cop.py ``finishing``). As in the original code dT is clipped
+    from below at ``delta_t_min_k`` (15 K). The quadratic turns upward beyond its vertex dT* = -c1 / (2 c2) (101 K, outside the range
+    the regression describes): dT is also clipped there, so the COP never rises again as the lift grows (``delta_t_max_k``, default the vertex).
+    """
+    c0, c1, c2 = float(reg["c0"]), float(reg["c1"]), float(reg["c2"])
+    d_min = float(reg.get("delta_t_min_k", 15.0))
+    d_max = float(reg.get("delta_t_max_k", -c1 / (2.0 * c2) if c2 > 0 else 1e9))
+    d = np.clip(np.asarray(T_sink_c, dtype=float) - np.asarray(T_source_c, dtype=float), d_min, d_max)
+    return float(reg.get("correction", 0.85)) * (c0 + c1 * d + c2 * d * d)
+
+
 def precompute_cop(
     T_VL_ts: np.ndarray | list[float],
     T_source_ts: np.ndarray | list[float],
@@ -84,6 +100,12 @@ def precompute_cop(
             f"T_VL_ts and T_source_ts must have the same length "
             f"({len(T_VL)} vs {len(T_src)})"
         )
+
+    # v15 F2 (2026-12-11, author): an air-to-water heat pump (Memmingen) takes its COP from the regression of Ruhnau et al. (2019)
+    # instead of the Lorenz/LMTD model. Only when the configuration carries heat_pumps.cop.air_source_regression; Stadtbach does not.
+    _reg = ((cfg.get("heat_pumps", {}) or {}).get("cop", {}) or {}).get("air_source_regression")
+    if _reg:
+        return np.clip(air_source_cop(T_VL, T_src, _reg), 1.0, 8.0)
 
     # Convert °C → K for sink temperature (cop_calculator expects K)
     sink_temp_k = (T_VL + 273.15).tolist()

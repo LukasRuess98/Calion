@@ -34,7 +34,13 @@ START CHECK (author, 2026-12-10, since SB-S1-HK2RL35 did not exist and B5 died a
 file or scenario or a failed build marks the point, it is skipped, the queue log gets a "STARTPRUEFUNG <point>: FEHLER" line and the watcher writes the event.
 `--release stage4` (author, 2026-12-10, "Freigabe Spur A nach B3"): SB-HK2RL35-WP0-T146-hub (B7: scenario SB-S1-HK2RL35, WP 0, 146 MWh, 50 MW connection, start check
 included, method as the other hub points); started with `--after-log stufe3_queue.log`, so lane A takes it when lane A of stage 3 has run dry (after B3).
-`--release all` (default) is the full order. Memmingen is not in this queue at all.
+`--release stage6` (author, 2026-12-11, order v15 "Memmingen freigegeben", tag p2-v15-mm): the ten Memmingen points (per heat curve HK0 / HK2: WP0-T0, WP1-T0,
+WP1-T14-hub, WP0-T14-hub, WP1-T14-source; WP0-T14-source stays analytic; store 14 MWh, connection 4.8 MW) with Weg A (mm_wega.py: 2.5 h total, two-stage start from the
+WP0-T0 point of the same stage as C0 seed, MIPFocus 2), the source point with Weg AB (weg_ab.py; peak cap = annual import peak of the Weg-A result of the same
+stage, hub point else WP1-T0); tolerance 0.20 % (above = `imprecise`, not repeated). The points are taken by whichever lane is free as soon as their
+prerequisite (seed / cap) has finished; AFTER all ten MM points the lane that runs dry takes SB-HK2-WP0-T146-hub-100MW (hub, no heat pump, 100 MW connection).
+Results output/v14/stufe1/MM/<point>/ (wega.json | weg_ab.json), log stufe6_queue.log; started with `--after-log stufe5_queue.log` (lane A waits for the mask point).
+`--release all` (default) is the full order of v14 (Stadtbach only).
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
 """
@@ -121,6 +127,9 @@ def released(points, release: str):
         import scripts.paper_2.v14_designs as vd
         vd.write_b7(DES)                                     # only the B7 file; the designs of running points are not rewritten
         return [point("B7", "HK2RL35", 0, 146, "hub")]
+    if release == "stage6":                                  # v15 Teil C: ten MM points (+ the 100 MW point, taken last)
+        mm, p100 = released_stage6()
+        return mm + [p100]
     if release == "stage5":                                  # v15 C1 (author 2026-12-11): HK2 hub WP0 with direct discharge (existing env setting)
         import scripts.paper_2.v14_designs as vd
         vd.write_mask(DES)
@@ -128,6 +137,32 @@ def released(points, release: str):
         q["env"] = dict(MASK_ENV)                            # carried into the start check AND the run; the model code is untouched
         return [q]
     raise ValueError(f"unknown release stage {release!r}")
+
+
+MM_ORDER = (("WP0-T0", 0, 0, "none"), ("WP1-T0", 1, 0, "none"), ("WP1-T14-hub", 1, 14, "hub"), ("WP0-T14-hub", 0, 14, "hub"),
+            ("WP1-T14-source", 1, 14, "source"))                                  # per heat curve; the seed (WP0-T0) first, the source point last
+MM_IMPRECISE_PCT = 0.20                                                           # MM tolerance of the order (SB 0.10 %)
+
+
+def mm_point(hk, wp, t, site):
+    rid = f"MM-{hk}-WP{wp:g}-T{t:g}-{site}"
+    f = DES / f"{rid}.yaml"
+    return {"part": "C2", "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f), "mm": True,
+            "scenario": f"MM-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "MM" / rid), "design_exists": f.exists()}
+
+
+def mm_points():
+    """Ready order: both seeds first, then by decision value: WP1-T0 (HK2, HK0), the hub points, WP0-T14-hub, the source points (need the hub peak)."""
+    return [mm_point(hk, wp, t, site) for _, wp, t, site in MM_ORDER for hk in ("HK2", "HK0")]
+
+
+def released_stage6(points=None):
+    import scripts.paper_2.v14_designs as vd
+    vd.write_mm(DES)
+    vd.write_100mw(DES)
+    p100 = point("C3", "HK2", 0, 146, "hub", suffix="-100MW")
+    p100["after_mm"] = True
+    return mm_points(), p100
 
 
 def released_post(points, release: str):
@@ -241,9 +276,12 @@ def runs_log():
 
 
 def _done(work: Path) -> bool:
-    p = work / "weg_ab.json"
-    txt = p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
-    return "year_final" in txt and "finished" in txt
+    for name in ("weg_ab.json", "wega.json"):                # Stadtbach / MM source points: Weg AB; MM: Weg A (mm_wega.py)
+        p = work / name
+        txt = p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+        if "year_final" in txt and "finished" in txt:
+            return True
+    return False
 
 
 LIC_PAT = re.compile(r"Overage for too long|No Gurobi license|license (?:has )?expired|WLS.*(?:error|refused)|"
@@ -278,29 +316,32 @@ def _restore_first_pass(work: Path):
 
 def run_sb(p, cpus):
     work = ROOT / p["work"]
+    net = "MM" if p.get("mm") else "SB"
+    tol = MM_IMPRECISE_PCT if p.get("mm") else 0.10
     if _done(work):
-        log(f"SB {p['run_id']}: result exists, skipped")
+        log(f"{net} {p['run_id']}: result exists, skipped")
         return
     work.mkdir(parents=True, exist_ok=True)
     f = work / "weg_ab.json"
     # HK0: full start first, binaries as fallback (as in Stufe 1c, HK0 full starts were accepted). HK2 and HK2-RL: binaries directly. Every SB-HK2 full start of Stufe 1c was rejected (McCormick node T_lo of the month blocks vs the
     # year model, confirmed by the build-only probe) and that cause depends on the supply series only, which HK2-RL shares with HK2;
     # a rejected full start costs a full year solve (~4 h). Same start method as the HK2 reference points -> comparable.
-    modes = ("full", "binaries") if p["hk"] == "HK0" else ("binaries",)
+    modes = ("full", "binaries") if (p["hk"] == "HK0" or p.get("mm")) else ("binaries",)
     yo = work / "year.out"
     if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
         for n in ("year", "year.out", "seed_check.json"):
             if (work / n).exists():
                 os.replace(work / n, work / f"rejected_full_start_interrupted_{n}")
-        log(f"SB {p['run_id']}: full start was REJECTED in the interrupted year solve -> binaries only")
+        log(f"{net} {p['run_id']}: full start was REJECTED in the interrupted year solve -> binaries only")
         modes = ("binaries",)
     rc = None
     for mode in modes:
+        cap = p.get("cap", 0.25)
         cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
-               "--work", p["work"], "--cap", "0.25", "--cpus", cpus, "--threads", "16", "--start-mode", mode]
+               "--work", p["work"], "--cap", str(cap), "--cpus", cpus, "--threads", "16", "--start-mode", mode]
         _restore_first_pass(work)
         for k in range(LIC_TRIES):
-            log(f"SB {p['run_id']} ({p['part']}) start Weg AB (cap 0.25 MW, second pass on, start {mode})"
+            log(f"{net} {p['run_id']} ({p['part']}) start Weg AB (cap {cap} MW, second pass on, start {mode})"
                 f"{' with ' + ', '.join(f'{k}={v}' for k, v in p['env'].items()) if p.get('env') else ''}")
             t0 = time.time()
             with open(work / "driver.out", "a", encoding="utf-8") as fh:
@@ -308,7 +349,7 @@ def run_sb(p, cpus):
                                     env=dict(os.environ, PYTHONIOENCODING="utf-8", CALION_RUN_TAG="v14", **(p.get("env") or {}))).returncode
             if rc == 0 or not _licence_refused(work, t0):
                 break
-            log(f"SB {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
+            log(f"{net} {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
             _restore_first_pass(work)
             time.sleep(LIC_WAIT_S)
         r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
@@ -316,11 +357,11 @@ def run_sb(p, cpus):
             for n in ("year", "year.out", "weg_ab.json", "seed_check.json"):
                 if (work / n).exists():
                     os.replace(work / n, work / f"rejected_full_start_{n}")
-            log(f"SB {p['run_id']}: full start REJECTED -> moved aside, re-solve with binaries only")
+            log(f"{net} {p['run_id']}: full start REJECTED -> moved aside, re-solve with binaries only")
             continue
         break
     w = (r.get("year_final") or {}).get("width_pct")
-    log(f"SB {p['run_id']} done rc={rc} width {w} % {'imprecise (not repeated)' if (w is None or w > 0.10) else 'ok'} "
+    log(f"{net} {p['run_id']} done rc={rc} width {w} % {'imprecise (not repeated)' if (w is None or w > tol) else 'ok'} "
         f"start_R {(r.get('start_balance') or {}).get('status')} "
         f"second-pass months {[b['month'] for b in r.get('blocks', []) if b.get('second_pass')]}")
     runs_log()
@@ -373,6 +414,121 @@ def take_b5(lane):
         time.sleep(B5_POLL_S)
 
 
+def mm_seed(p):
+    """C0 seed of a Weg-A point: the full solution of WP0-T0 of the same heat curve (as in Stufe 1c), None for WP0-T0 itself or when it is missing."""
+    rid = f"MM-{p['hk']}-WP0-T0-none"
+    f = OUT / "MM" / rid / "year" / rid / "full_solution_dump.json"
+    return f if (f.exists() and p["run_id"] != rid) else None
+
+
+def mm_cap(p):
+    """Peak cap of the Weg-AB month sequence of a MM source point [MW] = annual import peak of the Weg-A result of the same heat curve: the hub point of the same
+    heat pump, else WP1-T0 (the source design itself has no Weg-A result; v12 took the Weg-A peak of the same design from the earlier archive)."""
+    import csv
+    for rid in (f"MM-{p['hk']}-WP1-T14-hub", f"MM-{p['hk']}-WP1-T0-none"):
+        f = OUT / "MM" / rid / "year" / rid / "economics.csv"
+        if f.exists():
+            return float(f"{float(next(csv.DictReader(open(f, encoding='utf-8')))['peak_import_MW']) + 0.00005:.4f}"), rid
+    return None, "missing"
+
+
+def run_mm(p, cpus):
+    """One Memmingen point: Weg A (mm_wega.py) or, at the source, Weg AB (run_sb with the cap of mm_cap)."""
+    work = ROOT / p["work"]
+    if _done(work):
+        log(f"MM {p['run_id']}: result exists, skipped")
+        return
+    if p["site"] == "source":
+        cap, src = mm_cap(p)
+        if cap is None:
+            log(f"MM {p['run_id']}: FEHLER Error: no Weg-A result of the same heat curve (hub point, WP1-T0) for the peak cap -- point skipped")
+            return
+        log(f"MM {p['run_id']}: peak cap {cap} MW = annual import peak of {src}")
+        run_sb(dict(p, cap=cap), cpus)
+        return
+    work.mkdir(parents=True, exist_ok=True)
+    seed = mm_seed(p)
+    cmd = [sys.executable, "scripts/paper_2/v12/mm_wega.py", "--scenario", p["scenario"], "--design", p["design"], "--work", p["work"], "--cpus", cpus,
+           "--threads", "16", "--mipfocus", "2", "--total-limit", "9000", "--imprecise-pct", str(MM_IMPRECISE_PCT)]
+    if seed is not None:
+        cmd += ["--seed", _rel(seed)]
+    rc = None
+    for k in range(LIC_TRIES):
+        log(f"MM {p['run_id']} ({p['part']}) start Weg A (seed {'C0 of the stage' if seed is not None else 'none'}, MIPFocus 2, 2.5 h total)")
+        t0 = time.time()
+        with open(work / "driver.out", "a", encoding="utf-8") as fh:
+            rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
+                                env=dict(os.environ, PYTHONIOENCODING="utf-8", CALION_RUN_TAG="v14", **(p.get("env") or {}))).returncode
+        if rc == 0 or not _licence_refused(work, t0):
+            break
+        log(f"MM {p['run_id']}: Gurobi licence refused (try {k + 1}/{LIC_TRIES}) -- retry in {LIC_WAIT_S} s")
+        time.sleep(LIC_WAIT_S)
+    r = json.loads((work / "wega.json").read_text(encoding="utf-8")) if (work / "wega.json").exists() else {}
+    w = (r.get("year_final") or {}).get("width_pct")
+    log(f"MM {p['run_id']} done rc={rc} width {w} % {'imprecise (not repeated)' if (w is None or w > MM_IMPRECISE_PCT) else 'ok'} "
+        f"start_R n/a second-pass months []")
+    runs_log()
+
+
+MMQ: list = []                          # the ten MM points in ready order (stage 6); a lane takes the first one whose prerequisite is through
+AFTERQ: "queue.Queue" = queue.Queue()   # SB-HK2-WP0-T146-hub-100MW: after all MM points
+MM_STATE = {"taken": set(), "finished": set(), "skipped": set()}
+MM_POLL_S = 60
+
+
+def mm_prereq(p):
+    """Run id the point has to wait for (None = ready at once): the seed point of its heat curve, for the source point the hub point."""
+    hk = p["hk"]
+    if p["run_id"] == f"MM-{hk}-WP0-T0-none":
+        return None
+    if p["site"] == "source":
+        return f"MM-{hk}-WP1-T14-hub"
+    return f"MM-{hk}-WP0-T0-none"
+
+
+def take_mm(lane):
+    """Next MM point for this lane. Waits (does not give the slot up) while points are open but their prerequisite is still running in the other
+    lane; None when no MM point is left to take (the lane then takes the 100 MW point)."""
+    while True:
+        with B5_LOCK:
+            open_ = [q for q in MMQ if q["run_id"] not in MM_STATE["taken"]]
+            for q in open_:
+                pre = mm_prereq(q)
+                if pre is None or pre in MM_STATE["finished"] or pre in MM_STATE["skipped"] or _done(OUT / "MM" / pre):
+                    MM_STATE["taken"].add(q["run_id"])
+                    return q
+        if not open_ or STOP.exists():
+            return None
+        log(f"lane {lane}: waits for the prerequisite of the next MM point (the other lane is still running)")
+        time.sleep(MM_POLL_S)
+
+
+def worker_mm(cpus, lane, after_log: Path | None = None):
+    if after_log is not None and not wait_for_old_lane(lane, after_log):
+        return
+    while True:
+        if STOP.exists():
+            log(f"lane {lane}: STOP file present -- nothing new is started, slot {lane} idle after the running point")
+            return
+        p = take_mm(lane)
+        if p is None:
+            try:
+                p = AFTERQ.get_nowait()
+                log(f"lane {lane}: MM through, takes {p['run_id']} (v15 C3, 100 MW connection)")
+            except queue.Empty:
+                log(f"lane {lane}: queue empty -- slot {lane} idle")
+                return
+        with RUN_LOCK:
+            ACTIVE.add(lane)
+        try:
+            (run_mm if p.get("mm") else run_sb)(p, cpus)
+        finally:
+            with RUN_LOCK:
+                ACTIVE.discard(lane)
+            with B5_LOCK:
+                MM_STATE["finished"].add(p["run_id"])
+
+
 def worker(cpus, lane, after_log: Path | None = None):
     if after_log is not None and not wait_for_old_lane(lane, after_log):
         return
@@ -400,13 +556,40 @@ def worker(cpus, lane, after_log: Path | None = None):
                 ACTIVE.discard(lane)
 
 
+def main_stage6(a):
+    (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
+    key = require()
+    mm, p100 = released_stage6()
+    todo = [q for q in mm + [p100] if not _done(ROOT / q["work"])]
+    bad = precheck(todo) if todo else {}
+    MM_STATE["skipped"].update(rid for rid in bad)
+    MMQ.extend(q for q in mm if q["run_id"] not in bad and not _done(ROOT / q["work"]))
+    for q in mm:
+        if _done(ROOT / q["work"]):
+            MM_STATE["finished"].add(q["run_id"])
+    if p100["run_id"] not in bad and not _done(ROOT / p100["work"]):
+        AFTERQ.put(p100)
+    log(f"v14 queue start (release stage6), alignment key {key}, {len(MMQ) + AFTERQ.qsize()} points: "
+        f"{[q['run_id'] for q in MMQ] + [q['run_id'] for q in list(AFTERQ.queue)]}"
+        f"{' | markiert und uebersprungen: ' + str(sorted(bad)) if bad else ''}")
+    ts = [threading.Thread(target=worker_mm, args=("0-15", "A", a.after_log)), threading.Thread(target=worker_mm, args=("16-31", "B", a.after_log))]
+    for t in ts:
+        t.start()
+        time.sleep(20)
+    for t in ts:
+        t.join()
+    log("v14 queue finished -- both slots idle")
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
+    if a.release == "stage6":
+        return main_stage6(a)
     pts = released(sb_points(), a.release)
     post = released_post(sb_points(), a.release)
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)

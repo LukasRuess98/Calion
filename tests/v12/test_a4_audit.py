@@ -21,6 +21,11 @@ def test_every_heat_pump_carries_a_source_limit_column(net):
     hps = {k: a for k, a in _assets(net).items() if a.get("type") == "heat_pump"}
     assert hps
     for k, a in hps.items():
+        if a.get("air_source"):
+            # v15 F2 (order 2026-12-11): the Memmingen heat pump is an air-to-water heat pump -- no waste-heat series, no source limit by decision
+            # (only the installed capacity limits it); its COP source is the outdoor temperature (heat_pumps.cop.air_source_regression)
+            assert net == "MM" and not a.get("wrg_capacity_column") and not a.get("wrg_source_column"), f"{net} {k}"
+            continue
         assert a.get("wrg_capacity_column"), f"{net} {k}: without wrg_capacity_column the heat pump has NO source limit"
         assert a.get("wrg_source_column"), f"{net} {k}: without wrg_source_column the COP has no source temperature"
 

@@ -41,7 +41,8 @@ HEART = LAUNCH / "watch_heartbeat.txt"
 ERRLOG = LAUNCH / "watch_errors.log"
 OUT = ROOT / "output" / "v14" / "stufe1" / "SB"
 QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2", "stufe3_queue.log": "--release stage3",
-          "stufe4_queue.log": "--release stage4", "stufe5_queue.log": "--release stage5"}     # log -> command line marker of its process
+          "stufe4_queue.log": "--release stage4", "stufe5_queue.log": "--release stage5",
+          "stufe6_queue.log": "--release stage6"}     # log -> command line marker of its process
 POLL_S = 20
 HEART_FRESH_S = 60                 # the heartbeat thread writes every 15 s, independent of a slow git push
 PROC_CHECK_S = 300
@@ -53,10 +54,10 @@ HEADER = ("# ereignisse.log: Ereignisse der v14-Warteschlangen, geschrieben vom 
           "# Die Zeit ist die Zeit der Logzeile der Warteschlange (bei WAECHTER und FEHLER 'Prozess weg' die Zeit des Wächters).\n")
 
 LINE = re.compile(r"^\[(?P<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (?P<msg>.*)$")
-DONE = re.compile(r"^SB (?P<pt>\S+) done rc=(?P<rc>\S+) width (?P<w>\S+) % (?P<q>.*?) start_R (?P<sr>\S+) second-pass months (?P<sp>.*)$")
+DONE = re.compile(r"^(?:SB|MM) (?P<pt>\S+) done rc=(?P<rc>\S+) width (?P<w>\S+) % (?P<q>.*?) start_R (?P<sr>\S+) second-pass months (?P<sp>.*)$")
 B2 = ("SB-HK2-WP8-T146-hub", "SB-HK2-WP8-T146-source")
 QUEUE_SCRIPT = "v14_queue.py"
-POINT_ID = re.compile(r"SB-[A-Za-z0-9]+-WP\d+-T\d+-[A-Za-z]+")
+POINT_ID = re.compile(r"(?:SB|MM)-[A-Za-z0-9]+-WP\d+-T\d+-[A-Za-z]+(?:-[A-Za-z0-9]+)*")      # incl. suffixes (-mask, -100MW)
 B5_PREFIX = "SB-HK2RL35-WP8-T146-"                                     # B5 = RL35 WP8 T146 at the better B2 site (hub or source)
 LIFE_S = 6 * 3600                                                      # LEBENSZEICHEN every 6 hours
 N_BLOCKS = 12                                                          # monthly blocks of the year (weg_ab.windows: m01 .. m12)
@@ -74,9 +75,14 @@ def ev(ts: str, kind: str, pt: str, text: str) -> str:
     return f"{ts} | {kind} | {pt or '-'} | {text}"
 
 
+def point_dir(pt: str, out: Path = OUT) -> Path:
+    """Result directory of a point: Stadtbach points under `out` (output/v14/stufe1/SB), Memmingen points next to it (.../stufe1/MM)."""
+    return out.parent / "MM" / pt if pt.startswith("MM-") else out / pt
+
+
 def interval(pt: str, out: Path = OUT):
     try:
-        j = json.loads((out / pt / "weg_ab.json").read_text(encoding="utf-8"))["year_final"]
+        j = json.loads((point_dir(pt, out) / "weg_ab.json").read_text(encoding="utf-8"))["year_final"]
         return float(j["bound_EUR"]), float(j["incumbent_EUR"]), float(j["width_pct"])
     except Exception:
         return None
@@ -102,10 +108,10 @@ def parse_line(src: str, raw: str) -> list[tuple[str, str, str, str]]:
             return [(ts, "FEHLER", pt, f"Punkt ohne Ergebnis: rc={rc}, Breite {w} (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz {d['sr']} ({src})")]
         return [(ts, "PUNKTENDE", pt, f"Breite {_f(w)} %, {d['q']}, Start-Bilanz {d['sr']}, Zweitdurchgang Monate {d['sp']} ({src})")]
     if re.search(r"full start (was )?REJECTED", msg):
-        mm = re.search(r"SB (\S+?):", msg)
+        mm = re.search(r"(?:SB|MM) (\S+?):", msg)
         return [(ts, "ABGELEHNTER VOLLSTART", mm.group(1) if mm else "", f"{msg} ({src})")]
     if "licence refused" in msg:
-        mm = re.search(r"SB (\S+?):", msg)
+        mm = re.search(r"(?:SB|MM) (\S+?):", msg)
         return [(ts, "FEHLER", mm.group(1) if mm else "", f"Gurobi-Lizenz verweigert: {msg} ({src})")]
     sp = re.match(r"STARTPRUEFUNG (\S+): FEHLER \((.*)\) -- Punkt markiert", msg)
     if sp:                                                 # before the generic "Error" rule below: the reason may contain that word
@@ -261,12 +267,15 @@ def any_queue_process() -> bool:
 
 
 def point_done(pt: str, out: Path = OUT) -> bool:
-    """Same criterion as v14_queue._done: weg_ab.json with a year result and the 'finished' marker."""
-    try:
-        txt = (out / pt / "weg_ab.json").read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return False
-    return "year_final" in txt and "finished" in txt
+    """Same criterion as v14_queue._done: weg_ab.json (or, Memmingen Weg A, wega.json) with a year result and the 'finished' marker."""
+    for name in ("weg_ab.json", "wega.json"):
+        try:
+            txt = (point_dir(pt, out) / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if "year_final" in txt and "finished" in txt:
+            return True
+    return False
 
 
 def open_points(logs: dict[str, Path], out: Path = OUT) -> list[str]:
@@ -319,7 +328,7 @@ def weg_ab_jobs() -> dict[str, str]:
         except Exception:
             continue
         if len(cl) >= 2 and "python" in os.path.basename(cl[0].replace("\\", "/")).lower() \
-                and any(os.path.basename(a.replace("\\", "/")) == "weg_ab.py" for a in cl[1:]):
+                and any(os.path.basename(a.replace("\\", "/")) in ("weg_ab.py", "mm_wega.py") for a in cl[1:]):
             args = {cl[i]: cl[i + 1] for i in range(len(cl) - 1) if cl[i].startswith("--")}
             lane, work = LANE_OF_CPUS.get(args.get("--cpus", "")), args.get("--work", "")
             if lane and work:
@@ -344,9 +353,12 @@ def last_gap_time(path: Path) -> str:
 
 def point_progress(pt: str, out: Path = OUT) -> str:
     """Where a running point is: monthly block k of 12 (finished, second pass, gap) or the year step (gap). Read from driver.out and the Gurobi logs."""
-    d = out / pt
+    d = point_dir(pt, out)
     if point_done(pt, out):
         return "Ergebnis liegt vor (Nachbearbeitung)"
+    if pt.startswith("MM-") and not (d / "months").exists() and ((d / "year.out").exists() or (d / "stage1.out").exists()):
+        yo = d / "year.out"                                                     # MM Weg A (mm_wega.py): stage 1 (fixed binaries), then the year solve
+        return ("Jahreslösung (Weg A)" + last_gap_time(yo)) if yo.exists() else "Weg A, Stufe 1 (feste Binärvariablen)" + last_gap_time(d / "stage1.out")
     try:
         drv = (d / "driver.out").read_text(encoding="utf-8", errors="replace")
     except OSError:

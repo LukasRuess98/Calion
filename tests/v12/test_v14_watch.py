@@ -433,3 +433,46 @@ def test_idle_lane_event_names_open_points_and_running_jobs(tmp_path, monkeypatc
     assert "SB-HK0-WP8-T146-source" in got[0] and "Spur B: SB-HK2RL35-WP8-T146-hub" in got[0] and "noch nicht fertig" in got[0]
     monkeypatch.setattr(vw, "weg_ab_jobs", lambda: {})
     assert "keine Rechnung läuft" in vw.empty_lane_detail({"stufe3_queue.log": log}, out)
+
+
+# --------------------------------------------------------------------------------------------- v15 stage 6: Memmingen points
+
+def test_mm_point_lines_parse_like_sb_lines():
+    ok = "[2026-12-12 21:00:00] MM MM-HK2-WP1-T14-hub done rc=0 width 0.1500 % ok start_R n/a second-pass months []"
+    bad = "[2026-12-12 21:00:00] MM MM-HK2-WP1-T14-hub done rc=0 width None % imprecise (not repeated) start_R n/a second-pass months []"
+    assert kinds(ok) == [("PUNKTENDE", "MM-HK2-WP1-T14-hub")]
+    assert kinds(bad) == [("FEHLER", "MM-HK2-WP1-T14-hub")]
+    assert kinds("[2026-12-12 21:00:00] MM MM-HK0-WP1-T14-source: licence refused") == [("FEHLER", "MM-HK0-WP1-T14-source")]
+    assert vw.QUEUES["stufe6_queue.log"] == "--release stage6"
+
+
+def test_point_ids_with_suffix_and_mm_prefix_are_found_in_the_start_line():
+    line = ("[2026-12-12 12:00:00] v14 queue start (release stage6), alignment key abc, 3 points: "
+            "['MM-HK2-WP0-T0-none', 'MM-HK0-WP1-T14-source', 'SB-HK2-WP0-T146-hub-100MW']")
+    assert vw.POINT_ID.findall(line) == ["MM-HK2-WP0-T0-none", "MM-HK0-WP1-T14-source", "SB-HK2-WP0-T146-hub-100MW"]
+    assert vw.POINT_ID.findall("['SB-HK2-WP0-T146-hub-mask']") == ["SB-HK2-WP0-T146-hub-mask"]      # the mask point is not the finished hub point
+
+
+def test_mm_results_live_next_to_the_sb_directory_and_wega_json_counts(tmp_path):
+    out = tmp_path / "stufe1" / "SB"
+    out.mkdir(parents=True)
+    pt = "MM-HK2-WP1-T0-none"
+    assert vw.point_dir(pt, out) == tmp_path / "stufe1" / "MM" / pt and vw.point_dir("SB-HK2-WP0-T0-none", out) == out / "SB-HK2-WP0-T0-none"
+    d = tmp_path / "stufe1" / "MM" / pt
+    d.mkdir(parents=True)
+    assert not vw.point_done(pt, out)
+    (d / "wega.json").write_text('{"year_final": {"width_pct": 0.1}, "finished": "x"}', encoding="utf-8")
+    assert vw.point_done(pt, out)
+
+
+def test_weg_a_progress_text_for_a_running_mm_point(tmp_path):
+    out = tmp_path / "stufe1" / "SB"
+    out.mkdir(parents=True)
+    pt = "MM-HK2-WP1-T0-none"
+    d = tmp_path / "stufe1" / "MM" / pt
+    d.mkdir(parents=True)
+    (d / "driver.out").write_text("x\n", encoding="utf-8")
+    (d / "stage1.out").write_text("", encoding="utf-8")
+    assert "Stufe 1" in vw.point_progress(pt, out)
+    (d / "year.out").write_text("  1234  900  3.21%   12.3   0.5  4.0e+06  1000s\n", encoding="utf-8")
+    assert vw.point_progress(pt, out).startswith("Jahreslösung (Weg A)")

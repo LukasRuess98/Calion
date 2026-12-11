@@ -55,8 +55,9 @@ def _case(scen, design, win, start, end, outdir, cpu):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_ALIGN_PROBE=str(outdir / f"{tag}.json"),
                CALION_BUILD_ONLY="1", CALION_NO_SOLFILES="1", CALION_HP_DEFAULT_CHANNEL="off",
                CALION_OUT_BASE=str(outdir / "out" / tag), CALION_FIXED_DESIGN=f"{DESIGN_DIR}/{design}.yaml")
-    if scen.startswith("MM"):       # v14 A1/A6: build only (no solve), the Memmingen consumer gaps are still open -> loader limit lifted
-        env["CALION_DIAGNOSTIC_ALLOW_GAPS"] = "1"
+    # v15 (2026-12-11): the MM input file is complete (mm_prepare_inputs.py fills every consumer gap and flags it) -> the STRICT loader
+    # (default limit, no CALION_DIAGNOSTIC_ALLOW_GAPS) must accept it also in this build-only test.
+    env.pop("CALION_DIAGNOSTIC_ALLOW_GAPS", None)
     for k in ("CALION_HORIZON_START", "CALION_HORIZON_END", "CALION_WARMSTART_DUMP", "CALION_REF_TRL_C",
               "CALION_REF_TVL_AVG_C", "CALION_PEAK_CAP_MW", "CALION_DEMAND_CHARGE_OFF", "CALION_SOC_MODE"):
         env.pop(k, None)

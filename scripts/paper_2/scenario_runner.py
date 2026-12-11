@@ -1052,7 +1052,15 @@ def run_single_scenario(
     # 7. Precompute COP(t) with waste heat priority (spec §4.3.1)
     T_source_ts = None
     waste_heat_data = _load_waste_heat(cfg, table)
-    if waste_heat_data is not None:
+    # v15 F2 (2026-12-11, author): a heat pump flagged `air_source: true` (Memmingen) draws from the outdoor air: no waste-heat series, no
+    # source limit, source temperature = outdoor temperature (COP: heat_pumps.cop.air_source_regression, calion/utils/cop_wrapper.py)
+    _air_hp = any(isinstance(a, dict) and a.get("type") == "heat_pump" and a.get("air_source")
+                  for a in (cfg.get("assets") or {}).values())
+    if _air_hp and T_aus is not None:
+        T_source_ts = np.asarray(T_aus, dtype=float)
+        logger.info("[%s] v15 F2: air-source heat pump -- source temperature = outdoor temperature (mean %.2f degC)",
+                    scen_id, float(np.mean(T_source_ts)))
+    elif waste_heat_data is not None:
         from calion.utils.cop_wrapper import build_source_temperature_series
         Q_AW, T_AW, T_amb = waste_heat_data
         T_source_ts = build_source_temperature_series(Q_AW, T_AW, T_amb)
