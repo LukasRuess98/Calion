@@ -6,7 +6,7 @@ Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver) aus `runs_v14.csv`. Alle
 
 **Zyklenstrafe:** 2 €/MWh ohne Quelle. Hauptergebnis ist das Intervall **mit** Strafe; daneben je Punkt die Punktschätzung **ohne** Strafe = (UB_ref − UB_T) + Preisverschiebung + Strafe — eine Punktschätzung auf Basis der besten bekannten Lösungen, keine Schranke.
 
-Noch nicht gerechnet (Zeilen „ausstehend“, werden beim erneuten Lauf dieses Skripts gefüllt): B3 (SB-HK0-WP8-T146-source), B7 (SB-HK2RL35-WP0-T146-hub), B5 (SB-HK2RL35-WP8-T146-hub).
+Noch nicht gerechnet (Zeilen „ausstehend“, werden beim erneuten Lauf dieses Skripts gefüllt): keine.
 
 ## E1  Hauptvariante (ii): Speicherwert aufgeteilt in Betrieb, Tank und Anschluss
 
@@ -16,14 +16,14 @@ S_T = B − Tank − Anschluss. Break-even-Tankpreis = Tankpreis, bei dem S_T = 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | HK0 | Hub | 0 | no_hp | ok | [348.6; 410.6] | 115.7 | 98.8 | **[134.2; 196.2]** | Speicher lohnt | 261.1 | 105.0 | [645; 805] | 299 | ja |
 | HK0 | Hub | 8 | yes | ok | [286.0; 369.9] | 115.7 | 98.8 | **[71.5; 155.4]** | Speicher lohnt | 190.3 | 99.4 | [483; 700] | 299 | ja |
-| HK0 | Quelle | 0 | no_hp | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) | – | – | – | – | – | – | – | – | – | – |
-| HK0 | Quelle | 8 | yes | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) | – | – | – | – | – | – | – | – | – | – |
+| HK0 | Quelle | 0 | no_hp | analytische Ecke | [-21.9; 21.9] | 115.7 | 48.0 | **[-185.6; -141.7]** | Speicher lohnt nicht | -163.7 | 0.0 | n/a (Ecke) | 299 |  |
+| HK0 | Quelle | 8 | yes | ok | [148.4; 179.4] | 115.7 | 48.0 | **[-15.3; 15.8]** | nicht aufgelöst | 56.0 | 51.9 | [259; 339] | 299 |  |
 | HK2 | Hub | 0 | no_hp | ok | [521.9; 564.4] | 83.2 | 98.8 | **[340.0; 382.4]** | Speicher lohnt | 523.7 | 144.3 | [1,750; 1,925] | 344 | ja |
 | HK2 | Hub | 8 | yes | ok | [427.5; 472.0] | 83.2 | 98.8 | **[245.5; 290.0]** | Speicher lohnt | 409.0 | 130.5 | [1,359; 1,543] | 344 | ja |
 | HK2 | Quelle | 0 | no_hp | analytische Ecke | [-39.4; 39.4] | 83.2 | 65.4 | **[-187.9; -109.2]** | Speicher lohnt nicht | -148.6 | 0.0 | n/a (Ecke) | 344 | ja |
 | HK2 | Quelle | 8 | yes | ok | [106.4; 156.1] | 83.2 | 65.4 | **[-42.2; 7.5]** | nicht aufgelöst | 15.9 | 25.1 | [170; 375] | 344 | ja |
-| HK2RL35 | Hub | 0 | no_hp | **ausstehend** (B7 (SB-HK2RL35-WP0-T146-hub)) | – | – | – | – | – | – | – | – | – | – |
-| HK2RL35 | Hub | 8 | yes | **ausstehend** (B5 (SB-HK2RL35-WP8-T146-hub)) | – | – | – | – | – | – | – | – | – | – |
+| HK2RL35 | Hub | 0 | no_hp | ok | [396.6; 435.5] | 72.1 | 98.8 | **[225.7; 264.6]** | Speicher lohnt | 373.0 | 120.6 | [1,511; 1,709] | 366 | ja |
+| HK2RL35 | Hub | 8 | yes | ok | [369.7; 407.8] | 72.1 | 98.8 | **[198.9; 237.0]** | Speicher lohnt | 340.6 | 113.8 | [1,375; 1,568] | 366 | ja |
 
 ## E2  Variante (i) wie gerechnet neben (ii)
 
@@ -31,14 +31,14 @@ S_T = B − Tank − Anschluss. Break-even-Tankpreis = Tankpreis, bei dem S_T = 
 |---|---|---|---|---|---|---|---|---|---|
 | HK0 | Hub | 0 | 50.0 | 50.0 | 363 | 98.8 | 98.8 | [134.2; 196.2] | **[134.2; 196.2]** |
 | HK0 | Hub | 8 | 50.0 | 50.0 | 305 | 98.8 | 98.8 | [71.5; 155.4] | **[71.5; 155.4]** |
-| HK0 | Quelle | 0 | – | – | – | – | – | – | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) |
-| HK0 | Quelle | 8 | – | – | – | – | – | – | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) |
+| HK0 | Quelle | 0 | 50.0 | 24.3 |  | 98.8 | 48.0 | [-236.4; -192.5] | **[-185.6; -141.7]** |
+| HK0 | Quelle | 8 | 50.0 | 24.3 | 0 | 98.8 | 48.0 | [-66.0; -35.0] | **[-15.3; 15.8]** |
 | HK2 | Hub | 0 | 50.0 | 50.0 | 498 | 98.8 | 98.8 | [340.0; 382.4] | **[340.0; 382.4]** |
 | HK2 | Hub | 8 | 50.0 | 50.0 | 431 | 98.8 | 98.8 | [245.5; 290.0] | **[245.5; 290.0]** |
 | HK2 | Quelle | 0 | 50.0 | 33.1 |  | 98.8 | 65.4 | [-221.3; -142.6] | **[-187.9; -109.2]** |
 | HK2 | Quelle | 8 | 50.0 | 33.1 | 0 | 98.8 | 65.4 | [-75.6; -25.9] | **[-42.2; 7.5]** |
-| HK2RL35 | Hub | 0 | – | – | – | – | – | – | **ausstehend** (B7 (SB-HK2RL35-WP0-T146-hub)) |
-| HK2RL35 | Hub | 8 | – | – | – | – | – | – | **ausstehend** (B5 (SB-HK2RL35-WP8-T146-hub)) |
+| HK2RL35 | Hub | 0 | 50.0 | 50.0 | 442 | 98.8 | 98.8 | [225.7; 264.6] | **[225.7; 264.6]** |
+| HK2RL35 | Hub | 8 | 50.0 | 50.0 | 401 | 98.8 | 98.8 | [198.9; 237.0] | **[198.9; 237.0]** |
 
 ## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)
 
@@ -46,10 +46,14 @@ S_T = B − Tank − Anschluss. Break-even-Tankpreis = Tankpreis, bei dem S_T = 
 |---|---|---|---|---|---|---|---|---|---|
 | HK0 | Hub | 0 | 5,530 | 27.47 | [2,388; 2,812] | [13.6; 16.0] | 25,596 | 175.3 | 0.00 |
 | HK0 | Hub | 8 | 5,530 | 27.47 | [1,959; 2,533] | [11.8; 15.3] | 24,239 | 166.0 | 0.00 |
+| HK0 | Quelle | 0 | 5,530 | 27.47 | n/a (Ecke) | n/a | n/a | n/a | n/a |
+| HK0 | Quelle | 8 | 5,530 | 27.47 | [1,017; 1,229] | [11.8; 14.2] | 12,600 | 86.3 | 0.10 |
 | HK2 | Hub | 0 | 3,452 | 44.00 | [3,575; 3,866] | [14.8; 16.0] | 35,267 | 241.6 | 0.00 |
 | HK2 | Hub | 8 | 3,452 | 44.00 | [2,928; 3,233] | [13.4; 14.8] | 31,871 | 218.3 | 0.00 |
 | HK2 | Quelle | 0 | 3,452 | 44.00 | n/a (Ecke) | n/a | n/a | n/a | n/a |
 | HK2 | Quelle | 8 | 3,452 | 44.00 | [729; 1,069] | [17.6; 25.8] | 6,059 | 41.5 | 0.99 |
+| HK2RL35 | Hub | 0 | 2,813 | 54.00 | [2,716; 2,983] | [13.5; 14.8] | 29,470 | 201.9 | 0.00 |
+| HK2RL35 | Hub | 8 | 2,813 | 54.00 | [2,532; 2,793] | [13.3; 14.7] | 27,803 | 190.4 | 0.00 |
 
 ## E4  Interaktionsterm I_S = S_WT − S_W − S_T (WP × Speicher), Hub und Quelle
 
@@ -58,10 +62,10 @@ I_S > 0: Komplemente, < 0: Substitute; Intervall aus den zertifizierten Schranke
 | HK | Standort | wrg_unit_unconfirmed | Anschluss T / WT [MW] | **I_S (gleicher Anschluss)** | Urteil | je Punkt bepreist (ii) [Info] | ΔI_S | S_W | S_T (WP0) | S_WT | imprecise |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | HK0 | Hub | yes | 50.0 / 50.0 | **[-124.6; 21.3]** | **nicht aufgelöst** | [-124.6; 21.3] | 0.0 | [144.1; 185.4] | [134.2; 196.2] | [235.0; 321.5] | ja |
-| HK0 | Quelle | yes | – | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) | – | – | – | – | – | – | – |
+| HK0 | Quelle | yes | 50.0 / 50.0 | **[126.5; 201.3]** | **strukturell** | [126.5; 201.3] | 0.0 | [144.1; 185.4] | [-236.4; -192.5] | [97.4; 131.0] |  |
 | HK2 | Hub | yes | 50.0 / 50.0 | **[-136.9; -50.0]** | **Substitute** | [-136.9; -50.0] | 0.0 | [778.6; 851.0] | [340.0; 382.4] | [1,057.1; 1,108.0] | ja |
 | HK2 | Quelle | yes | 50.0 / 50.0 | **[67.0; 195.5]** | **strukturell** | [67.0; 195.5] | 0.0 | [778.6; 851.0] | [-221.3; -142.6] | [736.0; 792.2] | ja |
-| HK2RL35 | Hub | yes | – | **ausstehend** (B7 (SB-HK2RL35-WP0-T146-hub), B5 (SB-HK2RL35-WP8-T146-hub)) | – | – | – | – | – | – | – |
+| HK2RL35 | Hub | yes | 50.0 / 50.0 | **[-65.7; 11.2]** | **nicht aufgelöst** | [-65.7; 11.2] | -0.0 | [520.5; 575.0] | [225.7; 264.6] | [747.2; 784.1] | ja |
 
 ## E5  Hub gegen Quelle bei WP = 8 und gleichem Anschluss (50 MW)
 
@@ -69,5 +73,5 @@ I_S > 0: Komplemente, < 0: Substitute; Intervall aus den zertifizierten Schranke
 
 | HK | wrg_unit_unconfirmed | S_T Hub (ii) | S_T Quelle (ii) | Spitze Hub / Quelle [MW] | Intervalle überlappen | S_T(Hub) − S_T(Quelle) | Urteil | TAC Hub − TAC Quelle | imprecise |
 |---|---|---|---|---|---|---|---|---|---|
-| HK0 | yes | **ausstehend** (B3 (SB-HK0-WP8-T146-source)) | – | – | – | – | – | – | – |
+| HK0 | yes | [71.5; 155.4] | [-15.3; 15.8] | 50.0 / 24.3 | nein | [75.1; 151.4] | **Hub höher** | [-202.2; -125.9] | ja |
 | HK2 | yes | [245.5; 290.0] | [-42.2; 7.5] | 50.0 / 33.1 | nein | [271.0; 299.2] | **Hub höher** | [-332.6; -304.4] | ja |

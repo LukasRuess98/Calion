@@ -25,7 +25,7 @@ Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). M€/a bzw. GWh/a, Inte
 | SCOP Wärmepumpe | 2.86 | 3.94 | 3.99 | 4.07 |
 | Wärmepumpe Wärme [GWh/a] | 29.9 | 38.8 | 34.4 | 32.6 |
 | **Speicher (Hub, WP8, Variante ii)** |  |  |  |  |
-| Speicherwert S_T WP8 Hub (ii) [k€/a] | [71.5; 155.4] | [245.5; 290.0] | nicht gerechnet | ausstehend (B5 (SB-HK2RL35-WP8-T146-hub)) |
-| … Punktschätzung ohne Strafe [k€/a] | 190.3 | 409.0 | nicht gerechnet | ausstehend (B5 (SB-HK2RL35-WP8-T146-hub)) |
-| Betrieb B / Tank / Anschluss [k€/a] | [286.0; 369.9] / 115.7 / 98.8 | [427.5; 472.0] / 83.2 / 98.8 | nicht gerechnet | ausstehend (B5 (SB-HK2RL35-WP8-T146-hub)) |
-| Break-even Tankpreis [€/m³] | [483; 700] | [1,359; 1,543] | nicht gerechnet | ausstehend (B5 (SB-HK2RL35-WP8-T146-hub)) |
+| Speicherwert S_T WP8 Hub (ii) [k€/a] | [71.5; 155.4] | [245.5; 290.0] | nicht gerechnet | [198.9; 237.0] |
+| … Punktschätzung ohne Strafe [k€/a] | 190.3 | 409.0 | nicht gerechnet | 340.6 |
+| Betrieb B / Tank / Anschluss [k€/a] | [286.0; 369.9] / 115.7 / 98.8 | [427.5; 472.0] / 83.2 / 98.8 | nicht gerechnet | [369.7; 407.8] / 72.1 / 98.8 |
+| Break-even Tankpreis [€/m³] | [483; 700] | [1,359; 1,543] | nicht gerechnet | [1,375; 1,568] |

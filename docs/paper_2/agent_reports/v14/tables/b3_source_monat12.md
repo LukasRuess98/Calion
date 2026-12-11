@@ -44,3 +44,19 @@ Lesart (aus den Zeilen abgeleitet; Gurobi nennt nur den unzulässigen Kern): Der
 ## Beleg-Dateien
 
 `output/exports/AB-0.2500-m12/933b91ae/solver/infeasible_model.lp` (die unlösbare Modelldatei, 153 MB), IIS und Prüfung mit den Skripten `iis_m12.py`, `ge_probe.py` im Scratchpad der Sitzung (Ergebnis hier in der Tabelle festgehalten).
+
+## Ergebnis des Wiederholungslaufs (nachgetragen 2026-12-11)
+
+Gestartet 10.12. 12:48, beendet 10.12. 17:38; Monate 1 bis 11 wiederverwendet. Aus `weg_ab.json` und `driver.out` von `SB-HK0-WP8-T146-source`:
+
+| Größe | Wert |
+|---|---|
+| Monat 12 mit `eq` | unzulässig (wie vorhergesagt) |
+| Monat 12 mit `ge` | unzulässig, Wiederholung mit `band` (`driver.out`) |
+| Monat 12 mit `band` ±0,5 MWh | optimal, Ziel 4.361.464 EUR, Lücke 2,9·10⁻⁵, 1.782 s (`last_block_end_mode` = band) |
+| zusammengesetzter Endstand `E_end` gegen `E_ref` | **145,5 MWh gegen 146,0 MWh**, also am unteren Bandrand (−0,5 MWh) |
+| Startmodus | `binaries` (erzwungen, `start_mode_forced` = last block terminal SOC relaxed); `start_rejected` = false, `seed_check` 0 Verletzungen |
+| Jahresschritt | maxTimeLimit nach 15.206 s (Limit 14.400 s plus Aufbau), Zielwert 23.001.390 EUR, Schranke 22.989.686 EUR, **Breite 0,051 %**, Punktstatus ok (Toleranz 0,10 %) |
+| Start-Bilanz | ok (R_abs_max 1,9·10⁻⁹ MW, 0 Stunden unter Minimum) |
+
+**Lesart:** Die Vorhersage der Ursache (voller Tank lässt sich über die letzte Stunde nicht exakt halten, Abwärmegrenze gegen Mindestlast) wurde durch den Lauf nicht widerlegt: `eq` und `ge` scheitern, `band` löst. Dass der Endstand exakt am Bandrand liegt, passt dazu, dass der Block den Standverlust der letzten Stunde nicht nachladen kann. Der Jahresschritt behält die zyklische Endgleichung; der relaxierte Block bestimmt nur den Startpunkt. Der Wert von B3 hängt damit nicht an der 0,5-MWh-Lockerung, ein Lauf mit exaktem Endstand ist nicht gerechnet.
