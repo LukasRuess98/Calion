@@ -67,3 +67,5 @@
 2026-12-11 15:12:13 | WAECHTER | - | gestartet pid=38568, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
 2026-12-11 19:39:16 | LEBENSZEICHEN | - | Spur A: SB-HK2-WP0-T146-hub-mask, Monatsblock 10/12 (9 fertig), Lücke 0.01 % nach 1858 s; Spur B: keine Rechnung
 2026-12-11 21:18:29 | PUNKTENDE | SB-HK2-WP0-T146-hub-mask | Breite 0.009 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe5_queue.log)
+2026-12-11 21:19:46 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe5_queue.log); noch nicht fertig: nichts; läuft jetzt: keine Rechnung läuft
+2026-12-11 21:19:46 | WARTESCHLANGE FERTIG | - | v14 queue finished -- both slots idle (stufe5_queue.log)
