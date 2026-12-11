@@ -117,6 +117,11 @@ def require() -> str:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--cpus", help="e.g. 29-30; only CPUs 0-32 exist for this process group (a higher number is silently not pinned)")
     a = ap.parse_args()
-    s = run(a.workers)
+    cp = None
+    if a.cpus:
+        lo, _, hi = a.cpus.partition("-")
+        cp = list(range(int(lo), int(hi or lo) + 1))
+    s = run(a.workers, cp)
     sys.exit(0 if s["status"] == "ok" else 1)

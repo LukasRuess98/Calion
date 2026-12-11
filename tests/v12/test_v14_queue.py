@@ -186,6 +186,9 @@ def test_runs_log_wrg_unit_flag():
     assert rl.wrg_unit_flag(0.0, confirmed=False) == "no_hp"          # WP0: the series is not used
     assert rl.wrg_unit_flag(None, confirmed=False) == "no_hp"
     assert rl.wrg_unit_flag(8.0, confirmed=True) == "confirmed"    # only after the author's answer is stored
+    assert rl.wrg_unit_flag(1.0, confirmed=False, network="memmingen") == "air_source"    # v15 F2: the Memmingen air heat pump has no WRG series
+    assert rl.wrg_unit_flag(0.0, confirmed=False, network="memmingen") == "no_hp"
+    assert rl.wrg_unit_flag(8.0, confirmed=False, network="stadtbach") == "yes"
 
 
 def test_worker_order_rl35_then_b5_then_rl40(q, monkeypatch):
@@ -333,7 +336,8 @@ def test_stage6_is_the_ten_mm_points_then_the_100mw_point(q):
     d = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub-100MW.yaml").read_text(encoding="utf-8"))
     ref = yaml.safe_load((vq.DES / "SB-HK2-WP0-T146-hub.yaml").read_text(encoding="utf-8"))
     assert d["tes_power_mw"] == 100.0 and ref["tes_power_mw"] == 50.0
-    assert {k: v for k, v in d.items() if k not in ("run_id", "note", "tes_power_mw")} == \
+    assert d["uniform_power_exception"] is True and "uniform_power_exception" not in ref      # the named exception, only in the 100 MW file
+    assert {k: v for k, v in d.items() if k not in ("run_id", "note", "tes_power_mw", "uniform_power_exception")} == \
            {k: v for k, v in ref.items() if k not in ("run_id", "note", "tes_power_mw")}
 
 

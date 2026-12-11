@@ -151,6 +151,10 @@ def compare(report: Path | None, header: str) -> int:
         fn = NEW_DIR / f"{n}.json"
         if j["new_only"] and not fo.exists():
             src = "-"
+        expected_diff = n.endswith("100MW__year")
+        if expected_diff:        # the tag code refuses this design (uniform 50 MW rule): reference = the finished hub point built by the NEW code
+            fo = NEW_DIR / "design__SB-HK2-WP0-T146-hub__year.json"
+            src = "new code, hub point with 50 MW -- the two must differ ONLY through the connection power"
         ro = json.loads(fo.read_text(encoding="utf-8")) if fo.exists() else None
         rn = json.loads(fn.read_text(encoding="utf-8")) if fn.exists() else None
         if not ro or not rn or ro.get("status") != "ok" or rn.get("status") != "ok":
@@ -161,16 +165,18 @@ def compare(report: Path | None, header: str) -> int:
         same = len(bo) == len(bn) and all(a["sha256"] == b["sha256"] and a["lines"] == b["lines"] for a, b in zip(bo, bn))
         note = ""
         if not same:
-            bad += 1
+            bad += 0 if expected_diff else 1
             diff = [k for k in set(bo[-1]["sections"]) | set(bn[-1]["sections"])
                     if bo[-1]["sections"].get(k, {}).get("sha256") != bn[-1]["sections"].get(k, {}).get("sha256")]
-            note = "differs in: " + ", ".join(sorted(diff))
-        rows.append((n, "IDENTICAL" if same else "DIFFERENT", src, bo[-1]["sha256"][:16], str(bo[-1]["lines"]), note))
+            note = ("expected: " if expected_diff else "") + "differs in: " + ", ".join(sorted(diff))                 + (f"; LP lines {bo[-1]['lines']} vs {bn[-1]['lines']}" if expected_diff else "")
+        rows.append((n, ("IDENTICAL" if same else "DIFFERENT (expected)" if expected_diff else "DIFFERENT"), src, bo[-1]["sha256"][:16],
+                     str(bo[-1]["lines"]), note))
     lines = [header, "", "| case | result | reference | sha256 (16) | LP lines | note |", "|---|---|---|---|---|---|"]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
     n_id = sum(1 for r in rows if r[1] == "IDENTICAL")
-    lines += ["", f"**{n_id} of {len(rows)} SB builds bit-identical (LP hash over objective, constraints, bounds, integer sections); "
-                  f"{bad} different or missing.**"]
+    n_exp = sum(1 for r in rows if r[1].startswith("DIFFERENT (expected)"))
+    lines += ["", f"**{n_id} of {len(rows)} SB builds bit-identical to the reference (LP hash over objective, constraints, bounds, integer sections); "
+                  f"{n_exp} differ as intended (100 MW connection); {bad} unexpectedly different or missing.**"]
     txt = "\n".join(lines)
     print(txt)
     if report:

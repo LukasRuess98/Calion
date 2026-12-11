@@ -199,12 +199,14 @@ def point_row(work: Path, name: str) -> dict | None:
 WRG_CONFIRMED = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "WRG_UNIT_CONFIRMED.txt"
 
 
-def wrg_unit_flag(wp_mw, confirmed: bool | None = None) -> str:
+def wrg_unit_flag(wp_mw, confirmed: bool | None = None, network: str | None = None) -> str:
     confirmed = WRG_CONFIRMED.exists() if confirmed is None else confirmed
     try:
         has_hp = float(wp_mw) > 0
     except (TypeError, ValueError):
         has_hp = False
+    if has_hp and str(network or "").lower().startswith("mem"):
+        return "air_source"          # v15 F2: the Memmingen heat pump is an air-water heat pump, it does not use the WRG1Q series at all
     return "no_hp" if not has_hp else ("confirmed" if confirmed else "yes")
 
 
@@ -227,6 +229,9 @@ def stufe1_rows(out_base: Path) -> list[dict]:
     for r in rows:                         # effect measurement: old value from v12_shifted + difference
         name = r["scenario_id"]
         net = "MM" if name.startswith("MM") else "SB"
+        if net == "MM":                    # v15: Memmingen has new inputs and an air heat pump -- the old (v12_shifted) MM results are another model
+            r["old_source"] = "none (v15: new Memmingen inputs and air heat pump, not comparable)"
+            continue
         src = ROOT / SHIFTED_SRC.get(name, f"output/v12_shifted/stufe1/{net}/{name}")
         old = point_row(src, name) if src.exists() else None
         if old:
@@ -255,7 +260,7 @@ def main():
     rows += stufe1_rows(Path(a.out_base))
     if Path(a.out_base).name == "v14":
         for r in rows:
-            r["wrg_unit_unconfirmed"] = wrg_unit_flag(r.get("WP_MW"))
+            r["wrg_unit_unconfirmed"] = wrg_unit_flag(r.get("WP_MW"), network=r.get("network"))
     cols = list(dict.fromkeys(k for r in rows for k in r))
     Path(a.csv).parent.mkdir(parents=True, exist_ok=True)
     with open(a.csv, "w", newline="", encoding="utf-8") as f:
