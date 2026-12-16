@@ -89,3 +89,4 @@
 2026-12-16 07:52:21 | LEBENSZEICHEN | - | Spur A: keine Rechnung; Spur B: keine Rechnung
 2026-12-16 10:26:15 | FEHLER | - | Prozess der Warteschlange (--release stage6) ist nicht mehr vorhanden, das Log endet ohne 'queue finished' (stufe6_queue.log). Läuft ein Punkt weiter, ist nur die Verwaltung weg.
 2026-12-16 12:40:16 | PUNKTENDE | MM-HK2-WP0-T0-none | Breite 0.049 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe6_queue.log)
+2026-12-16 12:55:00 | PUNKTENDE | MM-HK0-WP0-T0-none | Breite 0.067 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe6_queue.log)
