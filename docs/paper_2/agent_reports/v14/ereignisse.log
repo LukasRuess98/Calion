@@ -100,3 +100,4 @@
 2026-12-16 20:01:45 | FEHLER | MM-HK2-WP1-T14-source | Punkt ohne Ergebnis: rc=1, Breite None (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz None (stufe6_queue.log)
 2026-12-16 20:07:37 | FEHLER | MM-HK0-WP1-T14-source | Punkt ohne Ergebnis: rc=1, Breite None (Jahresschritt fehlt oder Treiber abgebrochen), Start-Bilanz None (stufe6_queue.log)
 2026-12-16 20:09:11 | PUNKTENDE | MM-HK0-WP0-T14-hub | Breite 0.228 %, imprecise (not repeated), Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe6_queue.log)
+2026-12-16 20:11:27 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe6_queue.log); noch nicht fertig: MM-HK2-WP1-T14-source, MM-HK0-WP1-T14-source, SB-HK2-WP0-T146-hub-100MW; läuft jetzt: Spur A: SB-HK2-WP0-T146-hub-100MW
