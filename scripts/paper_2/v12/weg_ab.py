@@ -183,6 +183,19 @@ def month_sequence(args, work, refs, design, cpu_group):
                               [cpu_group])
                 r["second_pass"], r["first_pass_gap"] = True, first_gap
                 dirty = True
+        # v15 (2026-12-16, Memmingen source points): the peak cap taken from the HUB point's Weg-A result (MM-HK2-WP1-T14-hub: 12.7 kW) made month 1 of the SOURCE design
+        # infeasible (both source points; probe on the written model of MM-HK2-WP1-T14-source month 1: infeasible at P_buy_peak <= 0.0127 MW in 2 s, feasible at 0.25 MW in
+        # 8 s; also feasible without the terminal-SOC row or without the hot-charge equality, i.e. the cap interacts with heat-pump minimum load, charge-only-by-HP at the
+        # source and the cyclic closure). `--cap-retry X`: a block that is INFEASIBLE under the cap is repeated ONCE with cap X (the C1 default 0.25 MW). Only the monthly
+        # sequence (the start of the year solve) sees the cap; the full-year model prices the real demand charge and never has a cap. Default None = unchanged (Stadtbach).
+        cap_retry = getattr(args, "cap_retry", None)
+        if r["obj"] is None and r.get("status") == "infeasible" and cap_retry is not None and cap_retry > job["cap"]:
+            if (mdir / "block.out").exists():
+                shutil.copy2(mdir / "block.out", mdir / "block_cap_infeasible.out")             # evidence of the failed attempt
+            print(f"month {m}: infeasible under cap {job['cap']} MW -> repeat with cap {cap_retry} MW", flush=True)
+            job = dict(job, cap=cap_retry)
+            r = run_block(job, bargs, [cpu_group])
+            r["cap_retry"] = cap_retry
         # v14-b (order 2026-12-10): SB-HK0-WP8-T146-source month 12 was infeasible in the LAST HOUR (IIS: terminal SOC fixed to January's E0 + heat pump rows +
         # hot-charging equality of hour 744). Only the LAST block and only AFTER an infeasible first attempt is repeated: 1st with CALION_SOC_END_MODE=ge
         # (E[end] >= E_ref, as ordered), if that is infeasible too 2nd with =band (|E[end] - E_ref| <= --last-block-band-mwh). Reason for the 2nd step: the probe
@@ -368,6 +381,8 @@ def main():
     ap.add_argument("--last-block-retry", default="on", choices=("on", "off"),
                     help="v14-b 2026-12-10: month 12 that is infeasible with the terminal SOC equality is repeated ONCE with "
                          "CALION_SOC_END_MODE=ge (E[end] >= E_ref); no other block, never the full-year model")
+    ap.add_argument("--cap-retry", type=float, default=None,
+                    help="v15 2026-12-16: a month block that is infeasible under --cap is repeated ONCE with this cap [MW] (Memmingen source points: 0.25); default none")
     ap.add_argument("--last-block-band-mwh", type=float, default=0.5,
                     help="v14-b: tolerance of the second repeat of month 12 (CALION_SOC_END_MODE=band): |E[end] - E_ref| <= this [MWh]")
     ap.add_argument("--weak-gap", type=float, default=0.01)
@@ -400,8 +415,9 @@ def main():
     rows, e_ref, tes, t_months = month_sequence(args, work, res["refs"], design, cpu_group)
     res["timing_s"]["month_sequence"] = t_months
     res["blocks"] = [{k: r.get(k) for k in ("month", "start", "end", "status", "obj", "gap", "solve_s", "wall_s",
-                                             "n_month_h", "year_offset", "second_pass", "first_pass_gap", "end_mode", "end_mode_retry")}
+                                             "n_month_h", "year_offset", "second_pass", "first_pass_gap", "end_mode", "end_mode_retry", "cap", "cap_retry")}
                      for r in rows]
+    res["cap_retry_months"] = [r["month"] for r in rows if r.get("cap_retry")]               # v15: months that ran under the retry cap, not the point's cap
     res["last_block_end_mode"] = next((r["end_mode"] for r in rows if r.get("end_mode_retry")), "eq")   # ge / band = the order of 2026-12-10 was used
     if res["last_block_end_mode"] != "eq" and args.start_mode == "full":
         # the stitched year does not close exactly (E[end] != E_ref by construction): the full start would be rejected by the terminal equality of the

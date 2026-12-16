@@ -42,7 +42,8 @@ ERRLOG = LAUNCH / "watch_errors.log"
 OUT = ROOT / "output" / "v14" / "stufe1" / "SB"
 QUEUES = {"stufe1d_queue.log": "--release no-wp", "stufe2_queue.log": "--release stage2", "stufe3_queue.log": "--release stage3",
           "stufe4_queue.log": "--release stage4", "stufe5_queue.log": "--release stage5",
-          "stufe6_queue.log": "--release stage6"}     # log -> command line marker of its process
+          "stufe6_queue.log": "--release stage6",
+          "stufe6b_queue.log": "--cap-retry"}         # log -> command line marker of its process (6b: re-run of the two MM source points, v15 2026-12-16)
 POLL_S = 20
 HEART_FRESH_S = 60                 # the heartbeat thread writes every 15 s, independent of a slow git push
 PROC_CHECK_S = 300

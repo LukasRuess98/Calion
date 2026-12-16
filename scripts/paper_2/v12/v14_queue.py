@@ -339,6 +339,8 @@ def run_sb(p, cpus):
         cap = p.get("cap", 0.25)
         cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
                "--work", p["work"], "--cap", str(cap), "--cpus", cpus, "--threads", "16", "--start-mode", mode]
+        if p.get("cap_retry"):
+            cmd += ["--cap-retry", str(p["cap_retry"])]       # v15 2026-12-16: a month block infeasible under the cap is repeated once with this cap (Memmingen source points)
         _restore_first_pass(work)
         for k in range(LIC_TRIES):
             log(f"{net} {p['run_id']} ({p['part']}) start Weg AB (cap {cap} MW, second pass on, start {mode})"
@@ -560,25 +562,36 @@ def main_stage6(a):
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
     key = require()
     mm, p100 = released_stage6()
-    todo = [q for q in mm + [p100] if not _done(ROOT / q["work"])]
+    if a.only:                                   # v15 2026-12-16 re-run of named MM points (the two source points whose month 1 was infeasible under the hub-derived cap)
+        want = {s.strip() for s in a.only.split(",") if s.strip()}
+        unknown = want - {q["run_id"] for q in mm}
+        if unknown:
+            raise SystemExit(f"--only: not MM points of stage 6: {sorted(unknown)}")
+        mm, p100 = [q for q in mm if q["run_id"] in want], None
+    if a.cap_retry:
+        for q in mm:
+            if q["site"] == "source":
+                q["cap_retry"] = a.cap_retry
+    todo = [q for q in mm + ([p100] if p100 else []) if not _done(ROOT / q["work"])]
     bad = precheck(todo) if todo else {}
     MM_STATE["skipped"].update(rid for rid in bad)
     MMQ.extend(q for q in mm if q["run_id"] not in bad and not _done(ROOT / q["work"]))
     for q in mm:
         if _done(ROOT / q["work"]):
             MM_STATE["finished"].add(q["run_id"])
-    if p100["run_id"] not in bad and not _done(ROOT / p100["work"]):
+    if p100 is not None and p100["run_id"] not in bad and not _done(ROOT / p100["work"]):
         AFTERQ.put(p100)
     log(f"v14 queue start (release stage6), alignment key {key}, {len(MMQ) + AFTERQ.qsize()} points: "
         f"{[q['run_id'] for q in MMQ] + [q['run_id'] for q in list(AFTERQ.queue)]}"
         f"{' | markiert und uebersprungen: ' + str(sorted(bad)) if bad else ''}")
-    ts = [threading.Thread(target=worker_mm, args=("0-15", "A", a.after_log)), threading.Thread(target=worker_mm, args=("16-31", "B", a.after_log))]
+    lanes = [(c, ln) for c, ln in (("0-15", "A"), ("16-31", "B")) if not a.lanes or ln in a.lanes.upper()]
+    ts = [threading.Thread(target=worker_mm, args=(c, ln, a.after_log)) for c, ln in lanes]
     for t in ts:
         t.start()
         time.sleep(20)
     for t in ts:
         t.join()
-    log("v14 queue finished -- both slots idle")
+    log(f"v14 queue finished -- slot(s) {','.join(ln for _, ln in lanes)} idle")
 
 
 def main():
@@ -586,6 +599,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
+    ap.add_argument("--only", help="stage 6 only: comma list of MM run ids to run (no 100 MW point); for a re-run of points that failed")
+    ap.add_argument("--lanes", help="stage 6 only: lanes to use, e.g. B (default: A and B)")
+    ap.add_argument("--cap-retry", type=float, default=None,
+                    help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
     if a.release == "stage6":
