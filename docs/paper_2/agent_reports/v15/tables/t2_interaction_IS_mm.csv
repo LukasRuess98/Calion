@@ -1,0 +1,5 @@
+HK,site,structural,WP_MW,status,wrg_unit_unconfirmed,pending
+HK0,hub,False,1,ausstehend,air_source,"MM-HK0-WP0-T0-none, MM-HK0-WP1-T0-none, MM-HK0-WP0-T14-hub, MM-HK0-WP1-T14-hub"
+HK0,source,True,1,ausstehend,air_source,"MM-HK0-WP0-T0-none, MM-HK0-WP1-T0-none, MM-HK0-WP1-T14-source"
+HK2,hub,False,1,ausstehend,air_source,"MM-HK2-WP0-T0-none, MM-HK2-WP1-T0-none, MM-HK2-WP0-T14-hub, MM-HK2-WP1-T14-hub"
+HK2,source,True,1,ausstehend,air_source,"MM-HK2-WP0-T0-none, MM-HK2-WP1-T0-none, MM-HK2-WP1-T14-source"

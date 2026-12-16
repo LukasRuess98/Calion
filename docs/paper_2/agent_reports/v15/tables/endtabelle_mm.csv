@@ -1,0 +1,9 @@
+HK,site,WP_MW,id,ref_id,wrg_unit_unconfirmed,corner,status,missing,pending
+HK0,hub,0,MM-HK0-WP0-T14-hub,MM-HK0-WP0-T0-none,no_hp,False,ausstehend,MM-HK0-WP0-T0-none;MM-HK0-WP0-T14-hub,MM-HK0-WP0-T14-hub
+HK0,hub,1,MM-HK0-WP1-T14-hub,MM-HK0-WP1-T0-none,air_source,False,ausstehend,MM-HK0-WP1-T0-none;MM-HK0-WP1-T14-hub,MM-HK0-WP1-T14-hub
+HK0,source,0,MM-HK0-WP0-T14-source,MM-HK0-WP0-T0-none,no_hp,True,ausstehend,MM-HK0-WP0-T0-none;MM-HK0-WP1-T14-source,"MM-HK0-WP0-T0-none, MM-HK0-WP1-T14-source"
+HK0,source,1,MM-HK0-WP1-T14-source,MM-HK0-WP1-T0-none,air_source,False,ausstehend,MM-HK0-WP1-T0-none;MM-HK0-WP1-T14-source,MM-HK0-WP1-T14-source
+HK2,hub,0,MM-HK2-WP0-T14-hub,MM-HK2-WP0-T0-none,no_hp,False,ausstehend,MM-HK2-WP0-T0-none;MM-HK2-WP0-T14-hub,MM-HK2-WP0-T14-hub
+HK2,hub,1,MM-HK2-WP1-T14-hub,MM-HK2-WP1-T0-none,air_source,False,ausstehend,MM-HK2-WP1-T0-none;MM-HK2-WP1-T14-hub,MM-HK2-WP1-T14-hub
+HK2,source,0,MM-HK2-WP0-T14-source,MM-HK2-WP0-T0-none,no_hp,True,ausstehend,MM-HK2-WP0-T0-none;MM-HK2-WP1-T14-source,"MM-HK2-WP0-T0-none, MM-HK2-WP1-T14-source"
+HK2,source,1,MM-HK2-WP1-T14-source,MM-HK2-WP1-T0-none,air_source,False,ausstehend,MM-HK2-WP1-T0-none;MM-HK2-WP1-T14-source,MM-HK2-WP1-T14-source
