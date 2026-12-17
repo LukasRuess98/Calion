@@ -179,7 +179,6 @@ def storage_row(runs: dict, hk: str, site: str, wp: int) -> dict:
            "tank_EUR_per_m3": parts["tank_degr"] / info["V"], "f_annuity": parts["f"],
            "discharged_MWh": None if corner else qd,
            "cycles_per_a": None if corner else f_(runs[tes_id]["TES_cycles"]),
-           "direct_share": None if corner else f_(runs[tes_id]["TES_direct_share"]),
            "TAC_ref_lo": t_ref.lb, "TAC_ref_hi": t_ref.ub, "TAC_lo": t_a.lb, "TAC_hi": t_a.ub}
     if not corner:
         meas = sum(f_(runs[tes_id][c]) - f_(runs[ref_id][c]) for c in ("cost_Capex_cost_EUR", "cost_OM_fixed_cost_EUR", "cost_Activation_cost_EUR"))
@@ -433,16 +432,14 @@ def markdown_endtabelle(rows: list[dict], isr: list[dict], sr: list[dict]) -> st
         L.append(f"| {r['HK']} | {storage_label(r)} | {r['WP_MW']} | {r['cap_asrun_MW']:.1f} | {r['P_used_MW']:.1f} | {'' if r['h_at_cap'] is None else r['h_at_cap']} | "
                  f"{k(r['A_conn_asrun_EUR'])} | {k(r['A_conn_EUR'])} | {iv_k(r['S_T_i_lo'], r['S_T_i_hi'])} | **{iv_k(r['S_T_lo'], r['S_T_hi'])}** |")
     L.append("\n## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)\n")
-    L.append("| HK | Standort | WP | V [m³] | ΔT_TES [K] | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a | Direktanteil |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|")
+    L.append("| HK | Standort | WP | V [m³] | ΔT_TES [K] | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         if r["status"] == "ausstehend":
             continue
         qd = r["discharged_MWh"]
-        direct = "n/a" if r["direct_share"] is None else "%.2f" % r["direct_share"]
         L.append(f"| {r['HK']} | {storage_label(r)} | {r['WP_MW']} | {m(r['V_m3'], 0)} | {r['dT_K']:.2f} | {'n/a (Ecke)' if r['corner'] else iv_d(r['B_lo'] / r['E_MWh'], r['B_hi'] / r['E_MWh'])} | "
-                 f"{'n/a' if not qd else iv_d(r['B_lo'] / qd, r['B_hi'] / qd, 1)} | {'n/a' if qd is None else m(qd, 0)} | {'n/a' if r['cycles_per_a'] is None else m(r['cycles_per_a'])} | "
-                 f"{direct} |")
+                 f"{'n/a' if not qd else iv_d(r['B_lo'] / qd, r['B_hi'] / qd, 1)} | {'n/a' if qd is None else m(qd, 0)} | {'n/a' if r['cycles_per_a'] is None else m(r['cycles_per_a'])} |")
     L.append("\n## E4  Interaktionsterm I_S = S_WT − S_W − S_T (WP × Speicher), Hub und Quelle\n")
     L.append("I_S > 0: Komplemente, < 0: Substitute; Intervall aus den zertifizierten Schranken. Alle v14-Speicherpunkte tragen denselben Anschluss (50 MW); dann heben sich Tank- und Anschlussannuität exakt auf, "
              "I_S ist von der Preisvariante unabhängig (Spalte „je Punkt bepreist (ii)“ nur zur Information: Verschiebung ΔI_S = Preisverschiebung(WT) − Preisverschiebung(T)). "

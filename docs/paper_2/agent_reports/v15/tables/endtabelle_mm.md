@@ -34,18 +34,16 @@ Noch nicht gerechnet (Zeilen „ausstehend“, werden beim erneuten Lauf dieses 
 
 ## E3  Kennzahlen je Speicherpunkt (Hauptvariante ii)
 
-Hinweis: „Direktanteil“ ist die Kennzahl der Läufe (`TES_direct_share`); sie ist am Hub nicht der Anteil der Entladung ohne Nachheizung (Fehler der Kennzahl, siehe Bericht Teil A, A2). Nicht als Mechanismusaussage lesen.
-
-| HK | Standort | WP | V [m³] | ΔT_TES [K] | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a | Direktanteil (Kennzahl) |
-|---|---|---|---|---|---|---|---|---|---|
-| HK0 | Hub | 0 | 573 | 25.40 | [2,631; 2,738] | [119.9; 124.8] | 307 | 21.9 | 0.95 |
-| HK0 | Hub | 1 | 573 | 25.40 | [2,392; 2,743] | [112.9; 129.5] | 297 | 21.2 | 0.94 |
-| HK0 | Quelle | 0 | 573 | 25.40 | n/a (Ecke) | n/a | n/a | n/a | n/a |
-| HK0 | Quelle | 1 | 573 | 25.40 | [132; 1,071] | [9.5; 77.2] | 194 | 13.9 | 0.99 |
-| HK2 | Hub | 0 | 383 | 38.00 | [2,474; 2,542] | [125.7; 129.1] | 276 | 19.7 | 1.00 |
-| HK2 | Hub | 1 | 383 | 38.00 | [2,132; 2,547] | [109.0; 130.2] | 274 | 19.6 | 1.00 |
-| HK2 | Quelle | 0 | 383 | 38.00 | n/a (Ecke) | n/a | n/a | n/a | n/a |
-| HK2 | Quelle | 1 | 383 | 38.00 | [-340; 1,140] | [-25.0; 83.7] | 191 | 13.6 | 1.00 |
+| HK | Standort | WP | V [m³] | ΔT_TES [K] | B/MWh Kap. [€/(MWh·a)] | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a |
+|---|---|---|---|---|---|---|---|---|
+| HK0 | Hub | 0 | 573 | 25.40 | [2,631; 2,738] | [119.9; 124.8] | 307 | 21.9 |
+| HK0 | Hub | 1 | 573 | 25.40 | [2,392; 2,743] | [112.9; 129.5] | 297 | 21.2 |
+| HK0 | Quelle | 0 | 573 | 25.40 | n/a (Ecke) | n/a | n/a | n/a |
+| HK0 | Quelle | 1 | 573 | 25.40 | [132; 1,071] | [9.5; 77.2] | 194 | 13.9 |
+| HK2 | Hub | 0 | 383 | 38.00 | [2,474; 2,542] | [125.7; 129.1] | 276 | 19.7 |
+| HK2 | Hub | 1 | 383 | 38.00 | [2,132; 2,547] | [109.0; 130.2] | 274 | 19.6 |
+| HK2 | Quelle | 0 | 383 | 38.00 | n/a (Ecke) | n/a | n/a | n/a |
+| HK2 | Quelle | 1 | 383 | 38.00 | [-340; 1,140] | [-25.0; 83.7] | 191 | 13.6 |
 
 ## E4  Interaktionsterm I_S = S_WT − S_W − S_T (WP × Speicher), Hub und Quelle
 
