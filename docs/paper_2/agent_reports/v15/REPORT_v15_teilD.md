@@ -60,7 +60,7 @@ Die Vorwärmung (Entladung über Nachheizung) ist für den Speicherwert am Hub n
 
 1. **Quellpunkte mit Weg A statt Weg AB.** Auftrag: „Methode: Weg A; Quellpunkte Weg AB“. Mit Weg AB war Monat 1 beider Quellpunkte unzulässig: Die Spitzenschranke wird aus dem Netzbezug des Hub-Punkts abgeleitet (12,7 / 18,6 kW) und ist für den Quelldesign zu eng (Test am unzulässigen LP: unzulässig bei ≤ 0,0127 MW, zulässig bei 0,25 MW). Mit `weg_ab.py --cap-retry 0.25` (Monate 1 und 11 brauchten es) liefen die Blöcke, aber der Jahresschritt kam nicht voran (Lücke 4,4–5,3 %, über 3 000 s ohne neuen Incumbent, auch mit Start aus Binärwerten und MIPFocus 2). Deshalb beide Punkte mit Weg A (`--source-method wega`). Die Weg-AB-Versuche sind erhalten in `output/v14/stufe1/MM/_wegab_attempts/`. Die Schranken-Rückfallstufe 0,25 MW betrifft nur diese abgebrochenen Versuche; die Ergebnisse oben nutzen keine Schranke.
 2. **Der HK2-Quellpunkt** wurde von Hand in `runs_v14.csv` gebucht, weil der Warteschlangen-Wrapper beim Umstellen beendet worden war (Eintrag in `stufe6b_queue.log`).
-3. **Kennzahl „Direktanteil“** (`TES_direct_share`) ist am Hub nicht der Anteil ohne Nachheizung (Fehler der Kennzahl, Bericht Teil A, A2); sie steht in E3 mit Warnhinweis und ist nicht als Aussage gedacht.
+3. ~~Kennzahl „Direktanteil“ (`TES_direct_share`) in E3~~ — **am 17.12. auf Anordnung aus den Paper-Tabellen gestrichen** (siehe `REPORT_v15_teilE.md`, Punkt 3).
 
 ## Offen (Entscheidung bei Lukas)
 
@@ -68,6 +68,6 @@ Die Vorwärmung (Entladung über Nachheizung) ist für den Speicherwert am Hub n
 - Erneuter Lauf der imprecise Punkte mit längerer Zeit (insbesondere die Referenzen WP1 ohne Speicher und die beiden HK0-Hubpunkte), um die Hub-Intervalle mit Wärmepumpe und I_S aufzulösen. Nicht gestartet, da nach Regel imprecise Punkte nicht wiederholt werden.
 - ±30 %-Läufe zur Lückenfüllung V_22 / V_15 (19,1 % der Jahreswärme): nicht freigegeben.
 - Einheit `WRG1Q_MW` bleibt unbestätigt (nur Stadtbach-Punkte mit Abwärmequelle betroffen, Datei `WRG_UNIT_CONFIRMED.txt` nicht angelegt).
-- Neudefinition der Kennzahl „Direktanteil“ in E3.
+- ~~Neudefinition der Kennzahl „Direktanteil“ in E3~~ — erledigt: gestrichen (17.12.).
 
 **Stopp** nach Teil D, wie im Auftrag. Beide Spuren sind leer, der Watcher läuft weiter (Herzschlag alle 2 Minuten).
