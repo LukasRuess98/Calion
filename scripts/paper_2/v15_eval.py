@@ -294,7 +294,14 @@ def a2_markdown(sb: dict) -> str:
     if h and w:
         d = Iv(_f(w["LB_EUR"]) - _f(h["UB_EUR"]), _f(w["UB_EUR"]) - _f(h["LB_EUR"]))
         L.append(f"**100 MW gegen 50 MW (Wert der 50-MW-Grenze):** TAC(100 MW) − TAC(50 MW) liegt in [{d.lo / 1e3:,.1f}; {d.hi / 1e3:,.1f}] k€/a "
-                 f"({'aufgelöst' if d.resolved else 'die 0 liegt im Intervall'}); beide Punkte sind im Lauf mit demselben Tank und denselben Preisen bezahlt, der Anschluss des 100-MW-Punkts ist teurer (A_conn 100 MW in `kostenzeilen.md`).")
+                 f"({'aufgelöst' if d.resolved else 'die 0 liegt im Intervall'}); beide Punkte sind im Lauf mit demselben Tank und denselben Preisen bezahlt, der Anschluss des 100-MW-Punkts ist teurer.")
+        inv = lambda r: _f(r["cost_Capex_cost_EUR"]) + _f(r["cost_Activation_cost_EUR"])
+        dinv = inv(w) - inv(h)
+        ops = Iv(d.lo - dinv, d.hi - dinv)                      # operating-cost difference 100 MW - 50 MW (TAC difference without the investment rows)
+        L.append("")
+        L.append(f"**Zerlegung:** Investition (Zeilen Capex und Aktivierung: Tank, Anschluss, Annuität) 50 MW {inv(h) / 1e3:,.1f}, 100 MW {inv(w) / 1e3:,.1f}, Unterschied {dinv / 1e3:+,.1f} k€/a; "
+                 f"**Betriebsersparnis durch die zusätzlichen 50 MW** (Kosten ohne Investitionszeilen, 50 MW − 100 MW): [{-ops.hi / 1e3:,.1f}; {-ops.lo / 1e3:,.1f}] k€/a. "
+                 f"{'Die zusätzlichen 50 MW Anschluss kosten mehr, als sie im Betrieb sparen: bei dem angesetzten Anschlusspreis wären mehr als 50 MW unwirtschaftlich (die Betriebszeile enthält die Betriebskosten fix, die mit der Investition steigen).' if -ops.hi < dinv else 'Die zusätzlichen 50 MW sparen im Betrieb mindestens so viel, wie sie kosten.' if -ops.lo > dinv else 'Betriebsersparnis und Anschlusskosten sind nicht getrennt.'}")
     L.append("")
     return "\n".join(L) + "\n"
 

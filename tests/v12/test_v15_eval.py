@@ -105,6 +105,21 @@ def test_a2_table_without_the_runs_says_pending():
     assert md.count("ausstehend") == 3 and "Maske gegen Vorwärmung" not in md
 
 
+def _run(ub, lb, capex, **kw):
+    return {"UB_EUR": str(ub), "LB_EUR": str(lb), "width_pct": "0.01", "TES_cycles": "200", "cost_Capex_cost_EUR": str(capex), "cost_Activation_cost_EUR": "0", **kw}
+
+
+def test_a2_decomposes_the_100_mw_difference_into_investment_and_operation():
+    runs = {"SB-HK2-WP0-T0-none": _run(1_000_000, 999_000, 0),
+            "SB-HK2-WP0-T146-hub": _run(900_000, 899_000, 100_000),
+            "SB-HK2-WP0-T146-hub-mask": _run(900_100, 899_100, 100_000),
+            "SB-HK2-WP0-T146-hub-100MW": _run(940_000, 939_000, 190_000)}
+    md = v15.a2_markdown({"runs_all": runs})
+    assert "Unterschied +90.0 k€/a" in md                                   # 190 - 100 investment
+    # TAC difference in [939-900, 940-899] = [39; 41] k€; minus 90 k€ investment = operating difference [-51; -49] -> saving [49; 51]
+    assert "[49.0; 51.0] k€/a" in md and "wären mehr als 50 MW unwirtschaftlich" in md
+
+
 needs_mm = pytest.mark.skipif(not e14.CSV14.exists() or not (ROOT / "output" / "v14" / "stufe1" / "MM").exists(), reason="MM results not on this machine")
 
 
