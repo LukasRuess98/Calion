@@ -94,3 +94,40 @@ def test_month_12_terminal_retry_still_works_after_a_cap_retry(tmp_path, monkeyp
     rows, *_ = run(tmp_path, monkeypatch, fake, cap_retry=0.25)
     assert [c for c in fake.calls if c[0] == 12] == [(12, 0.0127, None), (12, 0.25, None), (12, 0.25, "ge")]
     assert rows[-1]["end_mode"] == "ge" and rows[-1]["cap"] == 0.25
+
+
+# ───────────── the command line the queue gives weg_ab (v15 2026-12-17) ─────────────
+import scripts.paper_2.v12.v14_queue as vq  # noqa: E402
+
+
+def _calls(tmp_path, monkeypatch, p):
+    cmds = []
+    monkeypatch.setattr(vq.subprocess, "run", lambda cmd, **kw: (cmds.append(cmd), SimpleNamespace(returncode=0))[1])
+    monkeypatch.setattr(vq, "runs_log", lambda: None)
+    monkeypatch.setattr(vq, "_restore_first_pass", lambda work: None)
+    monkeypatch.setattr(vq, "_licence_refused", lambda work, t0: False)
+    vq.run_sb(dict(p, work=str(tmp_path / "work")), "16-31")
+    return cmds
+
+
+def _point(**kw):
+    return dict({"run_id": "X", "part": "C2", "hk": "HK2", "scenario": "MM-S3-HK2", "design": "d.yaml", "env": {}}, **kw)
+
+
+def test_mm_source_point_with_cap_retry_starts_from_binaries_with_focus_2(tmp_path, monkeypatch):
+    cmds = _calls(tmp_path, monkeypatch, _point(mm=True, cap=0.0127, cap_retry=0.25))
+    assert len(cmds) == 1
+    c = cmds[0]
+    assert c[c.index("--start-mode") + 1] == "binaries" and c[c.index("--year-mipfocus") + 1] == "2" and c[c.index("--cap-retry") + 1] == "0.25"
+    assert c[c.index("--cap") + 1] == "0.0127"
+
+
+def test_stadtbach_point_gets_no_new_option(tmp_path, monkeypatch):
+    cmds = _calls(tmp_path, monkeypatch, _point(scenario="SB-S1-HK2", hk="HK2"))
+    assert "--year-mipfocus" not in cmds[0] and "--cap-retry" not in cmds[0]
+    assert cmds[0][cmds[0].index("--start-mode") + 1] == "binaries"                      # HK2 Stadtbach: binaries directly, as before
+
+
+def test_stadtbach_hk0_still_tries_the_full_start_first(tmp_path, monkeypatch):
+    cmds = _calls(tmp_path, monkeypatch, _point(scenario="SB-S3-HK0", hk="HK0"))
+    assert cmds[0][cmds[0].index("--start-mode") + 1] == "full"

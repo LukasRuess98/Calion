@@ -327,6 +327,11 @@ def run_sb(p, cpus):
     # year model, confirmed by the build-only probe) and that cause depends on the supply series only, which HK2-RL shares with HK2;
     # a rejected full start costs a full year solve (~4 h). Same start method as the HK2 reference points -> comparable.
     modes = ("full", "binaries") if (p["hk"] == "HK0" or p.get("mm")) else ("binaries",)
+    if p.get("mm") and p.get("cap_retry"):
+        # v15 2026-12-17: MM source points: a month block that ran under the retry cap (0.25 MW) leaves 0.25 MW of purchase peak in the stitched CONTINUOUS values (31.8 kEUR/a of
+        # demand charge against ~600 kEUR/a of total cost); MM-HK2-WP1-T14-source: the full start was accepted at 651 628 EUR but the year MIP stayed there (5.3 % gap after 2238 s, MIPFocus 3).
+        # Start from the stitched BINARIES only: Gurobi completes the continuous part by one LP with the real demand charge (as stage 2 of Weg A does).
+        modes = ("binaries",)
     yo = work / "year.out"
     if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
         for n in ("year", "year.out", "seed_check.json"):
@@ -339,6 +344,8 @@ def run_sb(p, cpus):
         cap = p.get("cap", 0.25)
         cmd = [sys.executable, "scripts/paper_2/v12/weg_ab.py", "--scenario", p["scenario"], "--design", p["design"],
                "--work", p["work"], "--cap", str(cap), "--cpus", cpus, "--threads", "16", "--start-mode", mode]
+        if p.get("mm"):
+            cmd += ["--year-mipfocus", "2"]                   # v15 2026-12-17: like the Weg-A points of Memmingen (MIPFocus 2); Stadtbach keeps 3
         if p.get("cap_retry"):
             cmd += ["--cap-retry", str(p["cap_retry"])]       # v15 2026-12-16: a month block infeasible under the cap is repeated once with this cap (Memmingen source points)
         _restore_first_pass(work)

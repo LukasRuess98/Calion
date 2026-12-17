@@ -320,7 +320,7 @@ def year_solve(args, work, stitched, cpu_group):
     out_base = work / "year"
     log = work / "year.out"
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CALION_MIPGAP=str(args.year_gap),
-               CALION_TIMELIMIT=str(args.year_timelimit), CALION_MIPFOCUS="3", CALION_NO_SOLFILES="1",
+               CALION_TIMELIMIT=str(args.year_timelimit), CALION_MIPFOCUS=str(getattr(args, "year_mipfocus", 3)), CALION_NO_SOLFILES="1",
                CALION_OUT_BASE=str(out_base), CALION_FIXED_DESIGN=args.design, CALION_WARMSTART_DUMP=str(stitched),
                CALION_SEED_CHECK=str(work / "seed_check.json"), CALION_HP_DEFAULT_CHANNEL="off",
                CALION_NODEFILE_DIR=str(ROOT / "output" / "v12" / "_nodefiles"), CALION_NODEFILE_START="4")
@@ -375,6 +375,8 @@ def main():
     ap.add_argument("--block-mipfocus", type=int, default=1)
     ap.add_argument("--year-gap", type=float, default=5e-4)
     ap.add_argument("--year-timelimit", type=int, default=14400)
+    ap.add_argument("--year-mipfocus", type=int, default=3, choices=(1, 2, 3),
+                    help="v15 2026-12-17: MIPFocus of the full-year solve (default 3 = unchanged for Stadtbach; Memmingen source points 2 like the Weg-A points)")
     ap.add_argument("--stage", default="ab", choices=("a", "ab"))
     ap.add_argument("--second-pass", default="on", choices=("on", "off"),
                     help="v12 (b) 2026-11-13: re-solve blocks with gap > --weak-gap once with --second-pass-timelimit")
