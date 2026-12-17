@@ -447,7 +447,7 @@ def run_mm(p, cpus):
     if _done(work):
         log(f"MM {p['run_id']}: result exists, skipped")
         return
-    if p["site"] == "source":
+    if p["site"] == "source" and not p.get("weg_a_source"):
         cap, src = mm_cap(p)
         if cap is None:
             log(f"MM {p['run_id']}: FEHLER Error: no Weg-A result of the same heat curve (hub point, WP1-T0) for the peak cap -- point skipped")
@@ -579,6 +579,10 @@ def main_stage6(a):
         for q in mm:
             if q["site"] == "source":
                 q["cap_retry"] = a.cap_retry
+    if a.source_method == "wega":
+        for q in mm:
+            if q["site"] == "source":
+                q["weg_a_source"] = True                   # run_mm: mm_wega.py (seed WP0-T0 of the heat curve, MIPFocus 2, 9000 s) instead of weg_ab.py
     todo = [q for q in mm + ([p100] if p100 else []) if not _done(ROOT / q["work"])]
     bad = precheck(todo) if todo else {}
     MM_STATE["skipped"].update(rid for rid in bad)
@@ -608,6 +612,9 @@ def main():
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     ap.add_argument("--only", help="stage 6 only: comma list of MM run ids to run (no 100 MW point); for a re-run of points that failed")
     ap.add_argument("--lanes", help="stage 6 only: lanes to use, e.g. B (default: A and B)")
+    ap.add_argument("--source-method", choices=("wegab", "wega"), default="wegab",
+                    help="stage 6 only: method of the MM SOURCE points. wegab = order of 2026-12-11 (default); wega = full-year Weg A like the other MM points (v15 2026-12-17: the "
+                         "Weg-AB attempt of MM-HK2-WP1-T14-source ended with a 4.4 % gap, the month sequence leaves 0.25 MW of purchase peak in the start)")
     ap.add_argument("--cap-retry", type=float, default=None,
                     help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
     a = ap.parse_args()

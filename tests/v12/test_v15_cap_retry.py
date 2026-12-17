@@ -131,3 +131,23 @@ def test_stadtbach_point_gets_no_new_option(tmp_path, monkeypatch):
 def test_stadtbach_hk0_still_tries_the_full_start_first(tmp_path, monkeypatch):
     cmds = _calls(tmp_path, monkeypatch, _point(scenario="SB-S3-HK0", hk="HK0"))
     assert cmds[0][cmds[0].index("--start-mode") + 1] == "full"
+
+
+def test_mm_source_point_with_weg_a_source_runs_mm_wega_and_never_asks_for_the_cap(tmp_path, monkeypatch):
+    cmds = []
+    monkeypatch.setattr(vq.subprocess, "run", lambda cmd, **kw: (cmds.append(cmd), SimpleNamespace(returncode=0))[1])
+    monkeypatch.setattr(vq, "runs_log", lambda: None)
+    monkeypatch.setattr(vq, "_licence_refused", lambda work, t0: False)
+    monkeypatch.setattr(vq, "mm_cap", lambda p: (_ for _ in ()).throw(AssertionError("the peak cap belongs to Weg AB only")))
+    monkeypatch.setattr(vq, "mm_seed", lambda p: None)
+    p = dict(_point(mm=True, site="source", weg_a_source=True), work=str(tmp_path / "w"))
+    vq.run_mm(p, "16-31")
+    assert len(cmds) == 1 and cmds[0][1].endswith("mm_wega.py") and cmds[0][cmds[0].index("--mipfocus") + 1] == "2"
+
+
+def test_mm_source_point_without_the_switch_still_goes_to_weg_ab(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(vq, "mm_cap", lambda p: (0.0127, "hub"))
+    monkeypatch.setattr(vq, "run_sb", lambda p, cpus: seen.append(p))
+    vq.run_mm(dict(_point(mm=True, site="source"), work=str(tmp_path / "w")), "16-31")
+    assert seen and seen[0]["cap"] == 0.0127
