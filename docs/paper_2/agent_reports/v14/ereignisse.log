@@ -106,3 +106,7 @@
 2026-12-17 04:58:26 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe6_queue.log); noch nicht fertig: MM-HK2-WP1-T14-source, MM-HK0-WP1-T14-source; läuft jetzt: Spur B: MM-HK2-WP1-T14-source
 2026-12-17 04:58:26 | WARTESCHLANGE FERTIG | - | v14 queue finished -- both slots idle (stufe6_queue.log)
 2026-12-17 07:52:43 | LEBENSZEICHEN | - | Spur A: keine Rechnung; Spur B: keine Rechnung
+2026-12-17 09:51:03 | WAECHTER | - | gestartet pid=77204, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
+2026-12-17 07:22:39 | PUNKTENDE | MM-HK0-WP1-T14-source | Breite 1.512 %, imprecise (not repeated), Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe6b_queue.log)
+2026-12-17 07:25:03 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe6b_queue.log); noch nicht fertig: MM-HK2-WP0-T0-none-plus30, MM-HK0-WP0-T0-none-plus30, MM-HK2-WP0-T14-hub-plus30, MM-HK0-WP0-T14-hub-plus30, MM-HK2-WP0-T0-none-minus30, MM-HK0-WP0-T0-none-minus30, MM-HK2-WP0-T14-hub-minus30, MM-HK0-WP0-T14-hub-minus30; läuft jetzt: Spur A: MM-HK2-WP0-T0-none-plus30, Spur B: MM-HK0-WP0-T0-none-plus30
+2026-12-17 07:25:03 | WARTESCHLANGE FERTIG | - | v14 queue finished -- slot(s) A idle (stufe6b_queue.log)
