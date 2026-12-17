@@ -33,3 +33,13 @@ def test_the_base_rows_reproduce_the_end_table():
         assert a["S_T_lo"] == pytest.approx(float(e["S_T_lo"])) and a["S_T_hi"] == pytest.approx(float(e["S_T_hi"]))
         assert a["B_lo"] == pytest.approx(float(e["B_lo"]))
         assert a["annual_heat_check"] and a["balance_ok"]
+
+
+def test_variant_rows_are_looked_up_under_their_real_run_id(monkeypatch):
+    """Regression 2026-12-17: the variant rows carry the base id as key; the run directory must be read under variant_run_id."""
+    seen = []
+    monkeypatch.setattr(se, "_TES_INFO", lambda run: seen.append(run["scenario_id"]) or {})
+    base = {"scenario_id": "MM-HK0-WP0-T14-hub", "source_dir": "x"}
+    se._tes_info_variant(dict(base, variant_run_id="MM-HK0-WP0-T14-hub-plus30"))
+    se._tes_info_variant(base)
+    assert seen == ["MM-HK0-WP0-T14-hub-plus30", "MM-HK0-WP0-T14-hub"]

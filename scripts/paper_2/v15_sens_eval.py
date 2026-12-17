@@ -44,6 +44,19 @@ def variant_runs(allruns: dict, hk: str, var: str) -> tuple[dict, list[str]]:
     return runs, missing
 
 
+_TES_INFO = ev.tes_info
+
+
+def _tes_info_variant(run: dict):
+    """tes_info reads the run directory under the run's scenario_id; the variant rows carry the base id as key, so look under the real run id."""
+    if run.get("variant_run_id"):
+        run = dict(run, scenario_id=run["variant_run_id"])
+    return _TES_INFO(run)
+
+
+ev.tes_info = _tes_info_variant
+
+
 def demand_gwh(row: dict) -> float:
     """Annual heat the plants had to supply (demand + network loss is NOT used: the demand series alone), from the run's hourly dispatch."""
     rid = row["variant_run_id"]
