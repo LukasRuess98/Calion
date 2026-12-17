@@ -1,3 +1,3 @@
-HK,WP_MW,wrg_unit_unconfirmed,status,pending
-HK0,1,air_source,ausstehend,"MM-HK0-WP1-T14-hub, MM-HK0-WP1-T14-source"
-HK2,1,air_source,ausstehend,"MM-HK2-WP1-T14-hub, MM-HK2-WP1-T14-source"
+HK,WP_MW,wrg_unit_unconfirmed,status,pending,S_T_hub_lo,S_T_hub_hi,S_T_source_lo,S_T_source_hi,P_used_hub_MW,P_used_source_MW,overlap,diff_lo,diff_hi,diff_verdict,TAC_hub_minus_source_lo,TAC_hub_minus_source_hi,imprecise
+HK0,1,air_source,ok,,4187.610591749923,9106.035358849826,-23799.61428417077,-10654.201542570932,2.843891300807992,0.9969410023583312,False,18134.444171520772,29613.017605820678,Hub höher,-33261.57643959997,-21783.003005300066,True
+HK2,1,air_source,ok,,5907.198211067418,11706.172578967355,-24374.059374207412,-3645.552334107473,3.0825842794571674,0.886713106973792,False,14465.13818877489,31167.844309574768,Hub höher,-35505.6790476999,-18802.972926900024,True

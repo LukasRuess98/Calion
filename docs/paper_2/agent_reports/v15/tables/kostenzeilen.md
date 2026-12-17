@@ -24,16 +24,17 @@ Erzeugt von `scripts/paper_2/v15_eval.py` (ohne Solver). Je Speicherpunkt: Erspa
 
 | Zeile | MM-HK0-WP0-T14-hub | MM-HK0-WP1-T14-hub | MM-HK0-WP1-T14-source | MM-HK2-WP0-T14-hub | MM-HK2-WP1-T14-hub | MM-HK2-WP1-T14-source |
 |---|---|---|---|---|---|---|
-| Brennstoff | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| CO₂ | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Netzbezug | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Stromerlös (Erlös negativ) | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Leistungspreis | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Betrieb variabel (O&M) | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Betrieb fix (O&M) | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Investition (Tank, Anschluss, Wärmepumpe; annuitätisch) | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Zyklenstrafe | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Anfahren | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Dump | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| übrige Zeilen | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
-| Summe = UB_ref − UB_Speicher | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend | ausstehend |
+| Brennstoff | 26.4 | 25.5 | 26.8 | 24.3 | 24.1 | 25.5 |
+| CO₂ | 13.2 | 12.8 | 5.3 | 12.1 | 12.0 | 5.2 |
+| Netzbezug | -0.3 | 0.1 | -5.3 | -0.2 | -0.1 | -4.9 |
+| Stromerlös (Erlös negativ) | 0.6 | 1.0 | 0.8 | 0.6 | 0.7 | 0.3 |
+| Leistungspreis | -0.8 | -0.7 | -22.0 | -0.3 | -0.3 | -25.1 |
+| Betrieb variabel (O&M) | -0.5 | -0.5 | -0.2 | -0.4 | -0.4 | -0.2 |
+| Betrieb fix (O&M) | -2.4 | -2.4 | -2.4 | -2.0 | -2.0 | -2.0 |
+| Investition (Tank, Anschluss, Wärmepumpe; annuitätisch) | -30.8 | -30.8 | -30.8 | -25.4 | -25.4 | -25.4 |
+| Zyklenstrafe | -1.4 | -1.3 | -0.9 | -1.2 | -1.2 | -0.9 |
+| Anfahren | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Dump | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| übrige Zeilen | -0.0 | -0.0 | 0.7 | -0.0 | -0.0 | 0.1 |
+| Summe = UB_ref − UB_Speicher | 4.0 | 3.6 | -28.0 | 7.5 | 7.4 | -27.2 |
+
