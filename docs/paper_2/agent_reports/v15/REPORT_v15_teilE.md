@@ -1,16 +1,31 @@
-**SPUR-STAND:** **beide Spuren belegt, keine leer.** Spur A: `MM-HK2-WP0-T0-none-plus30` seit 17.12. 09:49, Spur B: `MM-HK0-WP0-T0-none-plus30` seit 17.12. 09:49. Davor waren die Spuren leer, weil nichts Freigegebenes übrig war (Spur B seit 05:20, Spur A seit 07:22); mit der Freigabe der ±30 %-Läufe sind beide Spuren innerhalb weniger Minuten gestartet (Start­prüfung 8 von 8 Punkten ok). Alle acht Punkte sind in der Warteschlange `stufe7`; mit je rund 2,4 h Rechenzeit je Punkt sind sie voraussichtlich am 17.12. gegen 19:30 fertig.
+**SPUR-STAND:** **SPUR_LEER: beide Spuren leer, weil nichts Freigegebenes mehr übrig ist.** Spur A ist seit 17.12. 19:17 leer (zuletzt `MM-HK2-WP0-T14-hub-minus30`, fertig 19:14), Spur B seit 17.12. 19:19 (zuletzt `MM-HK0-WP0-T14-hub-minus30`, fertig 19:16). Alle acht ±30 %-Punkte der Stufe 7 sind gerechnet (Lücke je Punkt 0,05–0,21 %, ein Punkt über 0,20 %: siehe Abschnitt 1), die Warteschlange `stufe7` ist beendet. Nichts weiter gestartet; Spuren bleiben leer, bis Sie etwas freigeben.
 
-# v15 Teil E — ±30 %-Läufe, Buchung, Direktanteil, Mechanismus Memmingen (Stand 2026-12-17, 10:08)
+# v15 Teil E — ±30 %-Läufe, Buchung, Direktanteil, Mechanismus Memmingen (Stand 2026-12-17, 19:30)
 
-Geschrieben für: Lukas, als Antwort auf die Anordnung vom 17.12. (vier Punkte, danach Stopp). Zwei Punkte sind fertig (Buchung, Direktanteil), einer ist ohne Solver beantwortet (Mechanismus mit der Frage nach den 120 €/MWh), einer läuft (±30 %).
+Geschrieben für: Lukas, als Antwort auf die Anordnung vom 17.12. (vier Punkte, danach Stopp). Alle vier Punkte sind fertig: Buchung, Direktanteil, Mechanismus Memmingen mit der Frage nach den 120 €/MWh (ohne Solver) und die ±30 %-Läufe mit Auswertung. Ergebnis der ±30 %-Läufe in Kürze: **am Hub kippt das Urteil bei HK0 mit −30 % (S_T [−2,1; −1,4] k€/a, „Speicher lohnt nicht“); bei HK2 bleibt es positiv, aber nur knapp [1,5; 2,2].**
 
-## 1  ±30 %-Läufe: laufen, Auswertung bereit
+## 1  ±30 %-Läufe: fertig, ausgewertet
 
 - **Punkte:** WP0-T0 und WP0-T14-hub, je HK0 und HK2, je `plus30` und `minus30`, Weg A (2,5 h, Seed = WP0-T0 derselben Variante), Start­prüfung vor dem Start. Eigene Lauf-IDs (`MM-HK2-WP0-T0-none-plus30` usw.) und eigene Ergebnisordner; die Basispunkte sind unberührt.
 - **Wie die Variante gewählt wird:** über die vorhandene Umgebungsvariable `ENERGIS_INPUT_ROOT` (der Lader sucht dort vor dem Repository). Je Variante liegt eine geprüfte Kopie der Datei unter `output/v15_sens/<variante>/inputs_v15/mm/Import_Data_Memmingen_v15.csv` (SHA-256 gleich der Quelldatei). **Konfiguration, Modellcode und Modell-Schlüssel (`e070833f6bff1f68`) sind unverändert**; geändert sind nur Skripte (Warteschlange, Entwürfe, Watcher) und Tests (Commit 53b529b).
 - **Nachweis, dass die Variante wirklich geladen wird:** der Zielwert von HK2 plus30 liegt bei 523 764 €/a gegen 494 383 €/a der Basis (+5,9 %, bei +5,0 % Jahreswärme); die Auswertung prüft außerdem die Jahreswärme jedes Laufs gegen 12,33 / 11,15 GWh.
 - **Ein Fehlstart, behoben:** Die erste Startprüfung hat alle acht Punkte markiert, weil die Entwurfsdatei einen unbekannten Schlüssel (`input_variant`) enthielt. Das ist ein Fehler meines Skripts, nicht des Modells; Schlüssel entfernt, Marken gelöscht, Neustart um 09:48 (Log des ersten Versuchs: `output/v14/_launch/stufe7_queue_try1_design_key.log`).
-- **Auswertung:** `python scripts/paper_2/v15_sens_eval.py` (ohne Solver) → `tables/mm_sens30.md` / `.csv`: S_T am Hub je Variante mit denselben Formeln wie die Endtabelle und die Verschiebung gegen die Basis. Die Basiszeilen reproduzieren die Endtabelle exakt (HK0 [7,0; 8,5], HK2 [10,6; 11,6] k€/a); die Variantenzeilen stehen auf „ausstehend“, bis die Punkte fertig sind.
+- **Auswertung:** `python scripts/paper_2/v15_sens_eval.py` (ohne Solver) → `tables/mm_sens30.md` / `.csv`: S_T am Hub je Variante mit denselben Formeln wie die Endtabelle und die Verschiebung gegen die Basis. Die Basiszeilen reproduzieren die Endtabelle exakt (HK0 [7,0; 8,5], HK2 [10,6; 11,6] k€/a); die Variantenzeilen sind jetzt gefüllt (6 von 6, Commit dieses Berichts).
+
+**Ergebnis** (S_T am Hub, Variante ii, zertifizierte Schranken, k€/a; `tables/mm_sens30.md`). In den Varianten sind nur die profilgefüllten Stunden von V_22 und V_15 (1,96 GWh) mit 1,3 bzw. 0,7 skaliert; die Jahreswärme ändert sich damit um ±5,0 % (12,331 / 11,152 GWh gegen 11,742 GWh).
+
+| HK | −30 % | Basis | +30 % |
+|---|---|---|---|
+| HK0 | **[−2,1; −1,4]** lohnt nicht | [7,0; 8,5] lohnt (Basis imprecise) | [15,9; 17,6] lohnt (imprecise) |
+| HK2 | [1,5; 2,2] lohnt | [10,6; 11,6] lohnt | [19,7; 20,9] lohnt |
+
+- **Verschiebung gegen die Basis:** ΔS_T liegt bei ±8,5 bis ±10,6 k€/a, in allen vier Fällen aufgelöst (0 liegt nicht im Intervall). Das sind rund 1,8–1,9 k€/a je Prozent Jahreswärme; die Verschiebung ist nach oben und unten fast gleich groß, also ungefähr linear.
+- **Urteil:** Bei +30 % bleibt es in beiden Wärmekurven bei „Speicher lohnt“. Bei −30 % **kippt HK0** auf „lohnt nicht“; HK2 bleibt knapp positiv. Grob linear zwischen den gerechneten Punkten läge der Nulldurchgang bei HK0 bei etwa −4 % Jahreswärme (rund −24 % auf den profilgefüllten Stunden), bei HK2 bei etwa −6 % (also hinter der −30 %-Variante). Das ist eine Schätzung aus drei Punkten, nicht gerechnet.
+- **Woher die Verschiebung kommt:** Tank- und Anschlussannuität sind in allen Varianten praktisch gleich (HK0 29,7–29,8, HK2 24,0 k€/a, Abweichung höchstens 0,1 k€/a durch die genutzte Spitze; `A_tank`/`A_conn` in der Tabelle); die gesamte Verschiebung steckt im Betriebswert B. Die entladene Menge reagiert deutlich stärker als die Jahreswärme: HK0 215 / 307 / 384 MWh, HK2 192 / 276 / 363 MWh (−30 % / Basis / +30 %), also rund −30 % und +25 % bei ±5 % Wärme; der Betriebswert je entladener MWh bleibt in allen sechs Zeilen im Bereich 119–137 €/MWh. Das passt zum Mechanismus aus Abschnitt 4 (Mindestlast-Überhang des Gaskessels), ist für die Varianten aber **nicht eigens aufgeschlüsselt** (kein M1–M5-Lauf auf den Varianten).
+- **Punktgenauigkeit:** Lücken der acht neuen Punkte: HK2 plus30 0,050 % (Referenz) / 0,195 % (Hub), HK0 plus30 0,127 % / **0,205 % (imprecise, nicht wiederholt)**, HK2 minus30 0,052 % / 0,085 %, HK0 minus30 0,077 % / 0,049 %. Die Schranken der Tabelle enthalten die Lücken bereits; der imprecise Punkt (HK0 +30 %) ändert das Urteil nicht, und das gekippte Urteil bei HK0 −30 % stützt sich auf zwei Punkte mit Lücken unter 0,08 %.
+- **Kontrollen:** Jahreswärme jedes Laufs aus dem Dispatch liegt innerhalb 0,02 GWh der erwarteten Werte; Bilanzprüfung bei allen Punkten ok; Modell-Schlüssel `e070833f6bff1f68` bei allen Starts unverändert; `runs_v14.csv` hat jetzt 36 Läufe.
+- **Ein Fehler in meiner Auswertung, behoben:** Die erste Probeauswertung (nur plus30) las die Dispatch-Dateien der Varianten unter der Basis-ID und brach ab (Fehler im Auswertungsskript, nicht in den Läufen); Lesepfad auf die echte Lauf-ID umgestellt, Regressionstest ergänzt (Commit 09cbcff).
+- **Was das für die Aussage im Paper heißt (Hinweis, keine Entscheidung):** Der positive Speicherwert am Hub in Memmingen ist klein (rund 7–12 k€/a bei 500 k€/a Gesamtkosten) und hängt an den profilgefüllten Verbrauchern V_22 und V_15. Schon eine Abweichung von −5 % der Jahreswärme genügt bei HK0, um das Vorzeichen zu drehen. Wenn die Verbrauchsdaten dieser beiden Anschlüsse nicht belegt sind, sollte das Paper die Aussage am Hub als „abhängig von der Datenlage“ führen.
 
 ## 2  HK2-Quellpunkt in `runs_v14.csv` neu erzeugt und geprüft
 
@@ -43,7 +58,9 @@ Tabellen: `tables/mm_mechanismus.md` / `.csv` (Skript `v15_mm_mechanismus.py`, C
 - Einheit `WRG1Q_MW` bleibt unbestätigt (nur Stadtbach-Punkte mit Abwärmequelle).
 - Rohspalte `TES_direct_share` in den Lauftabellen: lassen oder streichen.
 
-Nach den ±30 %-Läufen und der Auswertung **Stopp**; die Tabelle `mm_sens30.md` wird beim Ende des letzten Punktes erzeugt und der Bericht dann um einen kurzen Abschnitt ergänzt.
+- Verbrauchsdaten V_22 und V_15 (die profilgefüllten Stunden): belegen? Davon hängt ab, ob der Hubwert bei HK0 als positiv geführt werden kann (Abschnitt 1).
+
+**Stopp**, wie angeordnet: nichts Weiteres gestartet, beide Spuren leer.
 
 ## Hinweis zum Wächter
 
