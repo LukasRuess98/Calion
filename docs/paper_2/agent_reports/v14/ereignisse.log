@@ -119,3 +119,4 @@
 2026-12-17 17:07:48 | PUNKTENDE | MM-HK0-WP0-T0-none-minus30 | Breite 0.077 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe7_queue.log)
 2026-12-17 19:14:21 | PUNKTENDE | MM-HK2-WP0-T14-hub-minus30 | Breite 0.085 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe7_queue.log)
 2026-12-17 19:16:30 | PUNKTENDE | MM-HK0-WP0-T14-hub-minus30 | Breite 0.049 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe7_queue.log)
+2026-12-17 19:17:07 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe7_queue.log); noch nicht fertig: nichts; läuft jetzt: keine Rechnung läuft
