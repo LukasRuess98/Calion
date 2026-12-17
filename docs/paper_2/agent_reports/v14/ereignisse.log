@@ -103,3 +103,5 @@
 2026-12-16 20:11:27 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe6_queue.log); noch nicht fertig: MM-HK2-WP1-T14-source, MM-HK0-WP1-T14-source, SB-HK2-WP0-T146-hub-100MW; läuft jetzt: Spur A: SB-HK2-WP0-T146-hub-100MW
 2026-12-17 01:52:57 | LEBENSZEICHEN | - | Spur A: SB-HK2-WP0-T146-hub-100MW, Monatsblock 10/12 (9 fertig), Lücke 0.02 % nach 1420 s; Spur B: MM-HK2-WP1-T14-source, Jahresschritt, Lücke 5.30 % nach 2238 s
 2026-12-17 04:55:58 | PUNKTENDE | SB-HK2-WP0-T146-hub-100MW | Breite 0.043 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe6_queue.log)
+2026-12-17 04:58:26 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe6_queue.log); noch nicht fertig: MM-HK2-WP1-T14-source, MM-HK0-WP1-T14-source; läuft jetzt: Spur B: MM-HK2-WP1-T14-source
+2026-12-17 04:58:26 | WARTESCHLANGE FERTIG | - | v14 queue finished -- both slots idle (stufe6_queue.log)
