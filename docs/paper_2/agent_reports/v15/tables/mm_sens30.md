@@ -1,0 +1,25 @@
+# Memmingen: ±30 %-Empfindlichkeit der profilgefüllten Verbraucher (V_22, V_15) — Speicherwert am Hub
+
+Erzeugt von `scripts/paper_2/v15_sens_eval.py` (ohne Solver) aus `runs_v14.csv`. Hub, ohne Wärmepumpe (WP0), 14 MWh, Anschluss 4,8 MW, Weg A. In den Varianten sind nur die **profilgefüllten Stunden** von V_22 und V_15 (zusammen 1,96 GWh) mit 1,3 bzw. 0,7 skaliert, alles andere ist gleich; die Jahreswärme wird 12,33 bzw. 11,15 GWh (Basis 11,74 GWh, ±5,0 %). Je Variante sind das Referenzdesign ohne Speicher (WP0-T0) und der Speicherpunkt (WP0-T14-hub) neu gerechnet; S_T = TAC_ref − TAC_T mit denselben Formeln wie die Endtabelle (Variante ii, zertifizierte Schranken, k€/a).
+
+## S1  Speicherwert am Hub je Variante
+
+| HK | Variante | Jahreswärme der Last [GWh] | TAC ohne Speicher [k€/a] | **S_T (ii) [k€/a]** | Urteil | Betrieb B [k€/a] | Tank A_tank | Anschluss A_conn | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a | genutzte Spitze [MW] | imprecise |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| HK0 | Basis | 11,742 | [511,9; 512,2] | **[7,0; 8,5]** | Speicher lohnt | [36,8; 38,3] | 23,7 | 6,1 | [119,9; 124,8] | 307 | 21,9 | 3,10 | ja |
+| HK0 | +30 % | – | – | **ausstehend** (MM-HK0-WP0-T0-none-plus30, MM-HK0-WP0-T14-hub-plus30) | | | | | | | | | |
+| HK0 | −30 % | – | – | **ausstehend** (MM-HK0-WP0-T0-none-minus30, MM-HK0-WP0-T14-hub-minus30) | | | | | | | | | |
+| HK2 | Basis | 11,742 | [494,1; 494,4] | **[10,6; 11,6]** | Speicher lohnt | [34,6; 35,6] | 17,9 | 6,1 | [125,7; 129,1] | 276 | 19,7 | 3,11 |  |
+| HK2 | +30 % | – | – | **ausstehend** (MM-HK2-WP0-T0-none-plus30, MM-HK2-WP0-T14-hub-plus30) | | | | | | | | | |
+| HK2 | −30 % | – | – | **ausstehend** (MM-HK2-WP0-T0-none-minus30, MM-HK2-WP0-T14-hub-minus30) | | | | | | | | | |
+
+## S2  Verschiebung gegen die Basis (S_T Variante − S_T Basis, k€/a)
+
+Die Differenz zweier unabhängig gerechneter Intervalle ist [lo − hi; hi − lo]; „aufgelöst“ heißt: 0 liegt nicht im Intervall.
+
+| HK | Variante | Jahreswärme gegen Basis [%] | ΔS_T [k€/a] | aufgelöst | Urteil bleibt wie Basis |
+|---|---|---|---|---|---|
+| HK0 | +30 % | – | **ausstehend** | | |
+| HK0 | −30 % | – | **ausstehend** | | |
+| HK2 | +30 % | – | **ausstehend** | | |
+| HK2 | −30 % | – | **ausstehend** | | |
