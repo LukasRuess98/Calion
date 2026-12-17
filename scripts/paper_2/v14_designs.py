@@ -125,6 +125,58 @@ def write_mm(out: Path = DES) -> list[Path]:
     return files
 
 
+SENS_VARIANTS = ("plus30", "minus30")
+SENS_ROOT = ROOT / "output" / "v15_sens"                         # staging root of the input variants (ENERGIS_INPUT_ROOT of the point)
+MM_INPUT_REL = Path("inputs_v15") / "mm" / "Import_Data_Memmingen_v15.csv"
+
+
+def mm_sens_points() -> list[dict]:
+    """v15 (author 2026-12-17): the Memmingen hub value with the profile-filled hours of V_22 and V_15 scaled by +30 % / -30 % (input files
+    Import_Data_Memmingen_v15_plus30.csv / _minus30.csv): WP0-T0 and WP0-T14-hub per heat curve and variant = 8 points. Same designs as the base points,
+    other run_id (own work directory: the finished base points are never touched); the variant is selected by the input root of the run, no code change."""
+    p = []
+    for var in SENS_VARIANTS:
+        for hk in ("HK2", "HK0"):
+            for wp, t, site in ((0, 0, "none"), (0, 14, "hub")):
+                d = design("MM", hk, wp, t, site, "C4")
+                d["run_id"] += f"-{var}"
+                d["note"] += (f"; input variant {var}: the profile-filled hours of V_22 and V_15 scaled by {'1.3' if var == 'plus30' else '0.7'} "
+                              f"(inputs_v15/mm/Import_Data_Memmingen_v15_{var}.csv), everything else as {d['run_id'][: -len(var) - 1]}")
+                p.append(d)
+    return p
+
+
+def write_mm_sens(out: Path = DES) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    for d in mm_sens_points():
+        f = out / f"{d['run_id']}.yaml"
+        f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        files.append(f)
+    return files
+
+
+def stage_sens_inputs(root: Path = SENS_ROOT, src_dir: Path | None = None) -> dict:
+    """Copy each variant file to <root>/<variant>/inputs_v15/mm/Import_Data_Memmingen_v15.csv, the path the Memmingen configuration asks for;
+    the loader looks in ENERGIS_INPUT_ROOT before the repository, so a run with ENERGIS_INPUT_ROOT=<root>/<variant> reads the variant. The copy is
+    verified by sha256 (a different file in place is replaced). Returns {variant: sha256}."""
+    import hashlib
+    import shutil
+    src_dir = src_dir or (ROOT / "inputs_v15" / "mm")
+    res = {}
+    for var in SENS_VARIANTS:
+        src = src_dir / f"Import_Data_Memmingen_v15_{var}.csv"
+        dst = root / var / MM_INPUT_REL
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha256(src.read_bytes()).hexdigest()
+        if not dst.exists() or hashlib.sha256(dst.read_bytes()).hexdigest() != h:
+            shutil.copyfile(src, dst)
+        if hashlib.sha256(dst.read_bytes()).hexdigest() != h:
+            raise RuntimeError(f"staging of {src} failed (hash differs)")
+        res[var] = h
+    return res
+
+
 RID_100MW = "SB-HK2-WP0-T146-hub-100MW"
 
 

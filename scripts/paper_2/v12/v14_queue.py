@@ -40,6 +40,10 @@ WP0-T0 point of the same stage as C0 seed, MIPFocus 2), the source point with We
 stage, hub point else WP1-T0); tolerance 0.20 % (above = `imprecise`, not repeated). The points are taken by whichever lane is free as soon as their
 prerequisite (seed / cap) has finished; AFTER all ten MM points the lane that runs dry takes SB-HK2-WP0-T146-hub-100MW (hub, no heat pump, 100 MW connection).
 Results output/v14/stufe1/MM/<point>/ (wega.json | weg_ab.json), log stufe6_queue.log; started with `--after-log stufe5_queue.log` (lane A waits for the mask point).
+`--release stage7` (author, 2026-12-17, "+-30 % freigegeben"): the Memmingen hub value with the profile-filled hours of V_22 / V_15 scaled by +30 % and -30 %:
+WP0-T0 and WP0-T14-hub of HK0 and HK2 per variant (8 points, Weg A as stage 6, start check as always). The variant file is selected per point by
+ENERGIS_INPUT_ROOT (staging copy output/v15_sens/<variant>/inputs_v15/mm/Import_Data_Memmingen_v15.csv; no config or code change, model key unchanged); the seed of a
+WP0-T14-hub point is the WP0-T0 point of the SAME variant; own run ids (<base id>-plus30 / -minus30) and work directories. Log stufe7_queue.log.
 `--release all` (default) is the full order of v14 (Stadtbach only).
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
@@ -144,11 +148,17 @@ MM_ORDER = (("WP0-T0", 0, 0, "none"), ("WP1-T0", 1, 0, "none"), ("WP1-T14-hub", 
 MM_IMPRECISE_PCT = 0.20                                                           # MM tolerance of the order (SB 0.10 %)
 
 
-def mm_point(hk, wp, t, site):
-    rid = f"MM-{hk}-WP{wp:g}-T{t:g}-{site}"
+def mm_point(hk, wp, t, site, variant=""):
+    """variant "" = the base point; "plus30" / "minus30" = the input variant of stage 7 (own run id, same design, ENERGIS_INPUT_ROOT of the variant)."""
+    rid = f"MM-{hk}-WP{wp:g}-T{t:g}-{site}" + (f"-{variant}" if variant else "")
     f = DES / f"{rid}.yaml"
-    return {"part": "C2", "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f), "mm": True,
-            "scenario": f"MM-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "MM" / rid), "design_exists": f.exists()}
+    p = {"part": "C2" if not variant else "C4", "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f), "mm": True,
+         "scenario": f"MM-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "MM" / rid), "design_exists": f.exists()}
+    if variant:
+        import scripts.paper_2.v14_designs as vd
+        p["variant"] = variant
+        p["env"] = {"ENERGIS_INPUT_ROOT": str(vd.SENS_ROOT / variant)}
+    return p
 
 
 def mm_points():
@@ -163,6 +173,18 @@ def released_stage6(points=None):
     p100 = point("C3", "HK2", 0, 146, "hub", suffix="-100MW")
     p100["after_mm"] = True
     return mm_points(), p100
+
+
+def released_stage7():
+    """The eight +-30 % points (designs written, input files staged and verified); order: per variant the two seeds (WP0-T0 HK2, HK0), then the two hub points."""
+    import scripts.paper_2.v14_designs as vd
+    vd.write_mm_sens(DES)
+    hashes = vd.stage_sens_inputs()
+    log(f"stage 7: input variants staged under {_rel(vd.SENS_ROOT)}: " + ", ".join(f"{v} sha256 {h[:12]}" for v, h in hashes.items()))
+    pts = []
+    for var in vd.SENS_VARIANTS:
+        pts += [mm_point(hk, 0, 0, "none", var) for hk in ("HK2", "HK0")] + [mm_point(hk, 0, 14, "hub", var) for hk in ("HK2", "HK0")]
+    return pts, None
 
 
 def released_post(points, release: str):
@@ -425,7 +447,7 @@ def take_b5(lane):
 
 def mm_seed(p):
     """C0 seed of a Weg-A point: the full solution of WP0-T0 of the same heat curve (as in Stufe 1c), None for WP0-T0 itself or when it is missing."""
-    rid = f"MM-{p['hk']}-WP0-T0-none"
+    rid = f"MM-{p['hk']}-WP0-T0-none" + (f"-{p['variant']}" if p.get("variant") else "")
     f = OUT / "MM" / rid / "year" / rid / "full_solution_dump.json"
     return f if (f.exists() and p["run_id"] != rid) else None
 
@@ -488,11 +510,12 @@ MM_POLL_S = 60
 def mm_prereq(p):
     """Run id the point has to wait for (None = ready at once): the seed point of its heat curve, for the source point the hub point."""
     hk = p["hk"]
-    if p["run_id"] == f"MM-{hk}-WP0-T0-none":
+    sfx = f"-{p['variant']}" if p.get("variant") else ""
+    if p["run_id"] == f"MM-{hk}-WP0-T0-none{sfx}":
         return None
     if p["site"] == "source":
-        return f"MM-{hk}-WP1-T14-hub"
-    return f"MM-{hk}-WP0-T0-none"
+        return f"MM-{hk}-WP1-T14-hub{sfx}"
+    return f"MM-{hk}-WP0-T0-none{sfx}"
 
 
 def take_mm(lane):
@@ -568,7 +591,7 @@ def worker(cpus, lane, after_log: Path | None = None):
 def main_stage6(a):
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
     key = require()
-    mm, p100 = released_stage6()
+    mm, p100 = released_stage7() if a.release == "stage7" else released_stage6()
     if a.only:                                   # v15 2026-12-16 re-run of named MM points (the two source points whose month 1 was infeasible under the hub-derived cap)
         want = {s.strip() for s in a.only.split(",") if s.strip()}
         unknown = want - {q["run_id"] for q in mm}
@@ -592,7 +615,7 @@ def main_stage6(a):
             MM_STATE["finished"].add(q["run_id"])
     if p100 is not None and p100["run_id"] not in bad and not _done(ROOT / p100["work"]):
         AFTERQ.put(p100)
-    log(f"v14 queue start (release stage6), alignment key {key}, {len(MMQ) + AFTERQ.qsize()} points: "
+    log(f"v14 queue start (release {a.release}), alignment key {key}, {len(MMQ) + AFTERQ.qsize()} points: "
         f"{[q['run_id'] for q in MMQ] + [q['run_id'] for q in list(AFTERQ.queue)]}"
         f"{' | markiert und uebersprungen: ' + str(sorted(bad)) if bad else ''}")
     lanes = [(c, ln) for c, ln in (("0-15", "A"), ("16-31", "B")) if not a.lanes or ln in a.lanes.upper()]
@@ -608,7 +631,7 @@ def main_stage6(a):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     ap.add_argument("--only", help="stage 6 only: comma list of MM run ids to run (no 100 MW point); for a re-run of points that failed")
     ap.add_argument("--lanes", help="stage 6 only: lanes to use, e.g. B (default: A and B)")
@@ -619,7 +642,7 @@ def main():
                     help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
-    if a.release == "stage6":
+    if a.release in ("stage6", "stage7"):
         return main_stage6(a)
     pts = released(sb_points(), a.release)
     post = released_post(sb_points(), a.release)
