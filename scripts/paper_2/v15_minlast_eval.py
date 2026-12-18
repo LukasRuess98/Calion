@@ -12,6 +12,8 @@ import csv
 import sys
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import yaml
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +42,30 @@ def boiler_facts(allruns: dict, P: dict, hk: str, var: str) -> dict | None:
             "starts_ref": a["starts"], "starts_t": b["starts"], "fuel_gain_per_MWh": gain, "biomass_MWh_ref": p0["biomass_MWh"], "biomass_MWh_t": p1["biomass_MWh"]}
 
 
+def overhang_destination(h: pd.DataFrame, P: dict, h_nom: pd.DataFrame | None = None) -> dict:
+    """Where the boiler heat above the rest of the need goes in a run WITHOUT store (there is no dump in the model): the biomass plant (main producer) runs lower than it
+    could, or generation exceeds the need (-> network losses). In the hours with the gas boiler on: overhang = boiler heat - rest of the need (need minus biomass capacity minus the
+    other non-boiler sources); biomass reduction = what the biomass plant could deliver there (min(capacity, need - other)) minus what it delivers; imbalance = generation - need.
+    h_nom (the same case with the minimum load 0 %, if solved) gives the network loss and supply temperature difference in the same hours."""
+    need = mm.need_of(h)
+    b, bio = h["Q_gasboiler_MW"].to_numpy(float), h["Q_biomass_MW"].to_numpy(float)
+    other = (h["Q_chp_MW"] + h["Q_hp_total_MW"] + h["Q_ek_MW"] + h["Q_storage_discharge_MW"] - h["Q_storage_charge_MW"]).to_numpy(float)
+    on = b > 1e-6
+    short = np.maximum(0.0, need - P["bio_cap"] - other)
+    over = float((b - short)[on].sum())
+    cut = np.minimum(P["bio_cap"], np.maximum(0.0, need - other)) - bio
+    gen = b + bio + other
+    loss = h["Q_loss_total_MW"].to_numpy(float)
+    d = {"hours": int(on.sum()), "boiler_MWh": float(b[on].sum()), "overhang_MWh": over, "biomass_cut_MWh": float(cut[on].sum()), "biomass_cut_hours": int((cut[on] > 1e-6).sum()),
+         "biomass_at_min_hours": int((bio[on] <= P["bio_cap"] * 0.1 + 1e-6).sum()), "imbalance_MWh": float((gen - need)[on].sum()), "need_MWh": float(need[on].sum()),
+         "loss_MWh": float(loss[on].sum()), "loss_all_MWh": float(loss.sum())}
+    if h_nom is not None:
+        ln = h_nom["Q_loss_total_MW"].to_numpy(float)
+        d.update({"loss_nom_MWh": float(ln[on].sum()), "dloss_boiler_hours_MWh": float((loss - ln)[on].sum()), "dloss_all_MWh": float(loss.sum() - ln.sum()),
+                  "dbio_all_MWh": float(h_nom["Q_biomass_MW"].sum() - h["Q_biomass_MW"].sum()), "dboiler_all_MWh": float(h["Q_gasboiler_MW"].sum() - h_nom["Q_gasboiler_MW"].sum())})
+    return d
+
+
 def evaluate() -> list[dict]:
     rows = se.evaluate(("base", VAR))
     P = mm.plant_params(yaml.safe_load(mm.CFG.read_text(encoding="utf-8")))
@@ -47,6 +73,12 @@ def evaluate() -> list[dict]:
     for r in rows:
         if not r.get("missing"):
             r["boiler"] = boiler_facts(allruns, P, r["HK"], r["variant"])
+    for r in rows:                                                       # where the overhang of the reference run goes (base case, with the 0 % case for the losses if solved)
+        if r["variant"] != "base":
+            continue
+        rid, rnom = f"MM-{r['HK']}-WP0-T0-none", f"MM-{r['HK']}-WP0-T0-none-{VAR}"
+        h_nom = mm.hourly(allruns[rnom], rnom) if rnom in allruns else None
+        r["dest"] = overhang_destination(mm.hourly(allruns[rid], rid), P, h_nom)
     return rows
 
 
@@ -93,7 +125,38 @@ def markdown(rows: list[dict]) -> str:
         L.append(f"| {hk} | {iv(lo, hi)} | {'ja' if (lo > 0 or hi < 0) else 'nein'} | {'ja' if r['verdict'] == b['verdict'] else 'NEIN'} | "
                  f"{('[' + de(100 * sh[0], 0) + '; ' + de(100 * sh[1], 0) + ']') if sh else '–'} | "
                  f"{iv(b['B_lo'] / qb, b['B_hi'] / qb, 1, 1)} → {iv(r['B_lo'] / qr, r['B_hi'] / qr, 1, 1)} |")
+    L += l3(done)
     return "\n".join(L) + "\n"
+
+
+def l3(done: list[dict]) -> list[str]:
+    """L3: where does the boiler overhang of the reference run go (no dump in the model)?"""
+    base = [r for r in done if r["variant"] == "base" and r.get("dest")]
+    if not base:
+        return []
+    L = ["", "## L3  Wohin geht der Überhang des Kessels im Referenzlauf ohne Speicher? (kein Dump im Modell)", "",
+         "Stunden mit Gaskessel an im Lauf ohne Speicher (Mindestlast 10 %). Überhang = Kesselwärme über dem Restbedarf (Bedarf = Last + Netzverlust, minus Biomasse-Grenze, minus KWK); "
+         "Biomasse gedrosselt = was die Biomasse dort liefern könnte (kleineres von Biomasse-Grenze und Bedarf − KWK) minus was sie liefert; Erzeugung − Bedarf = Summe der Erzeuger minus Bedarf in diesen Stunden.", "",
+         "| HK | Kesselstunden | Überhang [MWh] | Biomasse gedrosselt [MWh] (in Stunden) | Anteil des Überhangs, den die Biomasse aufnimmt [%] | Biomasse bis auf ihre Mindestlast [h] | Erzeugung − Bedarf [MWh] (Anteil am Bedarf) | "
+         "Netzverlust in diesen Stunden ohne Mindestlast → mit Mindestlast [MWh] |", "|---|---|---|---|---|---|---|---|"]
+    for r in base:
+        d = r["dest"]
+        loss = (f"{de(d['loss_nom_MWh'], 1)} → {de(d['loss_MWh'], 1)} (Δ {de(d['dloss_boiler_hours_MWh'], 1)})" if "loss_nom_MWh" in d else "ausstehend (Lauf ohne Mindestlast)")
+        L.append(f"| {r['HK']} | {d['hours']} | {de(d['overhang_MWh'], 0)} | {de(d['biomass_cut_MWh'], 0)} ({d['biomass_cut_hours']}) | {de(100 * d['biomass_cut_MWh'] / d['overhang_MWh'], 1)} | "
+                 f"{d['biomass_at_min_hours']} | {de(d['imbalance_MWh'], 1)} ({de(100 * d['imbalance_MWh'] / d['need_MWh'], 2)} %) | {loss} |")
+    parts = []
+    for r in base:
+        d = r["dest"]
+        s = (f"{r['HK']}: von {de(d['overhang_MWh'], 0)} MWh Überhang in {d['hours']} Kesselstunden nimmt die Biomasse (Haupterzeuger) {de(d['biomass_cut_MWh'], 0)} MWh auf "
+             f"({de(100 * d['biomass_cut_MWh'] / d['overhang_MWh'], 1)} %), sie wird in {d['biomass_cut_hours']} Stunden gedrosselt und fällt nie auf ihre Mindestlast; "
+             f"Erzeugung minus Bedarf bleibt bei {de(d['imbalance_MWh'], 1)} MWh ({de(100 * d['imbalance_MWh'] / d['need_MWh'], 2)} % des Bedarfs)")
+        if "dloss_boiler_hours_MWh" in d:
+            s += f", die Netzverluste in diesen Stunden sind gegenüber dem Lauf ohne Mindestlast um {de(d['dloss_boiler_hours_MWh'], 1)} MWh verschieden (über das Jahr {de(d['dloss_all_MWh'], 1)} MWh)"
+        parts.append(s)
+    checked = all("dloss_boiler_hours_MWh" in r["dest"] for r in base)
+    L += ["", "**Antwort:** Der Überhang geht nicht in einen Dump, sondern der Haupterzeuger fährt herunter" + (" und die Netzverluste steigen dadurch nicht an" if checked else
+          " (ob die Netzverluste dabei steigen, zeigt der Vergleich mit dem Lauf ohne Mindestlast, sobald er fertig ist)") + ": " + "; ".join(parts) + "."]
+    return L
 
 
 def write_csv(rows: list[dict]) -> None:

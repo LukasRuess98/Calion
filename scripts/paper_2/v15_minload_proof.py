@@ -159,14 +159,15 @@ def _build(j: dict, outdir: Path, cwd: Path, child: Path, ids: list[int] | None,
     return "ok" if res.exists() and json.loads(res.read_text(encoding="utf-8")).get("status") == "ok" else "error"
 
 
-def _drive(J: list[dict], outdir: Path, cwd: Path, child: Path, workers: int, group: int | None, cpus: list[int], min_free_gb: float, extra_env: dict, label: str) -> int:
+def _drive(J: list[dict], outdir: Path, cwd: Path, child: Path, workers: int, group: int | None, cpus: list[int], min_free_gb: float, extra_env: dict, label: str,
+           slot0: int = 0) -> int:
     outdir.mkdir(parents=True, exist_ok=True)
     gids = cpu_set_ids(group) if group is not None else []
     J = sorted(J, key=lambda j: not j["heavy"])
     print(f"[{time.strftime('%F %T')}] {label}: {len(J)} builds, {workers} workers" + (f", CPU group {group} ({len(gids)} CPUs)" if gids else ""), flush=True)
     lock, done = threading.Lock(), {}
     free: "queue.Queue[int]" = queue.Queue()                  # one CPU of the group per running build, handed back when it ends
-    for c in gids[:workers]:
+    for c in gids[slot0:slot0 + workers]:
         free.put(c)
 
     def task(i_j):
@@ -189,18 +190,18 @@ def _drive(J: list[dict], outdir: Path, cwd: Path, child: Path, workers: int, gr
     return 1 if bad else 0
 
 
-def run(workers: int, group: int | None, cpus: list[int], min_free_gb: float, only: str | None) -> int:
+def run(workers: int, group: int | None, cpus: list[int], min_free_gb: float, only: str | None, slot0: int = 0) -> int:
     J = [j for j in all_jobs() if not only or re.search(only, j["name"])]
-    return _drive(J, NEW_DIR, ROOT, Path(P.__file__).resolve(), workers, group, cpus, min_free_gb, {}, "new code")
+    return _drive(J, NEW_DIR, ROOT, Path(P.__file__).resolve(), workers, group, cpus, min_free_gb, {}, "new code", slot0)
 
 
-def baseline(worktree: Path, workers: int, group: int | None, cpus: list[int], min_free_gb: float, only: str | None) -> int:
+def baseline(worktree: Path, workers: int, group: int | None, cpus: list[int], min_free_gb: float, only: str | None, slot0: int = 0) -> int:
     """Everything that has no stored tag hash (the MM cases) built with the code of the tag worktree; its data files are read from the campaign worktree."""
     child = worktree / "scripts" / "paper_2" / "v14_model_proof.py"
     assert child.exists(), child
     J = [j for j in all_jobs() if not j["new_only"] and not (j["scen"].startswith("SB") and sb_stored(j)) and (not only or re.search(only, j["name"]))]
     return _drive(J, OLD_DIR, worktree, child, workers, group, cpus, min_free_gb,
-                  {"CALION_EXPORT_BASE": str(OLD_DIR / "exports"), "ENERGIS_INPUT_ROOT": str(ROOT)}, f"tag code in {worktree}")
+                  {"CALION_EXPORT_BASE": str(OLD_DIR / "exports"), "ENERGIS_INPUT_ROOT": str(ROOT)}, f"tag code in {worktree}", slot0)
 
 
 # ---------------------------------------------------------------- compare
@@ -269,6 +270,7 @@ if __name__ == "__main__":
         s.add_argument("--cpus", default="32-32", help="fallback psutil affinity (group 0 only)")
         s.add_argument("--min-free-gb", type=float, default=40.0)
         s.add_argument("--only")
+        s.add_argument("--slot0", type=int, default=0, help="first CPU of the group to use (so that two proof processes do not share CPUs)")
         if name == "baseline":
             s.add_argument("--worktree", required=True)
     c = sub.add_parser("compare")
@@ -278,5 +280,5 @@ if __name__ == "__main__":
         sys.exit(compare(Path(a.report) if a.report else None))
     lo, hi = a.cpus.split("-")
     cp = list(range(int(lo), int(hi) + 1))
-    sys.exit(run(a.workers, a.group, cp, a.min_free_gb, a.only) if a.cmd == "run"
-             else baseline(Path(a.worktree), a.workers, a.group, cp, a.min_free_gb, a.only))
+    sys.exit(run(a.workers, a.group, cp, a.min_free_gb, a.only, a.slot0) if a.cmd == "run"
+             else baseline(Path(a.worktree), a.workers, a.group, cp, a.min_free_gb, a.only, a.slot0))

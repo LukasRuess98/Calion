@@ -1,3 +1,4 @@
+# veraltet, Kennzahl am Hub fehlerhaft, nicht verwenden
 network,HK,WP_MW,site,TES_MWh,TES_m3,TES_cycles,TES_direct_share,TES_dT_K
 SB,HK0,0,hub,146.0,5529.6,161.96309731190902,0.0,27.47
 SB,HK0,8,hub,146.0,5529.6,149.07748289312173,0.0,27.47
