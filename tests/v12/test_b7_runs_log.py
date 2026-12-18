@@ -20,3 +20,13 @@ def test_row_has_teil_e_columns_and_consistent_interval():
     assert r["LB_EUR"] <= r["UB_EUR"] and r["width_EUR"] == pytest.approx(r["UB_EUR"] - r["LB_EUR"])
     assert r["balance_status"] == "ok" and r["WP_MW"] == 0.0 and r["TES_site"] == "none"
     assert any(k.startswith("cost_") for k in r)
+
+
+def test_column_note_sits_beside_the_csv_and_does_not_touch_it(tmp_path):
+    from scripts.paper_2.v12.runs_log import write_column_note
+    csv_file = tmp_path / "runs_vX.csv"
+    csv_file.write_text("scenario_id,TES_direct_share\nA,0.5\n", encoding="utf-8")
+    note = write_column_note(csv_file)
+    assert note.name == "runs_vX_HINWEIS.md" and csv_file.read_text(encoding="utf-8") == "scenario_id,TES_direct_share\nA,0.5\n"
+    t = note.read_text(encoding="utf-8")
+    assert "TES_direct_share: veraltet, Kennzahl am Hub fehlerhaft, nicht verwenden" in t and "runs_vX.csv" in t

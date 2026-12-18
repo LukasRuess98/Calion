@@ -249,6 +249,21 @@ def stufe1_rows(out_base: Path) -> list[dict]:
     return rows
 
 
+NL = chr(10)
+COLUMN_NOTE = ("# Hinweis zu den Spalten der Lauftabelle `{csv}`" + NL + NL +
+               "**TES_direct_share: veraltet, Kennzahl am Hub fehlerhaft, nicht verwenden.** Die Spalte bleibt als Rohwert in der Lauftabelle (Entscheidung des Autors, 18.12.2026); "
+               "sie steht in keiner Papiertabelle. Verwendbar sind die entladene Energie und die Zyklen (`TES_cycles`)." + NL + NL +
+               "Die Lauftabelle selbst bleibt eine reine CSV-Datei ohne Kommentarzeile (sie wird von mehreren Skripten mit `csv.DictReader` gelesen); der Vermerk steht deshalb in dieser Begleitdatei." + NL)
+
+
+def write_column_note(csv_path) -> Path:
+    """Header note of the run table (author 2026-12-18): sidecar <stem>_HINWEIS.md next to the CSV, regenerated with every table write."""
+    csv_path = Path(csv_path)
+    note = csv_path.with_name(csv_path.stem + "_HINWEIS.md")
+    note.write_text(COLUMN_NOTE.format(csv=csv_path.name), encoding="utf-8")
+    return note
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-base", default=str(ROOT / "output" / "v12"))
@@ -267,6 +282,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)
+    write_column_note(a.csv)
     print(f"{len(rows)} run(s) -> {a.csv}")
 
 
