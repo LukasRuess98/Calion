@@ -136,3 +136,5 @@
 2026-12-18 13:55:59 | WARTESCHLANGE FERTIG | - | v14 queue finished -- slot(s) A,B idle (stufe8_queue.log)
 2026-12-18 16:06:13 | WAECHTER | - | gestartet pid=36568, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
 2026-12-18 16:08:29 | FEHLER | - | Prozess der Warteschlange (--release stage9) ist nicht mehr vorhanden, das Log endet ohne 'queue finished' (stufe9_queue.log). Läuft ein Punkt weiter, ist nur die Verwaltung weg.
+2026-12-18 18:31:59 | PUNKTENDE | MM-HK2-WP0-T0-none-minlast25 | Breite 0.144 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe9_queue.log)
+2026-12-18 18:32:04 | PUNKTENDE | MM-HK0-WP0-T0-none-minlast25 | Breite 0.190 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe9_queue.log)
