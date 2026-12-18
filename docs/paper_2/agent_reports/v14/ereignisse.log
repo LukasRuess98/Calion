@@ -135,3 +135,4 @@
 2026-12-18 13:55:59 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe8_queue.log); noch nicht fertig: nichts; läuft jetzt: keine Rechnung läuft
 2026-12-18 13:55:59 | WARTESCHLANGE FERTIG | - | v14 queue finished -- slot(s) A,B idle (stufe8_queue.log)
 2026-12-18 16:06:13 | WAECHTER | - | gestartet pid=36568, Aufrufkette: svchost.exe(4248) <- services.exe(3004) <- wininit.exe(2860); Session-Id ?, Aufgabe v14_watch
+2026-12-18 16:08:29 | FEHLER | - | Prozess der Warteschlange (--release stage9) ist nicht mehr vorhanden, das Log endet ohne 'queue finished' (stufe9_queue.log). Läuft ein Punkt weiter, ist nur die Verwaltung weg.
