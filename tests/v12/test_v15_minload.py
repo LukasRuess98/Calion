@@ -1,4 +1,4 @@
-"""v15 (2026-12-18): sensitivity 'gas boiler minimum load 0 %' of Memmingen. The design key gasboiler_min_load is additive: without it nothing changes."""
+"""v15 (2026-12-18): sensitivities 'gas boiler minimum load 0 % / 25 %' of Memmingen. The design key gasboiler_min_load is additive: without it nothing changes."""
 from __future__ import annotations
 
 import copy
@@ -84,3 +84,32 @@ def test_stage8_points_seed_order_and_no_input_variant_env():
 def test_watcher_knows_the_stage8_log():
     import scripts.paper_2.v12.v14_watch as w
     assert w.QUEUES["stufe8_queue.log"] == "--release stage8"
+
+
+def test_the_25_percent_designs_equal_the_base_designs_plus_the_key():
+    pts = {d["run_id"]: d for d in vd.mm_minload_points("minlast25")}
+    assert sorted(pts) == sorted(f"MM-{hk}-WP0-T{t}-{s}-minlast25" for hk in ("HK0", "HK2") for t, s in ((0, "none"), (14, "hub")))
+    base = {d["run_id"]: d for d in vd.points(None, True)}
+    for rid, d in pts.items():
+        b = base[rid[: -len("-minlast25")]]
+        assert d["gasboiler_min_load"] == 0.25 and "25 %" in d["note"]
+        assert {k: v for k, v in d.items() if k not in ("run_id", "note", "gasboiler_min_load")} == {k: v for k, v in b.items() if k not in ("run_id", "note")}
+    assert {d["gasboiler_min_load"] for d in vd.mm_minload_points()} == {0.0}              # the default variant is still the 0 % one
+
+
+def test_stage9_points_seed_order_part_and_no_env():
+    pts, p100 = q.released_stage9()
+    assert p100 is None
+    assert [p["run_id"] for p in pts] == ["MM-HK2-WP0-T0-none-minlast25", "MM-HK0-WP0-T0-none-minlast25",
+                                         "MM-HK2-WP0-T14-hub-minlast25", "MM-HK0-WP0-T14-hub-minlast25"]
+    assert all("env" not in p and p["variant"] == "minlast25" and p["part"] == "C6" for p in pts)
+    assert q.mm_prereq(pts[2]) == "MM-HK2-WP0-T0-none-minlast25" and q.mm_prereq(pts[0]) is None
+    assert q.mm_seed(pts[2]) is None or q.mm_seed(pts[2]).parts[-2] == "MM-HK2-WP0-T0-none-minlast25"
+    for p in pts:                                                  # the written design files carry the key and exist for the start check
+        d = yaml.safe_load((ROOT / p["design"]).read_text(encoding="utf-8"))
+        assert d["gasboiler_min_load"] == 0.25 and d["run_id"] == p["run_id"]
+
+
+def test_watcher_knows_the_stage9_log():
+    import scripts.paper_2.v12.v14_watch as w
+    assert w.QUEUES["stufe9_queue.log"] == "--release stage9"

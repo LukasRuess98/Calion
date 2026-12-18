@@ -1,4 +1,4 @@
-"""v15 (2026-12-18): evaluation of the gas boiler minimum load 0 % sensitivity, no solver."""
+"""v15 (2026-12-18): evaluation of the gas boiler minimum load 0 % / 25 % sensitivities and the joint table over 0 / 10 / 25 %, no solver."""
 from __future__ import annotations
 
 import sys
@@ -46,3 +46,37 @@ def test_overhang_goes_to_the_biomass_plant_not_into_a_dump():
     h2["Q_loss_total_MW"] = [0.35, 0.3]
     d2 = ml.overhang_destination(h, P, h2)
     assert d2["dloss_boiler_hours_MWh"] == pytest.approx(-0.05) and d2["dloss_all_MWh"] == pytest.approx(-0.05)
+
+
+def _row(hk, var, lo, hi, verdict):
+    return {"HK": hk, "variant": var, "S_T_lo": lo, "S_T_hi": hi, "B_lo": 50e3 + lo, "B_hi": 50e3 + hi, "TAC_ref_lo": -1e4, "TAC_ref_hi": -0.9e4, "A_tank_EUR": 20e3, "A_conn_EUR": 5e3,
+            "discharged_MWh": 400.0, "cycles_per_a": 28.0, "P_used_MW": 4.8, "verdict": verdict, "imprecise": False, "missing": [],
+            "boiler": {"boiler_MWh_ref": 900.0, "boiler_MWh_t": 700.0, "boiler_h_ref": 500, "boiler_h_t": 400, "starts_ref": 30, "starts_t": 20}}
+
+
+def test_joint_table_has_the_three_minimum_loads_in_order_and_a_reading():
+    rows = [_row("HK0", "minlast0", -17e3, -16e3, "lohnt nicht"), _row("HK0", "base", 7e3, 8.5e3, "lohnt knapp"), _row("HK0", "minlast25", 30e3, 31e3, "lohnt")]
+    md = ml.markdown_joint(rows, 13.0)
+    i0, i10, i25 = md.index("0 % (0,00 MW)"), md.index("10 % (1,30 MW) Basis"), md.index("25 % (3,25 MW)")
+    assert i0 < i10 < i25
+    assert "steigt mit der Mindestlast" in md and "überlappen sich nicht" in md
+    assert "Nulldurchgang bei etwa" in md                                            # sign change between 0 % and 10 %: interpolation, flagged as an estimate
+    assert "kein Lauf" in md and "HK2: **ausstehend**" in md                         # HK2 not given: listed as pending, not invented
+
+
+def test_joint_table_flags_a_non_monotone_value_and_pending_rows():
+    rows = [_row("HK0", "minlast0", 1e3, 2e3, "a"), _row("HK0", "base", 5e3, 6e3, "b"), _row("HK0", "minlast25", 3e3, 4e3, "c")]
+    assert "steigt NICHT" in ml.markdown_joint(rows, 13.0)
+    md = ml.markdown_joint([{"HK": "HK0", "variant": "minlast25", "missing": ["MM-HK0-WP0-T0-none-minlast25"]}], 13.0)
+    assert "ausstehend" in md and "MM-HK0-WP0-T0-none-minlast25" in md
+
+
+def test_25_percent_file_pending_and_title():
+    md = ml.markdown([{"HK": "HK0", "variant": "minlast25", "missing": ["MM-HK0-WP0-T0-none-minlast25"]}], ml.VAR25)
+    assert "25 % = 3,25 MW" in md and "gasboiler_min_load: 0.25" in md and "ausstehend" in md
+    assert ml.PCT == {"base": 10, "minlast0": 0, "minlast25": 25}
+
+
+def test_the_25_percent_variant_is_registered_in_the_sens_evaluation():
+    import v15_sens_eval as se
+    assert se.EXPECTED_GWH["minlast25"] == se.EXPECTED_GWH["base"] and "25 %" in se.LABEL["minlast25"]

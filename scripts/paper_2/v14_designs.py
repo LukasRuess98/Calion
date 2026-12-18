@@ -147,27 +147,30 @@ def mm_sens_points() -> list[dict]:
 
 
 MINLOAD_VARIANT = "minlast0"
+MINLOAD_VARIANTS = {"minlast0": 0.0, "minlast25": 0.25}          # run-id suffix -> design key gasboiler_min_load (fraction of the 13 MW boiler; the configuration has 0.1)
+MINLOAD_PART = {"minlast0": "C5", "minlast25": "C6"}
 
 
-def mm_minload_points() -> list[dict]:
-    """v15 (author 2026-12-18): sensitivity 'minimum load of the gas boiler 0 %' of the Memmingen hub value: WP0-T0 and WP0-T14-hub per heat curve = 4 points.
-    Same designs as the base points plus the design key gasboiler_min_load: 0.0, other run_id (own work directory: the finished base points are never touched)."""
+def mm_minload_points(variant: str = MINLOAD_VARIANT) -> list[dict]:
+    """v15 (author 2026-12-18 / 2026-12-18 later): sensitivity 'minimum load of the gas boiler' of the Memmingen hub value: WP0-T0 and WP0-T14-hub per heat curve = 4 points per variant
+    (minlast0 = 0 %, minlast25 = 25 %). Same designs as the base points plus the design key gasboiler_min_load, other run_id (own work directory: the finished base points are never touched)."""
+    ml = MINLOAD_VARIANTS[variant]
     p = []
     for hk in ("HK2", "HK0"):
         for wp, t, site in ((0, 0, "none"), (0, 14, "hub")):
-            d = design("MM", hk, wp, t, site, "C5")
+            d = design("MM", hk, wp, t, site, MINLOAD_PART[variant])
             base = d["run_id"]
-            d["run_id"] += f"-{MINLOAD_VARIANT}"
-            d["gasboiler_min_load"] = 0.0
-            d["note"] += f"; sensitivity: minimum load of the gas boiler 0 % instead of 10 % (design key gasboiler_min_load), everything else as {base}"
+            d["run_id"] += f"-{variant}"
+            d["gasboiler_min_load"] = ml
+            d["note"] += f"; sensitivity: minimum load of the gas boiler {100 * ml:g} % instead of 10 % (design key gasboiler_min_load), everything else as {base}"
             p.append(d)
     return p
 
 
-def write_mm_minload(out: Path = DES) -> list[Path]:
+def write_mm_minload(out: Path = DES, variant: str = MINLOAD_VARIANT) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     files = []
-    for d in mm_minload_points():
+    for d in mm_minload_points(variant):
         f = out / f"{d['run_id']}.yaml"
         f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
         files.append(f)

@@ -48,6 +48,8 @@ WP0-T14-hub point is the WP0-T0 point of the SAME variant; own run ids (<base id
 main driver of the hub value): WP0-T0 and WP0-T14-hub of HK0 and HK2 (4 points, Weg A as stage 6, start check as always). Selected by the design key
 `gasboiler_min_load: 0.0` (scripts/paper_2/scenario_runner.py, additive: a design without the key is built exactly as before); own run ids <base id>-minlast0, the seed of a
 hub point is the WP0-T0 point of the same variant. Log stufe8_queue.log.
+`--release stage9` (author, 2026-12-18, "Kesselmindestlast 25 %"): the same four points with `gasboiler_min_load: 0.25` (13 MW boiler: 3.25 MW instead of 1.3 MW), run ids <base id>-minlast25,
+otherwise exactly as stage 8 (Weg A, seed of the hub point = WP0-T0 of the same variant, start check as always, no environment, model key unchanged). Log stufe9_queue.log. No 5 % run.
 `--release all` (default) is the full order of v14 (Stadtbach only).
 Stop rule (order): if another data or model error that changes results turns up, finish the running points, start nothing new (touch
 output/v14/_launch/STOP -- the lanes check it before every new point) and report.
@@ -154,10 +156,10 @@ MM_IMPRECISE_PCT = 0.20                                                         
 
 def mm_point(hk, wp, t, site, variant=""):
     """variant "" = the base point; "plus30" / "minus30" = the input variant of stage 7 (own run id, same design, ENERGIS_INPUT_ROOT of the variant);
-    "minlast0" = stage 8, gas boiler minimum load 0 % (own run id, design key gasboiler_min_load, no environment)."""
+    "minlast0" / "minlast25" = stage 8 / 9, gas boiler minimum load 0 % / 25 % (own run id, design key gasboiler_min_load, no environment)."""
     rid = f"MM-{hk}-WP{wp:g}-T{t:g}-{site}" + (f"-{variant}" if variant else "")
     f = DES / f"{rid}.yaml"
-    p = {"part": "C2" if not variant else "C5" if variant == "minlast0" else "C4", "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f), "mm": True,
+    p = {"part": "C2" if not variant else {"minlast0": "C5", "minlast25": "C6"}.get(variant, "C4"), "hk": hk, "wp": wp, "tes": t, "site": site, "run_id": rid, "design": _rel(f), "mm": True,
          "scenario": f"MM-{SITE_SCEN[site]}-{hk}", "work": _rel(OUT / "MM" / rid), "design_exists": f.exists()}
     if variant:
         import scripts.paper_2.v14_designs as vd
@@ -193,12 +195,21 @@ def released_stage7():
     return pts, None
 
 
-def released_stage8():
-    """The four points with the gas boiler minimum load at 0 % (designs written); order: the two seeds (WP0-T0 HK2, HK0), then the two hub points."""
+def released_minload(v: str):
+    """The four points with the gas boiler minimum load of variant v (designs written); order: the two seeds (WP0-T0 HK2, HK0), then the two hub points."""
     import scripts.paper_2.v14_designs as vd
-    vd.write_mm_minload(DES)
-    v = vd.MINLOAD_VARIANT
+    vd.write_mm_minload(DES, v)
     return [mm_point(hk, 0, 0, "none", v) for hk in ("HK2", "HK0")] + [mm_point(hk, 0, 14, "hub", v) for hk in ("HK2", "HK0")], None
+
+
+def released_stage8():
+    """Minimum load of the gas boiler 0 % (author 2026-12-18)."""
+    return released_minload("minlast0")
+
+
+def released_stage9():
+    """Minimum load of the gas boiler 25 % (author 2026-12-18, later the same day)."""
+    return released_minload("minlast25")
 
 
 def released_post(points, release: str):
@@ -605,7 +616,8 @@ def worker(cpus, lane, after_log: Path | None = None):
 def main_stage6(a):
     (ROOT / "output" / "v14" / "_launch").mkdir(parents=True, exist_ok=True)
     key = require()
-    mm, p100 = released_stage7() if a.release == "stage7" else released_stage8() if a.release == "stage8" else released_stage6()
+    mm, p100 = (released_stage7() if a.release == "stage7" else released_stage8() if a.release == "stage8" else released_stage9() if a.release == "stage9"
+                else released_stage6())
     if a.only:                                   # v15 2026-12-16 re-run of named MM points (the two source points whose month 1 was infeasible under the hub-derived cap)
         want = {s.strip() for s in a.only.split(",") if s.strip()}
         unknown = want - {q["run_id"] for q in mm}
@@ -645,7 +657,7 @@ def main_stage6(a):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "stage9", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     ap.add_argument("--only", help="stage 6 only: comma list of MM run ids to run (no 100 MW point); for a re-run of points that failed")
     ap.add_argument("--lanes", help="stage 6 only: lanes to use, e.g. B (default: A and B)")
@@ -656,7 +668,7 @@ def main():
                     help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
-    if a.release in ("stage6", "stage7", "stage8"):
+    if a.release in ("stage6", "stage7", "stage8", "stage9"):
         return main_stage6(a)
     pts = released(sb_points(), a.release)
     post = released_post(sb_points(), a.release)
