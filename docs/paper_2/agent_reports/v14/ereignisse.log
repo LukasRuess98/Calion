@@ -132,3 +132,5 @@
 2026-12-18 13:42:01 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe8_queue.log); noch nicht fertig: MM-HK0-WP0-T14-hub-minlast0; läuft jetzt: Spur B: MM-HK0-WP0-T14-hub-minlast0
 2026-12-18 13:52:53 | PUNKTENDE | MM-HK0-WP0-T14-hub-minlast0 | Breite 0.059 %, ok, Start-Bilanz n/a, Zweitdurchgang Monate [] (stufe8_queue.log)
 2026-12-18 13:55:19 | LEBENSZEICHEN | - | Spur A: keine Rechnung; Spur B: keine Rechnung
+2026-12-18 13:55:59 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe8_queue.log); noch nicht fertig: nichts; läuft jetzt: keine Rechnung läuft
+2026-12-18 13:55:59 | WARTESCHLANGE FERTIG | - | v14 queue finished -- slot(s) A,B idle (stufe8_queue.log)
