@@ -156,6 +156,23 @@ def timing(ref: pd.DataFrame, t: pd.DataFrame, P: dict) -> dict:
             "charge_in_ref_boiler_h_count": int(ref_boiler.sum())}
 
 
+def minlast_facts(h: pd.DataFrame, P: dict) -> dict:
+    """Gas boiler and its minimum load in one run: hours on / at the minimum load, hours of May-September, hours in which the rest of the need (above the
+    biomass plant and the other non-boiler sources) is below the minimum load (the boiler has to run above the need), starts (off -> on)."""
+    b = h["Q_gasboiler_MW"].to_numpy(float)
+    on = b > 1e-6
+    at_min = on & (np.abs(b - P["boiler_minload_MW"]) < 1e-6)
+    other = (h["Q_chp_MW"] + h["Q_hp_total_MW"] + h["Q_ek_MW"] + h["Q_storage_discharge_MW"] - h["Q_storage_charge_MW"]).to_numpy(float)
+    rest = np.maximum(0.0, need_of(h) - P["bio_cap"] - other)
+    below = on & (rest < P["boiler_minload_MW"] - 1e-9)
+    summer = pd.to_datetime(h["timestamp"]).dt.month.between(5, 9).to_numpy() if "timestamp" in h else np.zeros(len(h), bool)
+    month = pd.to_datetime(h["timestamp"]).dt.month.to_numpy() if "timestamp" in h else np.zeros(len(h), int)
+    return {"hours_on": int(on.sum()), "hours_at_min": int(at_min.sum()), "hours_at_min_summer": int((at_min & summer).sum()),
+            "months_on": [int((on & (month == m)).sum()) for m in range(1, 13)],
+            "hours_rest_below_min": int(below.sum()), "hours_rest_below_min_summer": int((below & summer).sum()),
+            "starts": int((on[1:] & ~on[:-1]).sum() + (1 if len(on) and on[0] else 0)), "boiler_MWh": float(b.sum())}
+
+
 def build(runs: dict, P: dict, end: dict) -> list[dict]:
     out = []
     for hk, site, wp, rid0, rid1 in pairs():
@@ -170,7 +187,7 @@ def build(runs: dict, P: dict, end: dict) -> list[dict]:
         out.append({"HK": hk, "site": site, "WP": wp, "ref": rid0, "run": rid1, "pending": False, "costs": costs, "d_tac": d_tac,
                     "sum_rows": rows_sum(costs),
                     "B_pt": b_pt, "B_lo": float(e["B_lo"]) if e else float("nan"), "B_hi": float(e["B_hi"]) if e else float("nan"),
-                    "phys_ref": phys(h0, P), "phys_t": phys(h1, P), "timing": timing(h0, h1, P),
+                    "phys_ref": phys(h0, P), "phys_t": phys(h1, P), "timing": timing(h0, h1, P), "minlast_ref": minlast_facts(h0, P), "minlast_t": minlast_facts(h1, P),
                     "imprecise": runs[rid0].get("point_status") == "imprecise" or runs[rid1].get("point_status") == "imprecise",
                     "cycles": float(runs[rid1]["TES_cycles"]), "V_m3": float(runs[rid1]["TES_m3"]), "dT_K": runs[rid1].get("TES_dT_K")})
     return out
@@ -308,7 +325,84 @@ def markdown(rows: list[dict], P: dict) -> str:
     pr("Kontrolle: ΔKessel × Brennstoff+CO₂ je MWh − ΔBiomasse × Brennstoff+CO₂ je MWh [€/MWh entladen]",
        lambda r: de(((r["phys_ref"]["boiler_MWh"] - r["phys_t"]["boiler_MWh"]) * P["c_boiler_fc"]
                      - (r["phys_t"]["biomass_MWh"] - r["phys_ref"]["biomass_MWh"]) * P["c_bio_fc"]) / D(r), 1))
+    L += m6(ok, P, hdr)
     return "\n".join(L) + "\n"
+
+
+def fuel_gain_split(r: dict, P: dict) -> dict:
+    """Fuel + CO2 gain of the store per discharged MWh, split into peak cover, minimum-load overhang and storage loss (EUR/MWh_discharged); rest = CHP and the
+    small differences between the split and the measured change of boiler and biomass heat."""
+    d = r["phys_t"]["discharge_MWh"]
+    spread = P["c_boiler_fc"] - P["c_bio_fc"]
+    peak = (r["phys_ref"]["shortfall_MWh"] - r["phys_t"]["shortfall_MWh"]) / d * spread
+    over = (r["phys_ref"]["overhang_MWh"] - r["phys_t"]["overhang_MWh"]) / d * spread
+    loss = -(r["phys_t"]["charge_MWh"] - d) / d * P["c_bio_fc"]
+    total = ((r["phys_ref"]["boiler_MWh"] - r["phys_t"]["boiler_MWh"]) * P["c_boiler_fc"]
+             - (r["phys_t"]["biomass_MWh"] - r["phys_ref"]["biomass_MWh"]) * P["c_bio_fc"]) / d
+    return {"peak": peak, "over": over, "loss": loss, "rest": total - peak - over - loss, "total": total}
+
+
+def price_lines(r: dict) -> dict:
+    """Electricity price and demand charge lines of the store (EUR/a, positive = saved): grid purchase incl. its CO2, sales revenue, demand charge."""
+    c = r["costs"]
+    buy, sell, dem = c["Grid_energy_cost"] + c["split_co2_grid"], c["Grid_sell_revenue"], c["Demand_charge_cost"]
+    return {"buy": buy, "sell": sell, "demand": dem, "sum": buy + sell + dem}
+
+
+def months_txt(r: dict) -> str:
+    """Where the boiler hours of the run without store lie: 'N im Sommer (Mai–September), Betrieb nur in den Monaten ...'."""
+    names = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+    on = [names[i] for i, n in enumerate(r["minlast_ref"]["months_on"]) if n > 0]
+    return f"{r['minlast_ref']['hours_at_min_summer']} davon im Sommer Mai–September, Kesselbetrieb nur in " + ", ".join(on)
+
+
+def m6(ok: list[dict], P: dict, hdr: str) -> list[str]:
+    """M6: one table and ONE sentence: is the value of the hub store mainly the minimum load of the gas boiler, or the electricity price / demand charge?"""
+    D = lambda r: r["phys_t"]["discharge_MWh"]  # noqa: E731
+    L: list[str] = ["", "## M6  Mindestlast des Gaskessels gegen Strompreis und Leistungspreis (Anordnung 2026-12-18, Punkt 1)", "",
+         "Gaskessel: " + f"{P['boiler_cap']:g} MW, Mindestlast {P['boiler_min'] * 100:g} % = {P['boiler_minload_MW']:g} MW (Konfigurationswert). „Restbedarf“ = Bedarf (Last + Netzverlust) minus Biomasse-Grenze minus die "
+         "übrigen Quellen; „Überhang“ = Kesselwärme über dem Restbedarf (der Kessel kann nicht darunter, er verdrängt Biomassewärme; eine Wärmeabfuhr gibt es im Modell nicht, die Dump-Zeile ist 0). "
+         "Sommer = Mai bis September.", "", hdr]
+    pr = lambda name, f: L.append(f"| {name} | " + " | ".join(f(r) for r in ok) + " |")  # noqa: E731
+    pr("Kesselstunden ohne Speicher [h]; davon genau bei Mindestlast; davon im Sommer",
+       lambda r: f"{r['minlast_ref']['hours_on']}; {r['minlast_ref']['hours_at_min']}; {r['minlast_ref']['hours_at_min_summer']}")
+    pr("Kesselstunden ohne Speicher je Monat (Jan … Dez)", lambda r: " ".join(str(x) for x in r["minlast_ref"]["months_on"]))
+    pr("Stunden, in denen der Restbedarf unter der Mindestlast liegt (Kessel über Bedarf) ohne Speicher [h]; davon Sommer",
+       lambda r: f"{r['minlast_ref']['hours_rest_below_min']}; {r['minlast_ref']['hours_rest_below_min_summer']}")
+    pr("Kesselanläufe (aus → an) ohne / mit Speicher [Anzahl/a] (Taktung; das Modell hat keine Anlaufkosten)",
+       lambda r: f"{r['minlast_ref']['starts']} / {r['minlast_t']['starts']}")
+    pr("Kesselwärme ohne Speicher [MWh]; davon Überhang [MWh]; Anteil [%]",
+       lambda r: f"{de(r['phys_ref']['boiler_MWh'], 0)}; {de(r['phys_ref']['overhang_MWh'], 0)}; {de(100 * r['phys_ref']['overhang_MWh'] / r['phys_ref']['boiler_MWh'], 0)}")
+    pr("Brennstoff-Vorteil je entladene MWh [€/MWh] (Gas + CO₂ minus Biomasse + CO₂)", lambda r: de(fuel_gain_split(r, P)["total"], 1))
+    pr("  davon Spitzendeckung", lambda r: de(fuel_gain_split(r, P)["peak"], 1))
+    pr("  davon Mindestlast-Überhang", lambda r: de(fuel_gain_split(r, P)["over"], 1))
+    pr("  davon Speicherverlust (mehr Biomasse zum Laden)", lambda r: de(fuel_gain_split(r, P)["loss"], 1))
+    pr("  Rest (KWK, Rundung)", lambda r: de(fuel_gain_split(r, P)["rest"], 1))
+    pr("Anteil des Überhangs am Brennstoff-Vorteil [%]", lambda r: de(100 * fuel_gain_split(r, P)["over"] / fuel_gain_split(r, P)["total"], 0))
+    pr("Netzstrom + Stromerlös + Leistungspreis zusammen [k€/a]", lambda r: de(price_lines(r)["sum"] / 1e3, 1))
+    pr("  dasselbe je entladene MWh [€/MWh]; Anteil an B [%]",
+       lambda r: f"{de(price_lines(r)['sum'] / D(r), 1)}; " + (de(100 * price_lines(r)['sum'] / r['B_pt'], 1) if r['B_pt'] > 1e4 else "– (B nahe 0)"))
+    hub = [r for r in ok if r["site"] == "hub" and r["WP"] == 0]
+    if hub:
+        both = lambda f: " / ".join(f(r) for r in hub)  # noqa: E731
+        g = {r["HK"]: fuel_gain_split(r, P) for r in hub}
+        months = sorted({m + 1 for r in hub for m, n in enumerate(r["minlast_ref"]["months_on"]) if n > 0})
+        winter = all(m in (10, 11, 12, 1, 2, 3, 4) for m in months)
+        when = "alle im Winterhalbjahr, nur Oktober bis April, keine von Mai bis September" if winter else "in den Monaten " + ", ".join(str(m) for m in months)
+        q4 = lambda r, k: de(100 * r["timing"][k][3] / sum(r["timing"][k]), 0)  # noqa: E731
+        lo = max(abs(price_lines(r)["sum"]) for r in hub) / 1e3
+        L += ["", "**Antwort in einem Satz:** Der Speicherwert am Hub kommt überwiegend aus der Mindestlast des Gaskessels und nicht aus Strom- oder Leistungspreis. In "
+              + both(lambda r: r["HK"]) + " liegen " + both(lambda r: str(r["minlast_ref"]["hours_at_min"])) + " von " + both(lambda r: str(r["minlast_ref"]["hours_on"]))
+              + " Kesselstunden genau auf der Mindestlast von " + de(P["boiler_minload_MW"], 1) + " MW (" + when + ": Stunden knapp über der Biomassegrenze von "
+              + de(P["bio_cap"], 1) + " MW, keine Sommerstunden mit Bedarf unter der Mindestlast), " + both(lambda r: de(r["phys_ref"]["overhang_MWh"], 0)) + " von "
+              + both(lambda r: de(r["phys_ref"]["boiler_MWh"], 0)) + " MWh Kesselwärme (" + both(lambda r: de(100 * r["phys_ref"]["overhang_MWh"] / r["phys_ref"]["boiler_MWh"], 0))
+              + " %) sind Überhang, der " + both(lambda r: de(g[r["HK"]]["over"], 0)) + " von " + both(lambda r: de(g[r["HK"]]["total"], 0))
+              + " €/MWh (" + both(lambda r: de(100 * g[r["HK"]]["over"] / g[r["HK"]]["total"], 0)) + " %) des Brennstoff-Vorteils je entladener MWh ausmacht; der Speicher senkt die Kesselanläufe von "
+              + both(lambda r: str(r["minlast_ref"]["starts"])) + " auf " + both(lambda r: str(r["minlast_t"]["starts"])) + " je Jahr. Netzstrom, Stromerlös und Leistungspreis zusammen "
+              + "ergeben höchstens " + de(lo, 1) + " k€/a (" + both(lambda r: de(100 * abs(price_lines(r)["sum"]) / r["B_pt"], 1)) + " % von B), Dump gibt es nicht, und Laden und Entladen "
+              + "liegen mit " + both(lambda r: q4(r, "charge_by_q")) + " % bzw. " + both(lambda r: q4(r, "discharge_by_q")) + " % in den teuersten 25 % der Stunden (mittlerer Preis "
+              + both(lambda r: de(r["timing"]["price_at_charge"], 0)) + " beim Laden, " + both(lambda r: de(r["timing"]["price_at_discharge"], 0)) + " €/MWh beim Entladen): kein Preisgeschäft."]
+    return L
 
 
 def write_csv(rows: list[dict]) -> None:
@@ -322,6 +416,8 @@ def write_csv(rows: list[dict]) -> None:
         d.update({"cost_" + k: v for k, v in r["costs"].items()})
         d.update({"phys_ref_" + k: v for k, v in r["phys_ref"].items()})
         d.update({"phys_t_" + k: v for k, v in r["phys_t"].items()})
+        d.update({"minlast_ref_" + k: v for k, v in r["minlast_ref"].items()})
+        d.update({"minlast_t_" + k: v for k, v in r["minlast_t"].items()})
         for k, v in r["timing"].items():
             if isinstance(v, list):
                 d.update({f"timing_{k}_{i + 1}": x for i, x in enumerate(v)})

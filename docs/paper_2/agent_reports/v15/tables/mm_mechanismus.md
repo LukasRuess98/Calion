@@ -138,3 +138,25 @@ Hebel hinter den Zeilen (je entladene MWh):
 | Wärmepumpenwärme mehr je entladene MWh [MWh] | 0,00 | 0,00 | 0,80 | 0,00 | 0,00 | 0,74 |
 | Speicherverlust je entladene MWh [MWh] | 0,22 | 0,23 | 0,32 | 0,19 | 0,19 | 0,26 |
 | Kontrolle: ΔKessel × Brennstoff+CO₂ je MWh − ΔBiomasse × Brennstoff+CO₂ je MWh [€/MWh entladen] | 127,5 | 133,8 | 210,6 | 132,1 | 133,3 | 202,9 |
+
+## M6  Mindestlast des Gaskessels gegen Strompreis und Leistungspreis (Anordnung 2026-12-18, Punkt 1)
+
+Gaskessel: 13 MW, Mindestlast 10 % = 1.3 MW (Konfigurationswert). „Restbedarf“ = Bedarf (Last + Netzverlust) minus Biomasse-Grenze minus die übrigen Quellen; „Überhang“ = Kesselwärme über dem Restbedarf (der Kessel kann nicht darunter, er verdrängt Biomassewärme; eine Wärmeabfuhr gibt es im Modell nicht, die Dump-Zeile ist 0). Sommer = Mai bis September.
+
+| Zeile | HK0 Hub WP0 | HK0 Hub WP1 | HK0 Quelle WP1 | HK2 Hub WP0 | HK2 Hub WP1 | HK2 Quelle WP1 |
+|---|---|---|---|---|---|---|
+| Kesselstunden ohne Speicher [h]; davon genau bei Mindestlast; davon im Sommer | 529; 503; 0 | 529; 503; 0 | 529; 503; 0 | 484; 464; 0 | 484; 463; 0 | 484; 463; 0 |
+| Kesselstunden ohne Speicher je Monat (Jan … Dez) | 181 125 29 7 0 0 0 0 0 3 74 110 | 181 125 29 7 0 0 0 0 0 3 74 110 | 181 125 29 7 0 0 0 0 0 3 74 110 | 167 117 27 6 0 0 0 0 0 2 67 98 | 167 117 27 6 0 0 0 0 0 2 67 98 | 167 117 27 6 0 0 0 0 0 2 67 98 |
+| Stunden, in denen der Restbedarf unter der Mindestlast liegt (Kessel über Bedarf) ohne Speicher [h]; davon Sommer | 503; 0 | 503; 0 | 503; 0 | 464; 0 | 464; 0 | 464; 0 |
+| Kesselanläufe (aus → an) ohne / mit Speicher [Anzahl/a] (Taktung; das Modell hat keine Anlaufkosten) | 121 / 6 | 121 / 6 | 121 / 49 | 115 / 6 | 115 / 5 | 115 / 43 |
+| Kesselwärme ohne Speicher [MWh]; davon Überhang [MWh]; Anteil [%] | 693; 370; 53 | 693; 370; 53 | 693; 370; 53 | 633; 346; 55 | 633; 346; 55 | 633; 346; 55 |
+| Brennstoff-Vorteil je entladene MWh [€/MWh] (Gas + CO₂ minus Biomasse + CO₂) | 127,5 | 133,8 | 210,6 | 132,1 | 133,3 | 202,9 |
+|   davon Spitzendeckung | 59,6 | 61,7 | 51,8 | 59,8 | 60,1 | 47,9 |
+|   davon Mindestlast-Überhang | 73,9 | 76,6 | 106,1 | 77,0 | 77,5 | 104,5 |
+|   davon Speicherverlust (mehr Biomasse zum Laden) | -5,7 | -5,9 | -8,4 | -5,0 | -5,0 | -6,8 |
+|   Rest (KWK, Rundung) | -0,3 | 1,4 | 61,1 | 0,4 | 0,7 | 57,3 |
+| Anteil des Überhangs am Brennstoff-Vorteil [%] | 58 | 57 | 50 | 58 | 58 | 51 |
+| Netzstrom + Stromerlös + Leistungspreis zusammen [k€/a] | -0,7 | 0,4 | -30,4 | 0,1 | 0,3 | -33,2 |
+|   dasselbe je entladene MWh [€/MWh]; Anteil an B [%] | -2,4; -2,0 | 1,2; 1,0 | -156,7; – (B nahe 0) | 0,3; 0,2 | 0,9; 0,7 | -174,0; – (B nahe 0) |
+
+**Antwort in einem Satz:** Der Speicherwert am Hub kommt überwiegend aus der Mindestlast des Gaskessels und nicht aus Strom- oder Leistungspreis. In HK0 / HK2 liegen 503 / 464 von 529 / 484 Kesselstunden genau auf der Mindestlast von 1,3 MW (alle im Winterhalbjahr, nur Oktober bis April, keine von Mai bis September: Stunden knapp über der Biomassegrenze von 3,3 MW, keine Sommerstunden mit Bedarf unter der Mindestlast), 370 / 346 von 693 / 633 MWh Kesselwärme (53 / 55 %) sind Überhang, der 74 / 77 von 128 / 132 €/MWh (58 / 58 %) des Brennstoff-Vorteils je entladener MWh ausmacht; der Speicher senkt die Kesselanläufe von 121 / 115 auf 6 / 6 je Jahr. Netzstrom, Stromerlös und Leistungspreis zusammen ergeben höchstens 0,7 k€/a (2,0 / 0,2 % von B), Dump gibt es nicht, und Laden und Entladen liegen mit 51 / 50 % bzw. 56 / 58 % in den teuersten 25 % der Stunden (mittlerer Preis 121 / 124 beim Laden, 130 / 132 €/MWh beim Entladen): kein Preisgeschäft.

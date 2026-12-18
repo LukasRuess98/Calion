@@ -87,3 +87,24 @@ def test_real_runs_reconcile_and_b_lies_in_the_certified_interval():
         assert abs(r["costs"]["fuel_split_residual"]) < 1000.0                    # < 1 kEUR/a of the fuel and CO2 rows left unexplained by the class split
         s, o = r["phys_ref"]["shortfall_MWh"], r["phys_ref"]["overhang_MWh"]
         assert s + o == pytest.approx(r["phys_ref"]["boiler_MWh"])
+
+
+def test_minimum_load_facts_count_hours_months_and_starts():
+    # hour 1 (Jan): boiler at its minimum 1.3 MW, need 3.6 -> rest 0.3 < 1.3 ; hour 2 (Jan): boiler off ; hour 3 (Jan): boiler on at 2.0 (rest 2.0) ; hour 4 (Jul): off
+    h = frame([dict(Q_demand_total_MW=3.4, Q_loss_total_MW=0.2, Q_gasboiler_MW=1.3, Q_biomass_MW=2.3),
+               dict(Q_demand_total_MW=2.0, Q_loss_total_MW=0.2, Q_biomass_MW=2.2),
+               dict(Q_demand_total_MW=5.0, Q_loss_total_MW=0.3, Q_gasboiler_MW=2.0, Q_biomass_MW=3.3),
+               dict(Q_demand_total_MW=1.0, Q_loss_total_MW=0.1, Q_biomass_MW=1.1)])
+    h["timestamp"] = pd.to_datetime(["2025-01-01 00:00", "2025-01-01 01:00", "2025-01-01 02:00", "2025-07-01 00:00"])
+    f = mm.minlast_facts(h, P)
+    assert f["hours_on"] == 2 and f["hours_at_min"] == 1 and f["hours_rest_below_min"] == 1 and f["starts"] == 2
+    assert f["hours_at_min_summer"] == 0 and f["months_on"][0] == 2 and sum(f["months_on"]) == 2 and f["boiler_MWh"] == pytest.approx(3.3)
+
+
+def test_fuel_gain_split_adds_up_to_the_measured_gain():
+    ref = {"shortfall_MWh": 300.0, "overhang_MWh": 400.0, "boiler_MWh": 700.0, "biomass_MWh": 13000.0, "charge_MWh": 0.0}
+    t = {"shortfall_MWh": 0.0, "overhang_MWh": 0.0, "boiler_MWh": 0.0, "biomass_MWh": 13000.0 + 700.0 + 50.0, "charge_MWh": 350.0, "discharge_MWh": 300.0}
+    g = mm.fuel_gain_split({"phys_ref": ref, "phys_t": t}, P)
+    assert g["peak"] + g["over"] + g["loss"] + g["rest"] == pytest.approx(g["total"])
+    assert g["over"] / g["peak"] == pytest.approx(400.0 / 300.0)
+    assert g["loss"] == pytest.approx(-(350.0 - 300.0) / 300.0 * P["c_bio_fc"])
