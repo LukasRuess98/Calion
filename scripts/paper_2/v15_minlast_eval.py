@@ -116,18 +116,19 @@ def markdown(rows: list[dict], var: str = VAR) -> str:
     if v25:
         L += ["", "## L2  Verschiebung gegen die Basis (Mindestlast 10 %)", "",
               "Differenz zweier unabhängig gerechneter Intervalle: [lo − hi; hi − lo]; „aufgelöst“ heißt: 0 liegt nicht im Intervall. Mindestlast 25 % heißt: wenn der Kessel läuft, liefert er mindestens 3,25 MW "
-              "(Basis 1,3 MW). Tank und Anschluss (A_tank + A_conn) sind in allen Fällen gleich, die Verschiebung von S_T ist die Verschiebung des Betriebswerts B.", "",
-              "| HK | ΔS_T (25 % − Basis) [k€/a] | aufgelöst | Urteil bleibt wie Basis | Betrieb B Basis → 25 % [k€/a] | B/MWh entladen Basis → 25 % [€/MWh] |", "|---|---|---|---|---|---|"]
+              "(Basis 1,3 MW). Der Tank (A_tank) ist in allen Fällen gleich. Der Anschluss (A_conn) hängt an der genutzten Spitze und ist dort höher, wo sie steigt (Spalte A_tank + A_conn); "
+              "die Verschiebung von S_T ist die Verschiebung des Betriebswerts B abzüglich der Verschiebung von A_conn.", "",
+              "| HK | ΔS_T (25 % − Basis) [k€/a] | aufgelöst | Urteil bleibt wie Basis | Betrieb B Basis → 25 % [k€/a] | A_tank + A_conn Basis → 25 % [k€/a] | B/MWh entladen Basis → 25 % [€/MWh] |", "|---|---|---|---|---|---|---|"]
         by = {(r["HK"], r["variant"]): r for r in done}
         for hk in ("HK0", "HK2"):
             b, r = by.get((hk, "base")), by.get((hk, var))
             if b is None or r is None:
-                L.append(f"| {hk} | **ausstehend** | | | | |")
+                L.append(f"| {hk} | **ausstehend** | | | | | |")
                 continue
             lo, hi = r["S_T_lo"] - b["S_T_hi"], r["S_T_hi"] - b["S_T_lo"]
             qb, qr = b["discharged_MWh"], r["discharged_MWh"]
             L.append(f"| {hk} | {iv(lo, hi)} | {'ja' if (lo > 0 or hi < 0) else 'nein'} | {'ja' if r['verdict'] == b['verdict'] else 'NEIN'} | "
-                     f"{iv(b['B_lo'], b['B_hi'])} → {iv(r['B_lo'], r['B_hi'])} | {iv(b['B_lo'] / qb, b['B_hi'] / qb, 1, 1)} → {iv(r['B_lo'] / qr, r['B_hi'] / qr, 1, 1)} |")
+                     f"{iv(b['B_lo'], b['B_hi'])} → {iv(r['B_lo'], r['B_hi'])} | {de((b['A_tank_EUR'] + b['A_conn_EUR']) / 1e3)} → {de((r['A_tank_EUR'] + r['A_conn_EUR']) / 1e3)} | {iv(b['B_lo'] / qb, b['B_hi'] / qb, 1, 1)} → {iv(r['B_lo'] / qr, r['B_hi'] / qr, 1, 1)} |")
         L += l3(done, var)
         return "\n".join(L) + "\n"
     L += ["", "## L2  Wie viel vom Basiswert an der Mindestlast hängt", "",
