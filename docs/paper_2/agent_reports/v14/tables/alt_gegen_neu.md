@@ -12,20 +12,20 @@ Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). v13 = `runs_v12.csv` ü
 |---|---|---|---|---|---|---|---|---|
 | SB-HK0-WP0-T0-none | no_hp | nur Datenfix (A1) | – | [23.220; 23.242] | [23.099; 23.121] | [-0.143; -0.099] | ja | -121.1 |
 | SB-HK0-WP0-T146-hub | no_hp | Datenfix (A1) + einheitlicher Anschluss 50 MW (A5) | 94.9 → 50.0 | [23.148; 23.185] | [22.925; 22.965] | [-0.260; -0.184] | ja | -220.2 |
-| SB-HK0-WP8-T0-none | yes | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [23.114; 23.133] | [22.935; 22.955] | [-0.198; -0.159] | ja | -178.2 |
-| SB-HK0-WP8-T146-hub | yes | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 94.9 → 50.0 | [23.076; 23.116] | [22.799; 22.864] | [-0.316; -0.212] | ja | -251.7 |
-| SB-HK0-WP8-T146-source | yes | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [23.541; 23.555] | [22.990; 23.001] | [-0.565; -0.540] | ja | -553.7 |
+| SB-HK0-WP8-T0-none | confirmed | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [23.114; 23.133] | [22.935; 22.955] | [-0.198; -0.159] | ja | -178.2 |
+| SB-HK0-WP8-T146-hub | confirmed | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 94.9 → 50.0 | [23.076; 23.116] | [22.799; 22.864] | [-0.316; -0.212] | ja | -251.7 |
+| SB-HK0-WP8-T146-source | confirmed | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [23.541; 23.555] | [22.990; 23.001] | [-0.565; -0.540] | ja | -553.7 |
 | SB-HK2-WP0-T0-none | no_hp | nur Datenfix (A1) | – | [24.669; 24.705] | [24.559; 24.599] | [-0.146; -0.070] | ja | -106.4 |
 | SB-HK2-WP0-T146-hub | no_hp | Datenfix (A1) + einheitlicher Anschluss 50 MW (A5) | 146.0 → 50.0 | [24.757; 24.760] | [24.216; 24.219] | [-0.543; -0.538] | ja | -540.4 |
-| SB-HK2-WP8-T0-none | yes | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [24.016; 24.051] | [23.748; 23.781] | [-0.304; -0.235] | ja | -270.8 |
-| SB-HK2-WP8-T146-hub | yes | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [24.172; 24.181] | [23.491; 23.502] | [-0.691; -0.670] | ja | -679.1 |
-| SB-HK2-WP8-T146-source | yes | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [24.247; 24.265] | [23.806; 23.823] | [-0.459; -0.423] | ja | -441.9 |
+| SB-HK2-WP8-T0-none | confirmed | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [24.016; 24.051] | [23.748; 23.781] | [-0.304; -0.235] | ja | -270.8 |
+| SB-HK2-WP8-T146-hub | confirmed | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [24.172; 24.181] | [23.491; 23.502] | [-0.691; -0.670] | ja | -679.1 |
+| SB-HK2-WP8-T146-source | confirmed | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | 146.0 → 50.0 | [24.247; 24.265] | [23.806; 23.823] | [-0.459; -0.423] | ja | -441.9 |
 | SB-HK2RL35-WP0-T0-none | no_hp | nur Datenfix (A1) | – | [22.932; 22.953] | [22.809; 22.836] | [-0.144; -0.096] | ja | -117.0 |
 | SB-HK2RL35-WP0-T146-hub | no_hp | Datenfix (A1) + einheitlicher Anschluss 50 MW (A5) | – | – | – | **v13 fehlt** | – | – |
-| SB-HK2RL35-WP8-T0-none | yes | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [22.571; 22.598] | [22.261; 22.289] | [-0.337; -0.282] | ja | -309.2 |
-| SB-HK2RL35-WP8-T146-hub | yes | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | – | – | – | **v13 fehlt** | – | – |
+| SB-HK2RL35-WP8-T0-none | confirmed | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [22.571; 22.598] | [22.261; 22.289] | [-0.337; -0.282] | ja | -309.2 |
+| SB-HK2RL35-WP8-T146-hub | confirmed | Datenfix (A1) + Modellfix (A2, A3) + Anschluss 50 MW (A5) | – | – | – | **v13 fehlt** | – | – |
 | SB-HK2RL40-WP0-T0-none | no_hp | nur Datenfix (A1) | – | [23.338; 23.360] | [23.217; 23.242] | [-0.144; -0.096] | ja | -118.2 |
-| SB-HK2RL40-WP8-T0-none | yes | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [22.922; 22.951] | [22.636; 22.676] | [-0.315; -0.247] | ja | -275.0 |
+| SB-HK2RL40-WP8-T0-none | confirmed | Datenfix (A1) + Modellfix Wärmepumpe (A2 Quellgrenze, A3 COP-Senkeneintritt) | – | [22.922; 22.951] | [22.636; 22.676] | [-0.315; -0.247] | ja | -275.0 |
 
 ## B  Abgeleitete Größen: Wärmepumpenwert, Speicherwert, Interaktion (k€/a)
 

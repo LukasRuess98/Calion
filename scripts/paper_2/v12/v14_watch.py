@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 LAUNCH = ROOT / "output" / "v14" / "_launch"
 EVENTS = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "ereignisse.log"
+WRG_CONFIRMED_FILE = ROOT / "docs" / "paper_2" / "agent_reports" / "v14" / "WRG_UNIT_CONFIRMED.txt"     # author's answer on the WRG1Q_MW unit
 STATE = LAUNCH / "watch_state.json"
 HEART = LAUNCH / "watch_heartbeat.txt"
 ERRLOG = LAUNCH / "watch_errors.log"
@@ -146,7 +147,7 @@ def b2_event(done_clean: dict, out: Path = OUT) -> str | None:
         verdict = (" Intervalle getrennt: Quelle niedrigere Kosten." if us < lh else " Intervalle getrennt: Hub niedrigere Kosten." if uh < ls
                    else " Intervalle überlappen.")
     return ("beide B2-Punkte fertig, Standortfrage (RQ2) mit den korrigierten Daten ablesbar: " + "; ".join(txt) + "." + verdict
-            + " UNTER VORBEHALT: Einheit von WRG1Q_MW unbestätigt (wrg_unit_unconfirmed).")
+            + " " + ("Einheit von WRG1Q_MW vom Autor bestätigt (2026-12-18)." if (WRG_CONFIRMED_FILE.exists()) else "UNTER VORBEHALT: Einheit von WRG1Q_MW unbestätigt (wrg_unit_unconfirmed)."))
 
 
 def load_state() -> dict:

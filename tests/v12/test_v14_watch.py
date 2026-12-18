@@ -77,7 +77,8 @@ def test_offsets_no_loss_no_duplicates_after_restart(tmp_path, monkeypatch):
     assert [g.split(" | ")[1] for g in vw.collect(st2, logs, tmp_path)] == ["WARTESCHLANGE FERTIG"]
 
 
-def test_b2_finished_event_with_both_intervals(tmp_path):
+def test_b2_finished_event_with_both_intervals(tmp_path, monkeypatch):
+    monkeypatch.setattr(vw, "WRG_CONFIRMED_FILE", tmp_path / "no_such_file.txt")          # unit unconfirmed: the message carries the reservation
     logs = make_logs(tmp_path)
     for pt, (lb, ub) in zip(vw.B2, ((100.0, 110.0), (120.0, 130.0))):
         d = tmp_path / pt
@@ -93,6 +94,23 @@ def test_b2_finished_event_with_both_intervals(tmp_path):
     b2 = [g for g in got if "B2 FERTIG" in g]
     assert len(b2) == 1 and "RQ2" in b2[0] and "Intervalle getrennt: Hub niedrigere Kosten" in b2[0] and "UNTER VORBEHALT" in b2[0]
     assert not any("B2 FERTIG" in l for l in vw.collect(st, logs, tmp_path))      # once
+
+
+def test_b2_message_after_unit_confirmation(tmp_path, monkeypatch):
+    conf = tmp_path / "WRG_UNIT_CONFIRMED.txt"
+    conf.write_text("confirmed by the author", encoding="utf-8")
+    monkeypatch.setattr(vw, "WRG_CONFIRMED_FILE", conf)
+    logs = make_logs(tmp_path)
+    for pt, (lb, ub) in zip(vw.B2, ((100.0, 110.0), (120.0, 130.0))):
+        d = tmp_path / pt
+        d.mkdir()
+        (d / "weg_ab.json").write_text(json.dumps({"year_final": {"bound_EUR": lb, "incumbent_EUR": ub, "width_pct": 0.05}}), encoding="utf-8")
+    st = {"offsets": {}, "done_clean": {}, "b2_reported": False, "queue_missing": {}, "pending_push": False}
+    logs["stufe2_queue.log"].write_text(
+        "[2026-12-08 20:00:00] SB SB-HK2-WP8-T146-hub done rc=0 width 0.05 % ok start_R optimal second-pass months []\n"
+        "[2026-12-08 23:00:00] SB SB-HK2-WP8-T146-source done rc=0 width 0.05 % ok start_R optimal second-pass months []\n", encoding="utf-8")
+    b2 = [g for g in vw.collect(st, logs, tmp_path) if "B2 FERTIG" in g]
+    assert len(b2) == 1 and "vom Autor bestätigt" in b2[0] and "UNTER VORBEHALT" not in b2[0]
 
 
 def test_failed_b2_point_does_not_count_as_done(tmp_path):

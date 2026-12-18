@@ -1,0 +1,9 @@
+Antwort des Autors (Lukas), 2026-12-18, auf die Frage nach der Einheit von WRG1Q_MW (Spalte `WRG1Q MW`, Stadtbach-Abwaermereihe der Waermepumpe):
+
+  "dann das bestaetigen"
+
+Bestaetigt wurde die Aussage: Die Einheit ist MW, nicht kW. Grundlage (docs/paper_2/agent_reports/v14/tables/wrg1q_herkunft.md): Spaltenkopf MW; als kW waere die Reihe
+68,7 MWh/a statt 68,7 GWh/a und rund 800-mal kleiner als das gesamte MAN-Abwaermekataster 2023 (56,5 GWh/a); die Aggregation 15 min -> Stunde ist ein Mittelwert, kein Summieren.
+
+Nicht belegt (Entscheidung des Autors, kein Dokumentennachweis): Die Rohreihe selbst hat keine Dokumentation; ein Faktor 1/4 (Reihe als Summe ueber vier Viertelstunden)
+ist aus dem Repository weder belegt noch widerlegt. Wirkung nur auf Stadtbach-Punkte mit Waermepumpe (WP8); Memmingen nutzt seit v15 eine Luft-Waermepumpe ohne Abwaermereihe.

@@ -21,7 +21,7 @@ Results: output/v14/stufe1/SB/<point>/ ; log output/v14/_launch/stufe1d_queue.lo
 Release stages (author, 2026-12-06): `--release no-wp` takes only the points WITHOUT a heat pump and without a store (WP0-T0 of HK0, HK2,
 HK2RL40, HK2RL35; they do not depend on WRG1Q_MW) and no B5; the WP points stay locked until the unit of WRG1Q_MW is clarified.
 `--release stage2` (author, 2026-12-06, after the no-wp points): WP0-T146-hub of HK2 and HK0 first (50 MW connection, no heat pump), then B1 to B3
-with WP8 UNDER RESERVATION (unit of WRG1Q_MW unconfirmed: runs_log.py marks every heat-pump point wrg_unit_unconfirmed = yes in runs_v14.csv until
+with WP8 UNDER RESERVATION (unit of WRG1Q_MW was unconfirmed until the author's answer 2026-12-18, WRG_UNIT_CONFIRMED.txt; runs_log.py marked every heat-pump point wrg_unit_unconfirmed = yes in runs_v14.csv until
 the author's answer is stored), then B4 WP8 (author, later the same day): RL35-WP8-T0 BEFORE B5 (it is the last point of the shared queue, so the
 lane that would otherwise wait for B2 takes it), B5 at the better site of B2, RL40-WP8-T0 AFTER B5 (POSTQ). Started with
 `--after-log <log of the no-wp queue>`: each lane waits until the same lane of that queue has logged "queue empty", so no lane idles and

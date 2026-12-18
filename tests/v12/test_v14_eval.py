@@ -50,7 +50,7 @@ def test_flag_agrees_with_runs_log():
 
 def test_missing_points_are_pending_not_errors():
     r = v14.storage_row({}, "HK2RL35", "hub", 8)
-    assert r["status"] == "ausstehend" and "B5" in r["pending"] and r["wrg_unit_unconfirmed"] == "yes"
+    assert r["status"] == "ausstehend" and "B5" in r["pending"] and r["wrg_unit_unconfirmed"] == ("confirmed" if v14.WRG_CONFIRMED.exists() else "yes")
     r0 = v14.storage_row({}, "HK2RL35", "hub", 0)
     assert r0["status"] == "ausstehend" and "B7" in r0["pending"] and r0["wrg_unit_unconfirmed"] == "no_hp"
     assert v14.storage_row({}, "HK0", "source", 8)["pending"].startswith("B3")
@@ -78,7 +78,7 @@ def test_every_solved_row_splits_exactly_and_reconciles(rows):
             assert abs(r["recon_dev_EUR"]) < 1.0, r["id"]               # model annuity = measured investment rows
         assert r["cap_asrun_MW"] == pytest.approx(50.0)                 # A5: fixed connection of every v14 storage point
         assert r["P_used_MW"] <= r["cap_asrun_MW"] + 1e-6
-        assert r["wrg_unit_unconfirmed"] == ("no_hp" if r["WP_MW"] == 0 else "yes")
+        assert r["wrg_unit_unconfirmed"] == ("no_hp" if r["WP_MW"] == 0 else ("confirmed" if v14.WRG_CONFIRMED.exists() else "yes"))
 
 
 @needs_v14

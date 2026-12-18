@@ -12,8 +12,8 @@ Writes into docs/paper_2/agent_reports/v14/tables/:
   alt_gegen_neu.md / .csv        v13 against v14 per comparable point (effect of data fix and model fix as far as the points isolate it)
   abgleich_kostenzeilen.csv      reconciliation of A_tank + A_conn with the measured investment rows (must be < 1 EUR)
 
-Rules carried over from the orders: every point with a heat pump carries `wrg_unit_unconfirmed` (yes | no_hp | confirmed) until the author
-confirms the unit of WRG1Q_MW; Memmingen is locked (not evaluated); points not solved yet appear as "ausstehend" with their block label
+Rules carried over from the orders: every point with a heat pump carries `wrg_unit_unconfirmed` (yes | no_hp | confirmed); "confirmed" since the author
+confirmed the unit of WRG1Q_MW (2026-12-18, WRG_UNIT_CONFIRMED.txt); Memmingen is locked (not evaluated); points not solved yet appear as "ausstehend" with their block label
 (B3 = SB-HK0-WP8-T146-source, B5 = SB-HK2RL35-WP8-T146-hub, B7 = SB-HK2RL35-WP0-T146-hub) and are filled in by re-running this script.
 
 v14 specifics: the storage connection is a FIXED input of 50 MW for every storage point (A5, no -cap variants), the tank is charged with the
@@ -42,6 +42,10 @@ CSV14 = V14_DIR / "runs_v14.csv"
 OUT = V14_DIR / "tables"
 V13_TABLES = ROOT / "docs" / "paper_2" / "agent_reports" / "v13" / "tables"
 WRG_CONFIRMED = V14_DIR / "WRG_UNIT_CONFIRMED.txt"
+# flag text of the heat-pump points in the table headers; follows the confirmation file (author answer 2026-12-18)
+WRG_FLAG_HP = "confirmed" if WRG_CONFIRMED.exists() else "yes"
+WRG_FLAG_TXT = ("Einheit MW von Lukas am 2026-12-18 bestätigt, Entscheidung des Autors, kein Dokumentbeleg; siehe WRG_UNIT_CONFIRMED.txt"
+                if WRG_CONFIRMED.exists() else "Einheit von WRG1Q_MW nicht bestätigt")
 NET = "SB"
 HPW = 8                 # heat-pump size [MW] of the HP points (SB 8; v15_eval sets Memmingen 1)
 E_TES = 146             # tank energy [MWh] of the storage points (SB 146; Memmingen 14)
@@ -407,7 +411,7 @@ def markdown_endtabelle(rows: list[dict], isr: list[dict], sr: list[dict]) -> st
          "(2) Der Tank wird in jedem v14-Lauf degressiv bepreist; Variante (i) wie gerechnet = Variante (ii) beim Tank, sie unterscheiden sich nur in der Anbindung "
          "(50 MW gegen genutzte Spitze). (3) **Variante (ii) führt**: Anbindung = tatsächlich genutzte Höchstleistung max(Q_lade + Q_entlade). Variante (iii) (ΔT-skalierte Leitungsgrenze) entfällt, "
          "weil kein Lauf mehr als 50 MW nutzen kann. (4) **Bindet der Anschluss** (Spalte „h am Limit“ > 0), ist der Speicherwert eine Untergrenze dessen, was ein größerer Anschluss brächte; "
-         "die Aussage „Anschluss 50 MW reicht“ ist dann nicht belegt. (5) Punkte mit Wärmepumpe tragen `wrg_unit_unconfirmed = yes` (Einheit von WRG1Q_MW nicht bestätigt), WP0 `no_hp`.\n",
+         "die Aussage „Anschluss 50 MW reicht“ ist dann nicht belegt. (5) Punkte mit Wärmepumpe tragen `wrg_unit_unconfirmed = " + WRG_FLAG_HP + "` (" + WRG_FLAG_TXT + "), WP0 `no_hp`.\n",
          "**Zyklenstrafe:** 2 €/MWh ohne Quelle. Hauptergebnis ist das Intervall **mit** Strafe; daneben je Punkt die Punktschätzung **ohne** Strafe = (UB_ref − UB_T) + Preisverschiebung + Strafe "
          "— eine Punktschätzung auf Basis der besten bekannten Lösungen, keine Schranke.\n",
          head_status(rows, isr) + "\n"]
@@ -472,7 +476,7 @@ def markdown_hk2rl(rl: dict) -> str:
     L = ["# HK2-RL v14 — konstanter Rücklauf 40 / 35 °C (Vorlauf = HK2-Heizkurve)\n",
          "Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). M€/a bzw. GWh/a, Intervalle aus den zertifizierten Schranken. Der HK2-Nachteil ist TAC(HK2) − TAC(HK0) ohne Speicher; „verbleibt“ ist der Anteil davon, "
          "der bei der jeweiligen Rücklaufstufe noch besteht. **Stunden mit voller Einspeiseleitung** = Stunden, in denen mindestens eine der drei Einspeiseleitungen (AVA, BMHKW, GT-Ost → Ost) mit ≥ 99 % ihres "
-         "Massenstromlimits läuft; je Leitung darunter. **SCOP** = Jahreswärme der Wärmepumpe / Jahresstrom (`HP_SCOP`, ohne Speicher). WP-Punkte (WP8) tragen `wrg_unit_unconfirmed = yes`; "
+         "Massenstromlimits läuft; je Leitung darunter. **SCOP** = Jahreswärme der Wärmepumpe / Jahresstrom (`HP_SCOP`, ohne Speicher). WP-Punkte (WP8) tragen `wrg_unit_unconfirmed = " + WRG_FLAG_HP + "`; "
          "WP0 `no_hp`. Es gibt in v14 keinen RL40-Speicherpunkt; RL35 hat zwei Hub-Speicherpunkte (B5 WP8, B7 WP0).\n",
          "| Größe | " + " | ".join(c["label"] for c in cols.values()) + " |", "|---|" + "---|" * len(cols)]
 
@@ -483,7 +487,7 @@ def markdown_hk2rl(rl: dict) -> str:
         return c.get(f"status_WP{wp}") == "ok"
 
     for wp in (0, 8):
-        tag = f"WP{wp}-T0" + ("  (wrg_unit_unconfirmed = yes)" if wp else "  (no_hp)")
+        tag = f"WP{wp}-T0" + (f"  (wrg_unit_unconfirmed = {WRG_FLAG_HP})" if wp else "  (no_hp)")
         line(f"**{tag}**", lambda c: "")
         line(f"TAC WP{wp}-T0 [M€/a]", lambda c, wp=wp: iv_m(Iv(c[f"TAC_WP{wp}"].lb, c[f"TAC_WP{wp}"].ub)) + (" (imprecise)" if c[f"imprecise_WP{wp}"] else "") if ok(c, wp) else "ausstehend")
         line("TAC − TAC(HK0) [M€/a]", lambda c, wp=wp: iv_m(c.get(f"d_vs_HK0_WP{wp}")) if ok(c, wp) else "–")

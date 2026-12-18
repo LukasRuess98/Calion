@@ -212,7 +212,7 @@ def _e(x, d=0) -> str:
 def markdown_sb_gegen_mm(cmp_rows: list[dict]) -> str:
     L = ["# Stadtbach gegen Memmingen: Speicherwert je MWh Kapazität (v15, Teil D)\n",
          "Erzeugt von `scripts/paper_2/v15_eval.py` (ohne Solver). Beide Netze: Variante (ii), Referenz = gleiches Design ohne Speicher. Stadtbach: 146 MWh, Anschluss 50 MW (C-Rate 0,34 1/h); "
-         "Memmingen: 14 MWh, Anschluss 4,8 MW (C-Rate 0,34 1/h). Wärmepumpe: Stadtbach 8 MW mit Abwärmequelle (`wrg_unit_unconfirmed = yes`), Memmingen 1 MW Luft-Wasser (`air_source`). "
+         "Memmingen: 14 MWh, Anschluss 4,8 MW (C-Rate 0,34 1/h). Wärmepumpe: Stadtbach 8 MW mit Abwärmequelle (`wrg_unit_unconfirmed = " + e14.WRG_FLAG_HP + "`), Memmingen 1 MW Luft-Wasser (`air_source`). "
          "**Die Netze unterscheiden sich in Wärmebedarf, Erzeugern, Heizkurven, Eingangsdaten, Wärmepumpenart und Methode (Weg AB / Weg A);** der Vergleich zeigt Größenordnungen je MWh, keine Ursachen.\n",
          "| HK | Standort | Wärmepumpe | S_T SB [k€/a] | S_T MM [k€/a] | **S_T/E SB [€/(MWh·a)]** | **S_T/E MM [€/(MWh·a)]** | B/E SB | B/E MM | A_tank/E SB | A_tank/E MM | A_conn/E SB | A_conn/E MM | genutzte Spitze/E SB [1/h] | MM | S_T / TAC_ref SB [%] | MM [%] |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]

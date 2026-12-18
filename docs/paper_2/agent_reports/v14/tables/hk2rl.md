@@ -1,6 +1,6 @@
 # HK2-RL v14 — konstanter Rücklauf 40 / 35 °C (Vorlauf = HK2-Heizkurve)
 
-Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). M€/a bzw. GWh/a, Intervalle aus den zertifizierten Schranken. Der HK2-Nachteil ist TAC(HK2) − TAC(HK0) ohne Speicher; „verbleibt“ ist der Anteil davon, der bei der jeweiligen Rücklaufstufe noch besteht. **Stunden mit voller Einspeiseleitung** = Stunden, in denen mindestens eine der drei Einspeiseleitungen (AVA, BMHKW, GT-Ost → Ost) mit ≥ 99 % ihres Massenstromlimits läuft; je Leitung darunter. **SCOP** = Jahreswärme der Wärmepumpe / Jahresstrom (`HP_SCOP`, ohne Speicher). WP-Punkte (WP8) tragen `wrg_unit_unconfirmed = yes`; WP0 `no_hp`. Es gibt in v14 keinen RL40-Speicherpunkt; RL35 hat zwei Hub-Speicherpunkte (B5 WP8, B7 WP0).
+Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). M€/a bzw. GWh/a, Intervalle aus den zertifizierten Schranken. Der HK2-Nachteil ist TAC(HK2) − TAC(HK0) ohne Speicher; „verbleibt“ ist der Anteil davon, der bei der jeweiligen Rücklaufstufe noch besteht. **Stunden mit voller Einspeiseleitung** = Stunden, in denen mindestens eine der drei Einspeiseleitungen (AVA, BMHKW, GT-Ost → Ost) mit ≥ 99 % ihres Massenstromlimits läuft; je Leitung darunter. **SCOP** = Jahreswärme der Wärmepumpe / Jahresstrom (`HP_SCOP`, ohne Speicher). WP-Punkte (WP8) tragen `wrg_unit_unconfirmed = confirmed`; WP0 `no_hp`. Es gibt in v14 keinen RL40-Speicherpunkt; RL35 hat zwei Hub-Speicherpunkte (B5 WP8, B7 WP0).
 
 | Größe | HK0 (Messung) | HK2 (RL 45) | HK2-RL40 | HK2-RL35 |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Erzeugt von `scripts/paper_2/v14_eval.py` (ohne Solver). M€/a bzw. GWh/a, Inte
 | Gaskessel [GWh/a] | 58.6 | 67.7 | 60.0 | 58.1 |
 | Stunden mit voller Einspeiseleitung (≥ 99 %, irgendeine) | 314 | 4,554 | 2,043 | 815 |
 | … davon AVA-Leitung / BMHKW / GT-Ost | 0 / 305 / 9 | 3,146 / 3,056 / 169 | 831 / 1,536 / 61 | 138 / 695 / 28 |
-| **WP8-T0  (wrg_unit_unconfirmed = yes)** |  |  |  |  |
+| **WP8-T0  (wrg_unit_unconfirmed = confirmed)** |  |  |  |  |
 | TAC WP8-T0 [M€/a] | [22.935; 22.955] | [23.748; 23.781] (imprecise) | [22.636; 22.676] (imprecise) | [22.261; 22.289] (imprecise) |
 | TAC − TAC(HK0) [M€/a] | [-0.019; 0.019] | [0.793; 0.845] | [-0.319; -0.260] | [-0.694; -0.646] |
 | TAC − TAC(HK2) [M€/a] | [-0.845; -0.793] | [-0.033; 0.033] | [-1.145; -1.072] | [-1.520; -1.459] |
