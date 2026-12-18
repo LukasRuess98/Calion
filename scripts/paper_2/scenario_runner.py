@@ -268,7 +268,7 @@ def _load_waste_heat(cfg: dict, table) -> tuple[np.ndarray, np.ndarray, np.ndarr
     return Q_AW, T_AW, T_amb
 
 
-_FIXED_DESIGN_KEYS = {"run_id", "hp_mw", "ek_mw", "tes_mwh", "tes_power_mw", "tes_site", "note", "uniform_power_exception"}
+_FIXED_DESIGN_KEYS = {"run_id", "hp_mw", "ek_mw", "tes_mwh", "tes_power_mw", "tes_site", "note", "uniform_power_exception", "gasboiler_min_load"}
 _TES_SITE_OF_NODE = {None: "none", "S1": "hub", "S3": "source"}
 
 
@@ -296,6 +296,15 @@ def _load_fixed_design() -> dict | None:
         # v15 C3 (author 2026-12-11): explicit, named exception to the uniform connection power (v14 A5) for ONE point, the 100 MW run
         if d["uniform_power_exception"] is not True or d.get("tes_power_mw") is None:
             raise ValueError(f"CALION_FIXED_DESIGN {path}: uniform_power_exception must be true and needs tes_power_mw")
+    if "gasboiler_min_load" in d:
+        # v15 (author 2026-12-18): sensitivity, minimum load of the Memmingen gas boiler (fraction of its capacity; the configuration has 0.1). Only a design
+        # file that carries the key changes anything; every existing design is built exactly as before (bit-identity proof: docs/paper_2/agent_reports/v15).
+        try:
+            d["gasboiler_min_load"] = float(d["gasboiler_min_load"])
+        except (TypeError, ValueError):
+            raise ValueError(f"CALION_FIXED_DESIGN {path}: gasboiler_min_load must be a number in [0, 1]") from None
+        if not 0.0 <= d["gasboiler_min_load"] <= 1.0:
+            raise ValueError(f"CALION_FIXED_DESIGN {path}: gasboiler_min_load must be in [0, 1], got {d['gasboiler_min_load']}")
     if d["tes_site"] == "source" and d["hp_mw"] <= 0:
         # Author decision 2026-11-09 (v12): TES at the source node charges ONLY via the HP hot channel (S3);
         # without an HP it can never charge -> its value is structurally 0, the point is reported, not solved.
@@ -397,6 +406,13 @@ def _apply_fixed_design(cfg: dict, scen: dict, design: dict, scen_id: str) -> No
             assets[k]["capacity_mw"] = mw
             inv["capex_charged"] = mw > 0
             logger.info("[%s] B5 FIXED DESIGN: %s %s = %.3f MW (capex_charged=%s)", scen_id, label, k, mw, mw > 0)
+    if "gasboiler_min_load" in design:                       # v15 sensitivity (2026-12-18); absent key = nothing is touched
+        gb = assets.get("gasboiler_main")
+        if gb is None or gb.get("type") != "thermal_generator":
+            raise ValueError(f"[{scen_id}] design key gasboiler_min_load: this network has no gas boiler 'gasboiler_main' (Memmingen only)")
+        logger.info("[%s] SENSITIVITY: gasboiler_main min_load %.3f -> %.3f (design key gasboiler_min_load)", scen_id, float(gb.get("min_load", 0.0)),
+                    design["gasboiler_min_load"])
+        gb["min_load"] = design["gasboiler_min_load"]
     for k in tes_keys:
         a = assets[k]
         if design["tes_mwh"] <= 0:

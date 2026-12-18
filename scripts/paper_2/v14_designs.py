@@ -146,6 +146,34 @@ def mm_sens_points() -> list[dict]:
     return p
 
 
+MINLOAD_VARIANT = "minlast0"
+
+
+def mm_minload_points() -> list[dict]:
+    """v15 (author 2026-12-18): sensitivity 'minimum load of the gas boiler 0 %' of the Memmingen hub value: WP0-T0 and WP0-T14-hub per heat curve = 4 points.
+    Same designs as the base points plus the design key gasboiler_min_load: 0.0, other run_id (own work directory: the finished base points are never touched)."""
+    p = []
+    for hk in ("HK2", "HK0"):
+        for wp, t, site in ((0, 0, "none"), (0, 14, "hub")):
+            d = design("MM", hk, wp, t, site, "C5")
+            base = d["run_id"]
+            d["run_id"] += f"-{MINLOAD_VARIANT}"
+            d["gasboiler_min_load"] = 0.0
+            d["note"] += f"; sensitivity: minimum load of the gas boiler 0 % instead of 10 % (design key gasboiler_min_load), everything else as {base}"
+            p.append(d)
+    return p
+
+
+def write_mm_minload(out: Path = DES) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    for d in mm_minload_points():
+        f = out / f"{d['run_id']}.yaml"
+        f.write_text(yaml.safe_dump(d, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        files.append(f)
+    return files
+
+
 def write_mm_sens(out: Path = DES) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     files = []
