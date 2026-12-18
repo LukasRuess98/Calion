@@ -78,7 +78,7 @@ def test_stage8_points_seed_order_and_no_input_variant_env():
                                          "MM-HK2-WP0-T14-hub-minlast0", "MM-HK0-WP0-T14-hub-minlast0"]
     assert all("env" not in p and p["variant"] == "minlast0" and p["part"] == "C5" for p in pts)
     assert q.mm_prereq(pts[2]) == "MM-HK2-WP0-T0-none-minlast0" and q.mm_prereq(pts[0]) is None
-    assert q.mm_seed(pts[2]) is None or q.mm_seed(pts[2]).parts[-3] == "MM-HK2-WP0-T0-none-minlast0"
+    assert q.mm_seed(pts[2]) is None or q.mm_seed(pts[2]).parts[-2] == "MM-HK2-WP0-T0-none-minlast0"      # .../<rid>/year/<rid>/full_solution_dump.json
 
 
 def test_watcher_knows_the_stage8_log():

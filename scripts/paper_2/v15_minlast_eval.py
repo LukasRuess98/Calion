@@ -82,11 +82,12 @@ def evaluate() -> list[dict]:
     return rows
 
 
-def share_interval(base: dict, var: dict) -> tuple[float, float] | None:
-    """Share of the base value that disappears: (S_base - S_var) / S_base over the corners of the two certified intervals; None if S_base may be <= 0."""
-    if base["S_T_lo"] <= 0:
+def share_interval(base: dict, var: dict, key: str = "S_T") -> tuple[float, float] | None:
+    """Share of the base value that disappears: (S_base - S_var) / S_base over the corners of the two certified intervals; None if S_base may be <= 0.
+    key = "S_T" (storage value) or "B" (operating value)."""
+    if base[key + "_lo"] <= 0:
         return None
-    v = [(s - m) / s for s in (base["S_T_lo"], base["S_T_hi"]) for m in (var["S_T_lo"], var["S_T_hi"])]
+    v = [(s - m) / s for s in (base[key + "_lo"], base[key + "_hi"]) for m in (var[key + "_lo"], var[key + "_hi"])]
     return min(v), max(v)
 
 
@@ -110,20 +111,22 @@ def markdown(rows: list[dict]) -> str:
                  f"{iv(r['B_lo'] / qd, r['B_hi'] / qd, 1, 1)} | {de(qd, 0)} | {de(r['cycles_per_a'])} | {bt[0]} | {bt[1]} | {bt[2]} | {'ja' if r['imprecise'] else ''} |")
     L += ["", "## L2  Wie viel vom Basiswert an der Mindestlast hängt", "",
           "Differenz zweier unabhängig gerechneter Intervalle: [lo − hi; hi − lo]; „aufgelöst“ heißt: 0 liegt nicht im Intervall. Anteil = (S_T Basis − S_T ohne Mindestlast) / S_T Basis über die Ecken "
-          "beider Intervalle (nur wenn der Basiswert sicher positiv ist).", "",
-          "| HK | ΔS_T (ohne Mindestlast − Basis) [k€/a] | aufgelöst | Urteil bleibt wie Basis | Anteil des Basiswerts, der an der Mindestlast hängt [%] | B/MWh entladen Basis → ohne Mindestlast [€/MWh] |",
-          "|---|---|---|---|---|---|"]
+          "beider Intervalle (nur wenn der Basiswert sicher positiv ist). **Ein Anteil von S_T über 100 % heißt: der Basiswert verschwindet ganz und kippt ins Negative**, weil Tank und Anschluss "
+          "(A_tank + A_conn, hier gleich in beiden Fällen) weiter bezahlt werden müssen, der Betriebswert B aber auf rund ein Drittel fällt. Der Anteil von B ist die anschaulichere Größe.", "",
+          "| HK | ΔS_T (ohne Mindestlast − Basis) [k€/a] | aufgelöst | Urteil bleibt wie Basis | Anteil von S_T, der an der Mindestlast hängt [%] | **Anteil des Betriebswerts B, der an der Mindestlast hängt [%]** | B/MWh entladen Basis → ohne Mindestlast [€/MWh] |",
+          "|---|---|---|---|---|---|---|"]
     by = {(r["HK"], r["variant"]): r for r in done}
     for hk in ("HK0", "HK2"):
         b, r = by.get((hk, "base")), by.get((hk, VAR))
         if b is None or r is None:
-            L.append(f"| {hk} | **ausstehend** | | | | |")
+            L.append(f"| {hk} | **ausstehend** | | | | | |")
             continue
         lo, hi = r["S_T_lo"] - b["S_T_hi"], r["S_T_hi"] - b["S_T_lo"]
-        sh = share_interval(b, r)
+        sh, shb = share_interval(b, r), share_interval(b, r, "B")
         qb, qr = b["discharged_MWh"], r["discharged_MWh"]
         L.append(f"| {hk} | {iv(lo, hi)} | {'ja' if (lo > 0 or hi < 0) else 'nein'} | {'ja' if r['verdict'] == b['verdict'] else 'NEIN'} | "
                  f"{('[' + de(100 * sh[0], 0) + '; ' + de(100 * sh[1], 0) + ']') if sh else '–'} | "
+                 f"**{('[' + de(100 * shb[0], 0) + '; ' + de(100 * shb[1], 0) + ']') if shb else '–'}** | "
                  f"{iv(b['B_lo'] / qb, b['B_hi'] / qb, 1, 1)} → {iv(r['B_lo'] / qr, r['B_hi'] / qr, 1, 1)} |")
     L += l3(done)
     return "\n".join(L) + "\n"
