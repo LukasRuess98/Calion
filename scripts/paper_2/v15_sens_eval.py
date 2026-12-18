@@ -24,8 +24,8 @@ import v15_eval as v15  # noqa: E402
 ROOT = v15.ROOT
 OUT = v15.OUT
 VARIANTS = ("base", "plus30", "minus30")
-EXPECTED_GWH = {"base": 11.741, "plus30": 12.330, "minus30": 11.151}       # annual heat of the three input files (inputs_v15/mm/..._report.json)
-LABEL = {"base": "Basis", "plus30": "+30 %", "minus30": "−30 %"}
+EXPECTED_GWH = {"base": 11.741, "plus30": 12.330, "minus30": 11.151, "minlast0": 11.741}       # annual heat of the three input files (inputs_v15/mm/..._report.json)
+LABEL = {"base": "Basis", "plus30": "+30 %", "minus30": "−30 %", "minlast0": "Kessel-Mindestlast 0 %"}
 
 
 def base_ids(hk: str) -> tuple[str, str]:
@@ -64,13 +64,13 @@ def demand_gwh(row: dict) -> float:
     return float(h["Q_demand_total_MW"].sum()) / 1e3
 
 
-def evaluate() -> list[dict]:
+def evaluate(variants: tuple | None = None) -> list[dict]:
     v15.use("MM")
     with open(e14.CSV14, newline="", encoding="utf-8") as fh:
         allruns = {r["scenario_id"]: r for r in csv.DictReader(fh)}
     out = []
     for hk in ("HK0", "HK2"):
-        for var in VARIANTS:
+        for var in (variants or VARIANTS):
             runs, missing = variant_runs(allruns, hk, var)
             if missing:
                 out.append({"HK": hk, "variant": var, "status": "ausstehend", "missing": missing})

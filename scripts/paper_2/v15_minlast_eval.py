@@ -1,0 +1,122 @@
+"""v15 (order 2026-12-18): Memmingen hub value with the minimum load of the gas boiler at 0 % (no solver).
+
+Points: MM-<HK>-WP0-T0-none-minlast0 (reference without store) and MM-<HK>-WP0-T14-hub-minlast0 (14 MWh at the hub), HK0 and HK2, Weg A. The only difference
+to the base points is the design key `gasboiler_min_load: 0.0` (scripts/paper_2/scenario_runner.py); the formulas are those of the end table (v14_eval.storage_row via
+v15_sens_eval): S_T (variant ii) = TAC_ref - TAC_T with the certified bounds, k EUR/a.
+
+  python scripts/paper_2/v15_minlast_eval.py        -> docs/paper_2/agent_reports/v15/tables/mm_minlast0.md / .csv
+"""
+from __future__ import annotations
+
+import csv
+import sys
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import v15_mm_mechanismus as mm  # noqa: E402
+import v15_sens_eval as se  # noqa: E402
+
+OUT = se.OUT
+VAR = "minlast0"
+LABEL = se.LABEL
+de, iv = se.de, se.iv
+
+
+def boiler_facts(allruns: dict, P: dict, hk: str, var: str) -> dict | None:
+    """Gas boiler heat / hours / starts without and with the store of one case, from the hourly dispatch of the two runs."""
+    sfx = "" if var == "base" else f"-{var}"
+    r0, r1 = f"MM-{hk}-WP0-T0-none{sfx}", f"MM-{hk}-WP0-T14-hub{sfx}"
+    if r0 not in allruns or r1 not in allruns:
+        return None
+    h0, h1 = mm.hourly(allruns[r0], r0), mm.hourly(allruns[r1], r1)
+    a, b = mm.minlast_facts(h0, P), mm.minlast_facts(h1, P)
+    p0, p1 = mm.phys(h0, P), mm.phys(h1, P)
+    d = p1["discharge_MWh"]
+    gain = ((p0["boiler_MWh"] - p1["boiler_MWh"]) * P["c_boiler_fc"] - (p1["biomass_MWh"] - p0["biomass_MWh"]) * P["c_bio_fc"]) / d if d > 0 else float("nan")
+    return {"boiler_MWh_ref": p0["boiler_MWh"], "boiler_MWh_t": p1["boiler_MWh"], "boiler_h_ref": a["hours_on"], "boiler_h_t": b["hours_on"],
+            "starts_ref": a["starts"], "starts_t": b["starts"], "fuel_gain_per_MWh": gain, "biomass_MWh_ref": p0["biomass_MWh"], "biomass_MWh_t": p1["biomass_MWh"]}
+
+
+def evaluate() -> list[dict]:
+    rows = se.evaluate(("base", VAR))
+    P = mm.plant_params(yaml.safe_load(mm.CFG.read_text(encoding="utf-8")))
+    allruns = mm.load_runs()
+    for r in rows:
+        if not r.get("missing"):
+            r["boiler"] = boiler_facts(allruns, P, r["HK"], r["variant"])
+    return rows
+
+
+def share_interval(base: dict, var: dict) -> tuple[float, float] | None:
+    """Share of the base value that disappears: (S_base - S_var) / S_base over the corners of the two certified intervals; None if S_base may be <= 0."""
+    if base["S_T_lo"] <= 0:
+        return None
+    v = [(s - m) / s for s in (base["S_T_lo"], base["S_T_hi"]) for m in (var["S_T_lo"], var["S_T_hi"])]
+    return min(v), max(v)
+
+
+def markdown(rows: list[dict]) -> str:
+    L = ["# Memmingen: Hubwert mit Gaskessel-Mindestlast 0 % (statt 10 % = 1,3 MW)", "",
+         "Erzeugt von `scripts/paper_2/v15_minlast_eval.py` (ohne Solver) aus `runs_v14.csv` und den Stundenwerten. Hub, ohne Wärmepumpe (WP0), 14 MWh, Anschluss 4,8 MW, Weg A. "
+         "Gegenüber den Basispunkten ist **nur** der Entwurfsschlüssel `gasboiler_min_load: 0.0` gesetzt (Mindestlast des Gaskessels 0 statt 0,1 des 13-MW-Kessels); Eingaben, "
+         "Biomasse- und KWK-Mindestlast und alle Preise sind gleich. Je Wärmekurve sind das Referenzdesign ohne Speicher (WP0-T0) und der Speicherpunkt (WP0-T14-hub) neu gerechnet; "
+         "S_T = TAC_ref − TAC_T mit denselben Formeln wie die Endtabelle (Variante ii, zertifizierte Schranken, k€/a).", ""]
+    done = [r for r in rows if not r.get("missing")]
+    L += ["## L1  Speicherwert am Hub", "",
+          "| HK | Fall | TAC ohne Speicher [k€/a] | **S_T (ii) [k€/a]** | Urteil | Betrieb B [k€/a] | B/MWh entladen [€/MWh] | entladen [MWh] | Zyklen/a | Kesselwärme ohne / mit Speicher [MWh] | "
+          "Kesselstunden ohne / mit [h] | Kesselanläufe ohne / mit | imprecise |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if r.get("missing"):
+            L.append(f"| {r['HK']} | {LABEL[r['variant']]} | – | **ausstehend** ({', '.join(r['missing'])}) | | | | | | | | | |")
+            continue
+        qd, b = r["discharged_MWh"], r.get("boiler") or {}
+        bt = (f"{de(b['boiler_MWh_ref'], 0)} / {de(b['boiler_MWh_t'], 0)}", f"{b['boiler_h_ref']} / {b['boiler_h_t']}", f"{b['starts_ref']} / {b['starts_t']}") if b else ("–",) * 3
+        L.append(f"| {r['HK']} | {LABEL[r['variant']]} | {iv(r['TAC_ref_lo'], r['TAC_ref_hi'])} | **{iv(r['S_T_lo'], r['S_T_hi'])}** | {r['verdict']} | {iv(r['B_lo'], r['B_hi'])} | "
+                 f"{iv(r['B_lo'] / qd, r['B_hi'] / qd, 1, 1)} | {de(qd, 0)} | {de(r['cycles_per_a'])} | {bt[0]} | {bt[1]} | {bt[2]} | {'ja' if r['imprecise'] else ''} |")
+    L += ["", "## L2  Wie viel vom Basiswert an der Mindestlast hängt", "",
+          "Differenz zweier unabhängig gerechneter Intervalle: [lo − hi; hi − lo]; „aufgelöst“ heißt: 0 liegt nicht im Intervall. Anteil = (S_T Basis − S_T ohne Mindestlast) / S_T Basis über die Ecken "
+          "beider Intervalle (nur wenn der Basiswert sicher positiv ist).", "",
+          "| HK | ΔS_T (ohne Mindestlast − Basis) [k€/a] | aufgelöst | Urteil bleibt wie Basis | Anteil des Basiswerts, der an der Mindestlast hängt [%] | B/MWh entladen Basis → ohne Mindestlast [€/MWh] |",
+          "|---|---|---|---|---|---|"]
+    by = {(r["HK"], r["variant"]): r for r in done}
+    for hk in ("HK0", "HK2"):
+        b, r = by.get((hk, "base")), by.get((hk, VAR))
+        if b is None or r is None:
+            L.append(f"| {hk} | **ausstehend** | | | | |")
+            continue
+        lo, hi = r["S_T_lo"] - b["S_T_hi"], r["S_T_hi"] - b["S_T_lo"]
+        sh = share_interval(b, r)
+        qb, qr = b["discharged_MWh"], r["discharged_MWh"]
+        L.append(f"| {hk} | {iv(lo, hi)} | {'ja' if (lo > 0 or hi < 0) else 'nein'} | {'ja' if r['verdict'] == b['verdict'] else 'NEIN'} | "
+                 f"{('[' + de(100 * sh[0], 0) + '; ' + de(100 * sh[1], 0) + ']') if sh else '–'} | "
+                 f"{iv(b['B_lo'] / qb, b['B_hi'] / qb, 1, 1)} → {iv(r['B_lo'] / qr, r['B_hi'] / qr, 1, 1)} |")
+    return "\n".join(L) + "\n"
+
+
+def write_csv(rows: list[dict]) -> None:
+    keys = ["HK", "variant", "status", "annual_heat_GWh", "annual_heat_check", "balance_ok", "TAC_ref_lo", "TAC_ref_hi", "TAC_lo", "TAC_hi", "S_T_lo", "S_T_hi", "verdict", "B_lo", "B_hi",
+            "A_tank_EUR", "A_conn_EUR", "discharged_MWh", "cycles_per_a", "P_used_MW", "imprecise", "missing"]
+    bk = ["boiler_MWh_ref", "boiler_MWh_t", "boiler_h_ref", "boiler_h_t", "starts_ref", "starts_t", "fuel_gain_per_MWh"]
+    with open(OUT / "mm_minlast0.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=keys + bk, extrasaction="ignore")
+        w.writeheader()
+        w.writerows({**r, **(r.get("boiler") or {}), "status": r.get("status", "ok"), "missing": ";".join(r.get("missing", []))} for r in rows)
+
+
+def main() -> int:
+    rows = evaluate()
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "mm_minlast0.md").write_text(markdown(rows), encoding="utf-8")
+    write_csv(rows)
+    pend = [m for r in rows for m in r.get("missing", [])]
+    bad = [f"{r['HK']} {r['variant']}" for r in rows if not r.get("missing") and not (r["annual_heat_check"] and r["balance_ok"])]
+    print(f"MM min-load-0 tables -> {OUT}; rows solved {sum(not r.get('missing') for r in rows)}/{len(rows)}; pending {pend}; heat or balance check failed {bad}")
+    return 0 if not bad else 2
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    raise SystemExit(main())
