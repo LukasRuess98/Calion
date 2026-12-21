@@ -1,0 +1,76 @@
+view,a,b,dE76
+normal,without HP (grey),with HP (blue),34.4
+normal,without HP (grey),feeder WI (dark orange),71.5
+normal,without HP (grey),feeder BCHP (orange),85.1
+normal,without HP (grey),feeder GT (light orange),48.7
+normal,without HP (grey),marker (ink),55.5
+normal,with HP (blue),feeder WI (dark orange),88.5
+normal,with HP (blue),feeder BCHP (orange),108.6
+normal,with HP (blue),feeder GT (light orange),79.9
+normal,with HP (blue),marker (ink),39.3
+normal,feeder WI (dark orange),feeder BCHP (orange),26.8
+normal,feeder WI (dark orange),feeder GT (light orange),45.8
+normal,feeder WI (dark orange),marker (ink),69.7
+normal,feeder BCHP (orange),feeder GT (light orange),44.3
+normal,feeder BCHP (orange),marker (ink),95.0
+normal,feeder GT (light orange),marker (ink),82.0
+deuteranopia,without HP (grey),with HP (blue),36.2
+deuteranopia,without HP (grey),feeder WI (dark orange),62.5
+deuteranopia,without HP (grey),feeder BCHP (orange),75.9
+deuteranopia,without HP (grey),feeder GT (light orange),48.5
+deuteranopia,without HP (grey),marker (ink),55.0
+deuteranopia,with HP (blue),feeder WI (dark orange),82.8
+deuteranopia,with HP (blue),feeder BCHP (orange),103.2
+deuteranopia,with HP (blue),feeder GT (light orange),82.2
+deuteranopia,with HP (blue),marker (ink),39.2
+deuteranopia,feeder WI (dark orange),feeder BCHP (orange),26.8
+deuteranopia,feeder WI (dark orange),feeder GT (light orange),40.6
+deuteranopia,feeder WI (dark orange),marker (ink),64.5
+deuteranopia,feeder BCHP (orange),feeder GT (light orange),35.3
+deuteranopia,feeder BCHP (orange),marker (ink),90.2
+deuteranopia,feeder GT (light orange),marker (ink),83.0
+protanopia,without HP (grey),with HP (blue),31.5
+protanopia,without HP (grey),feeder WI (dark orange),59.2
+protanopia,without HP (grey),feeder BCHP (orange),70.4
+protanopia,without HP (grey),feeder GT (light orange),41.6
+protanopia,without HP (grey),marker (ink),56.1
+protanopia,with HP (blue),feeder WI (dark orange),71.0
+protanopia,with HP (blue),feeder BCHP (orange),90.1
+protanopia,with HP (blue),feeder GT (light orange),69.8
+protanopia,with HP (blue),marker (ink),38.3
+protanopia,feeder WI (dark orange),feeder BCHP (orange),26.1
+protanopia,feeder WI (dark orange),feeder GT (light orange),43.2
+protanopia,feeder WI (dark orange),marker (ink),55.6
+protanopia,feeder BCHP (orange),feeder GT (light orange),37.6
+protanopia,feeder BCHP (orange),marker (ink),80.9
+protanopia,feeder GT (light orange),marker (ink),77.6
+tritanopia,without HP (grey),with HP (blue),29.8
+tritanopia,without HP (grey),feeder WI (dark orange),68.1
+tritanopia,without HP (grey),feeder BCHP (orange),73.6
+tritanopia,without HP (grey),feeder GT (light orange),41.7
+tritanopia,without HP (grey),marker (ink),55.9
+tritanopia,with HP (blue),feeder WI (dark orange),80.0
+tritanopia,with HP (blue),feeder BCHP (orange),91.8
+tritanopia,with HP (blue),feeder GT (light orange),68.0
+tritanopia,with HP (blue),marker (ink),38.3
+tritanopia,feeder WI (dark orange),feeder BCHP (orange),20.9
+tritanopia,feeder WI (dark orange),feeder GT (light orange),45.7
+tritanopia,feeder WI (dark orange),marker (ink),65.2
+tritanopia,feeder BCHP (orange),feeder GT (light orange),39.7
+tritanopia,feeder BCHP (orange),marker (ink),83.4
+tritanopia,feeder GT (light orange),marker (ink),77.1
+greyscale,without HP (grey),with HP (blue),34.7
+greyscale,without HP (grey),feeder WI (dark orange),21.3
+greyscale,without HP (grey),feeder BCHP (orange),0.2
+greyscale,without HP (grey),feeder GT (light orange),19.4
+greyscale,without HP (grey),marker (ink),54.3
+greyscale,with HP (blue),feeder WI (dark orange),13.4
+greyscale,with HP (blue),feeder BCHP (orange),34.5
+greyscale,with HP (blue),feeder GT (light orange),54.1
+greyscale,with HP (blue),marker (ink),19.6
+greyscale,feeder WI (dark orange),feeder BCHP (orange),21.1
+greyscale,feeder WI (dark orange),feeder GT (light orange),40.7
+greyscale,feeder WI (dark orange),marker (ink),33.0
+greyscale,feeder BCHP (orange),feeder GT (light orange),19.6
+greyscale,feeder BCHP (orange),marker (ink),54.1
+greyscale,feeder GT (light orange),marker (ink),73.7

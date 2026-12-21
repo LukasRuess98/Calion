@@ -44,12 +44,25 @@ def forbidden_hits(text: str) -> list[str]:
         if t in _WORD:
             if re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", low):
                 hits.append(t)
+        elif t == "users":
+            if re.search(r"[\\/]users[\\/]", low):
+                hits.append(t)
         elif t == "j_":
             if re.search(r"(?<![a-z0-9])j_[a-z0-9]", low):
                 hits.append(t)
         elif t in low:
             hits.append(t)
     return hits
+
+
+# repo column names that carry plant names are written to figure_data under the pseudonym (the checker maps them back)
+ALIAS = {"ava": "WI", "bmhkw": "BCHP", "gtost": "GT"}
+
+
+def alias(text: str) -> str:
+    for k, v in ALIAS.items():
+        text = re.sub(k, v, text, flags=re.I)
+    return text
 
 
 # --- run table (R2) ----------------------------------------------------------------------------------------------------------------
@@ -101,7 +114,7 @@ class FigData:
     def add(self, panel: str, series: str, x: str, lo: float | None = None, hi: float | None = None, value: float | None = None,
             unit: str = "", verdict_: str = "", source_file: str = "", source_sel: str = "", source_col: str = "", note: str = "") -> None:
         self.rows.append(dict(panel=panel, series=series, x=x, lo=lo, hi=hi, value=value, unit=unit, verdict=verdict_,
-                              source_file=source_file, source_selector=source_sel, source_column=source_col, note=note))
+                              source_file=source_file, source_selector=alias(source_sel), source_column=alias(source_col), note=note))
 
     def write(self, out_dir: Path = FIG_OUT) -> Path:
         out_dir.mkdir(parents=True, exist_ok=True)
