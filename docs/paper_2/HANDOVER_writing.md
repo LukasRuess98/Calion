@@ -169,20 +169,23 @@ foresight“** (CALION central-TES study, Zenodo 10.5281/zenodo.24166518). Gleic
   ~52 %. In Grenzen/Diskussion nennen.
 - **Querprüfung, die passt:** Betriebswert B des Hub-Speichers HK0 ohne WP [349; 411] k€/a ≈ Betriebseinsparung des Speichers im
   Review-Paper 406 k€/a (ähnliches Volumen, andere Technik). Als Konsistenzhinweis nutzbar.
-- **Anonymisierung:** offen (siehe 8). Das Review-Paper anonymisiert DHN-A; Paper 2 darf Stadtbach dann nicht mit Namen/Absolutwerten
-  zeigen, die DHN-A identifizierbar machen.
+- **Anonymisierung:** entschieden, siehe unten.
 
-**Widersprüche in den Eingangsdaten zwischen beiden Papern (vor dem Schreiben klären):**
-1. **Abwärme Partner A / WP-Quelle:** Review: vier Wasserströme, 5,9 % von D_a (≈ 35 GWh), 17 °C, gemessen 2023, WP COP ≈ 2.
-   Paper 2: `WRG1Q_MW` 68,7 GWh/a (≈ 11 % von D_a), 41,7 °C, 2025, SCOP 2,9–4,1. Gleicher Partner oder anderer Strom?
-2. **WP-Effizienz:** Review Carnot-Fraktion 0,5; Paper 2 Lorenz-Gütegrad 0,75 — angleichen oder begründen.
-3. **Druckloser Tank, Kosten:** Review-Sensitivität nutzt Technologiekatalog 143–250 €/m³; Paper 2 IEA-Anker-Kurve 299–665 €/m³
-   (konservativer) — Wahl begründen oder angleichen.
-4. **WP-Größe:** Review 2,7 % von P_peak (≈ 5 MW), Paper 2 8 MW — als Szenario begründen.
+**Entscheidungen Lukas (21.12.):**
+1. **Anonymisierung:** Paper 2 anonymisiert wie das Review-Paper. Stadtbach = **DHN-A** (gleiche Bezeichnung, damit beide Paper
+   konsistent sind). Memmingen mit der Bezeichnung aus Paper 1 (in `docs/paper_1/Revision_08092026/main.tex` nachsehen; falls dort
+   keine Kennung: „DHN-B“). Keine Orts-, Stadtteil-, Firmen- oder Anlagennamen (Stadtbach, Augsburg, Lechhausen, MAN, AVA, HKW …).
+   Anlagen wie im Review-Paper benennen: GCHP (Gas-KWK), WI (Müllverbrennung), GT (Gasturbine), BCHP (Biomasse-KWK), GB (Gaskessel).
+   Kapazitäten als Anteil von P_peak, Energien als Anteil von D_a angeben; Kosten/Werte in k€/a dürfen absolut bleiben (wie im
+   Review-Paper). Knotennamen im Text: „Erzeugerhub“, „WP-Knoten“, keine `j_…`-Namen.
+2. **WP-Abwärme:** anderer Strom als Partner A im Review-Paper. **Auf den Unterschied nicht eingehen.** In Paper 2 die Quelle neutral
+   beschreiben (gemessener Abwärmestrom, Mittel 41,7 °C, Anteil an D_a), ohne Bezug auf Partner A.
+3. **Codebasis Review-Paper:** eigenständig, nicht vom CALION-Laderfehler betroffen. Kein Handlungsbedarf.
+4. **Parameter-Unterschiede** (WP-Effizienz, Kosten druckloser Tank, WP-Größe): Paper 2 nennt seine eigenen Annahmen mit Quelle und
+   vergleicht sie nicht mit dem Review-Paper.
 
 ## 8  Offene Punkte (vor Einreichung klären)
-00. **Abgrenzung Review-Paper (7d):** Anonymisierung (DHN-A), Abwärme-Datenbasis, WP-Effizienz, Tankkostenbasis entscheiden;
-    prüfen, ob das Review-Paper denselben Lader (3-h-Fehler) nutzte.
+00. Abgrenzung Review-Paper: entschieden (7d).
 0. **Aus dem Prüfbericht 21.12.:** B1 Anschluss/Übertrager (Lesart entscheiden), B2 Quellgrenzen-Nachprüfung für SB-WP8-Läufe
    nachholen (Spalte `source_status` leer). B1 und B3 entschieden (siehe 7c).
 1. **Einheit `WRG1Q_MW`** beim Datenlieferanten bestätigen (alle SB-Ergebnisse mit WP hängen daran; Annahme: MW wie beschriftet).
