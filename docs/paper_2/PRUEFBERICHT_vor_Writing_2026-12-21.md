@@ -61,7 +61,7 @@ nur zum oberen Anker 76,3 k€/MW). Zwei konsistente Lesarten:
 
 **B2 Quellgrenzen-Nachprüfung nicht protokolliert.** `source_status` ist in `runs_v14.csv` für alle Läufe leer, d. h. `validation.json` enthält
 keinen Schlüssel `source_limit`. Die Grenze selbst ist im Modell (A2), die unabhängige Nachprüfung (`calion/run/source_check.py`) wurde für die
-Kampagne nicht ausgeführt. → Agent: für alle SB-WP8-Läufe nachholen (ohne Solver) und Spalte füllen.
+Kampagne nicht ausgeführt. → **Erledigt 21.12.** (Commit 5434951): alle 9 SB-WP8-Läufe `ok`, keine Stunde über der Grenze, Negativkontrolle schlägt an.
 
 **B3 Bestandsspeicher.** In SB wurde `tes_existing` (500 MWh) am 08.07. entfernt, weil nicht belegt; MM-Kommentare nennen ein „existing TES“
 an j_9. Alle Referenzläufe rechnen ohne Speicher. Gibt es real einen Speicher in einem der Netze, ist „Speicherwert“ der Wert gegenüber einem
@@ -74,5 +74,4 @@ bestätigt. Im Paper als Datenannahme formulieren.
 
 ## 4  Gesamturteil
 Alle Zahlen, die die Kernaussagen tragen, sind aus den Schranken reproduzierbar. Vier Angaben der Übergabe waren falsch oder veraltet und sind
-korrigiert. Kein Befund kippt eine Kernaussage. B1 muss vor dem Methodenteil entschieden werden (Empfehlung a), B2 ist eine Nachprüfung ohne
-Solver, B3 eine Rahmungsfrage.
+korrigiert. Kein Befund kippt eine Kernaussage. Nachtrag 21.12.: B1 entschieden (direkter Anschluss), B2 erledigt (ok), B3 entschieden (Bestandsspeicher außen vor, als Grenze benennen).

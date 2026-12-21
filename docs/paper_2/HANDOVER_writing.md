@@ -186,8 +186,9 @@ foresight“** (CALION central-TES study, Zenodo 10.5281/zenodo.24166518). Gleic
 
 ## 8  Offene Punkte (vor Einreichung klären)
 00. Abgrenzung Review-Paper: entschieden (7d).
-0. **Aus dem Prüfbericht 21.12.:** B1 Anschluss/Übertrager (Lesart entscheiden), B2 Quellgrenzen-Nachprüfung für SB-WP8-Läufe
-   nachholen (Spalte `source_status` leer). B1 und B3 entschieden (siehe 7c).
+0. **Aus dem Prüfbericht 21.12.:** B1 und B3 entschieden (7c). **B2 erledigt** (Commit 5434951, `v15/REPORT_v15_teilH.md`): in allen
+   9 SB-WP8-Läufen keine Stunde über der Quellgrenze (667–961 h genau auf der Grenze, max. 5e-11 MW), Negativkontrolle schlägt an;
+   `source_status = ok` in `runs_v14.csv`. In der Validierung als Nachprüfung nennen.
 1. **Einheit `WRG1Q_MW`** beim Datenlieferanten bestätigen (alle SB-Ergebnisse mit WP hängen daran; Annahme: MW wie beschriftet).
 2. **V_22/V_15** Jahresverbräuche (Abrechnung) — engt die MM-Spanne ein.
 3. **Kesselmindestlast** belegen (Datenblatt des realen MM-Kessels; übliche Modulation 1:3 bis 1:10, also 10–33 %).
