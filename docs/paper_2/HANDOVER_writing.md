@@ -146,7 +146,43 @@ Damit gibt es keine offenen Datenfragen mehr, die Rechnungen blockieren. MM-Erge
   ersten Speichers. Mit Bestandsspeicher ist ein geringerer Zusatzwert zu erwarten (abnehmender Grenznutzen); das Zusammenspiel eines
   Speichers am Hub mit dem Bestand an `j_ost` (ausgerechnet am Engpass) ist nicht untersucht. Als Grenze und Ausblick formulieren.
 
+## 7d  Abgrenzung zum Paper im Review (Energy, eingereicht 12.11.2026)
+**Ruess & Sauer: „Thermal energy storage at an industrial prosumer site: Operational value, hydraulic network effects, and limited
+foresight“** (CALION central-TES study, Zenodo 10.5281/zenodo.24166518). Gleiches Netz wie Stadtbach, dort **anonymisiert als „DHN-A“**
+(Kapazitäten als Anteil von P_peak, Energien als Anteil von D_a).
+
+| | Review-Paper | Paper 2 (dieses) |
+|---|---|---|
+| Speicher | druckbeaufschlagt, 5.000 m³, Schichten 90–120 °C, an Prosumer-Standort S, zu 92 % aus dem Netz geladen | drucklos ≤ 95 °C, am Erzeugerhub bzw. nur von der WP geladen |
+| Temperaturen | gemessen 2025, exogen, **nicht variiert** | **Kernthema**: HK0/HK2/Rücklauf 40/35 °C, Transportkapazität |
+| Hydraulik | Druck, Pumpen, Hosting-Capacity, Cutting-Planes | Druck ausgeklammert; nur Massenstromgrenzen der Einspeiseleitungen |
+| Wertzuordnung / Voraussicht | Shapley, Rolling Horizon (Speicher behält ~52 % des PF-Werts) | Perfect Foresight, zertifizierte Intervalle |
+| zweites Netz | — | Memmingen (Kontrast) |
+
+**Regeln für das Schreiben:**
+- Paper 2 grenzt sich über **Temperaturniveau und Transportkapazität** ab; Speicherstandort nur als Mechanismus („Wert folgt den
+  Erzeugern, die laden können“), kein eigener Standortbeitrag. Druck/Hydraulik/Foresight ausdrücklich ausklammern und auf das
+  Review-Paper verweisen.
+- Bezeichnung „Quelle“ ersetzen durch **„WP-gekoppelter Speicher (nur von der WP geladen)“**, sonst scheinbarer Widerspruch zum
+  Review-Paper (dort ist der Speicher am Prosumer-Standort wertvoll, weil er aus dem Netz lädt). Beide Befunde sind konsistent.
+- **Perfect Foresight:** Alle Speicherwerte in Paper 2 sind Obergrenzen; laut Review-Paper behält der Speicher unter Rolling Horizon
+  ~52 %. In Grenzen/Diskussion nennen.
+- **Querprüfung, die passt:** Betriebswert B des Hub-Speichers HK0 ohne WP [349; 411] k€/a ≈ Betriebseinsparung des Speichers im
+  Review-Paper 406 k€/a (ähnliches Volumen, andere Technik). Als Konsistenzhinweis nutzbar.
+- **Anonymisierung:** offen (siehe 8). Das Review-Paper anonymisiert DHN-A; Paper 2 darf Stadtbach dann nicht mit Namen/Absolutwerten
+  zeigen, die DHN-A identifizierbar machen.
+
+**Widersprüche in den Eingangsdaten zwischen beiden Papern (vor dem Schreiben klären):**
+1. **Abwärme Partner A / WP-Quelle:** Review: vier Wasserströme, 5,9 % von D_a (≈ 35 GWh), 17 °C, gemessen 2023, WP COP ≈ 2.
+   Paper 2: `WRG1Q_MW` 68,7 GWh/a (≈ 11 % von D_a), 41,7 °C, 2025, SCOP 2,9–4,1. Gleicher Partner oder anderer Strom?
+2. **WP-Effizienz:** Review Carnot-Fraktion 0,5; Paper 2 Lorenz-Gütegrad 0,75 — angleichen oder begründen.
+3. **Druckloser Tank, Kosten:** Review-Sensitivität nutzt Technologiekatalog 143–250 €/m³; Paper 2 IEA-Anker-Kurve 299–665 €/m³
+   (konservativer) — Wahl begründen oder angleichen.
+4. **WP-Größe:** Review 2,7 % von P_peak (≈ 5 MW), Paper 2 8 MW — als Szenario begründen.
+
 ## 8  Offene Punkte (vor Einreichung klären)
+00. **Abgrenzung Review-Paper (7d):** Anonymisierung (DHN-A), Abwärme-Datenbasis, WP-Effizienz, Tankkostenbasis entscheiden;
+    prüfen, ob das Review-Paper denselben Lader (3-h-Fehler) nutzte.
 0. **Aus dem Prüfbericht 21.12.:** B1 Anschluss/Übertrager (Lesart entscheiden), B2 Quellgrenzen-Nachprüfung für SB-WP8-Läufe
    nachholen (Spalte `source_status` leer). B1 und B3 entschieden (siehe 7c).
 1. **Einheit `WRG1Q_MW`** beim Datenlieferanten bestätigen (alle SB-Ergebnisse mit WP hängen daran; Annahme: MW wie beschriftet).
