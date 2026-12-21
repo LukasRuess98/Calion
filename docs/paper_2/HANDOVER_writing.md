@@ -108,7 +108,7 @@ Einerzeugernetz aus Kesselflexibilität (klein, annahmenabhängig). Der Standort
   Quelle = Außentemperatur DWD Memmingen.
 - **Anschluss (Befund B1 im Prüfbericht):** Kosten 28,2 k€/MW = direkter Anschluss mit Pumpen, Armaturen, Druckhaltung, Regelung,
   **ohne Wärmeübertrager**. Empfohlene Lesart: direkter Anschluss mit Druckhaltestation (deckt die Druckentkopplung); δ = 3 K als
-  konservativer Zuschlag. Übertragerkosten 10–30 k€/MW als Sensitivität (Tabelle im Prüfbericht). Lukas entscheidet.
+  konservativer Zuschlag. Übertragerkosten 10–30 k€/MW als Sensitivität (Tabelle im Prüfbericht). **Entschieden (Lukas, 21.12.): Lesart direkter Anschluss.**
 - Lösung: Weg A (Ganzjahr) bzw. Weg AB (Monatsfolge als Startlösung, Ganzjahr zertifiziert). Toleranz SB 0,10 %, MM 0,20 %; darüber
   `imprecise`, berichtet als Intervall. Ecke „Speicher an Quelle ohne WP“ analytisch (nicht ladbar): TAC(0,0) + Annuitäten.
 - Validierung: stündliche Systembilanz R(t), Dateitest, Quellgrenzen-Prüfung, Ausrichtungstest, Bitgleich-Belege bei Codeänderungen.
@@ -137,9 +137,18 @@ Anschlussgröße nur 50/100 MW gerechnet; Übertragerkosten nicht im Anschluss (
 | `WRG1Q_MW` (SB) | MW wie beschriftet | — | Stundenmittel der 15-min-Reihe, Abgleich Kataster; als Datenannahme benennen |
 Damit gibt es keine offenen Datenfragen mehr, die Rechnungen blockieren. MM-Ergebnis am Hub als Spanne über Mindestlast und Bedarf berichten.
 
+## 7c  Entscheidungen 21.12. (Lukas)
+- **B1 Anschluss:** direkter Anschluss mit Druckhaltestation (Kosten wie gerechnet, 28,2 k€/MW); δ = 3 K konservativer Zuschlag;
+  Übertragerkosten nur als Sensitivität im Anhang.
+- **B3 Bestandsspeicher:** Stadtbach hat real einen Heißwasserspeicher in **Lechhausen** (Modellknoten `j_ost`, Ende der Einspeiseleitungen
+  von AVA, Biomasse-HKW und GT-Ost; erwähnt im Kommunalen Wärmeplan Augsburg 2026, Kap. 3.2, ohne Größenangabe). **Er bleibt im Modell
+  außen vor.** Im Paper ausdrücklich so benennen: Stadtbach wird ohne Bestandsspeicher betrachtet; die Ergebnisse sind der Wert eines
+  ersten Speichers. Mit Bestandsspeicher ist ein geringerer Zusatzwert zu erwarten (abnehmender Grenznutzen); das Zusammenspiel eines
+  Speichers am Hub mit dem Bestand an `j_ost` (ausgerechnet am Engpass) ist nicht untersucht. Als Grenze und Ausblick formulieren.
+
 ## 8  Offene Punkte (vor Einreichung klären)
 0. **Aus dem Prüfbericht 21.12.:** B1 Anschluss/Übertrager (Lesart entscheiden), B2 Quellgrenzen-Nachprüfung für SB-WP8-Läufe
-   nachholen (Spalte `source_status` leer), B3 Bestandsspeicher real ja/nein (Rahmung der Referenz).
+   nachholen (Spalte `source_status` leer). B1 und B3 entschieden (siehe 7c).
 1. **Einheit `WRG1Q_MW`** beim Datenlieferanten bestätigen (alle SB-Ergebnisse mit WP hängen daran; Annahme: MW wie beschriftet).
 2. **V_22/V_15** Jahresverbräuche (Abrechnung) — engt die MM-Spanne ein.
 3. **Kesselmindestlast** belegen (Datenblatt des realen MM-Kessels; übliche Modulation 1:3 bis 1:10, also 10–33 %).
