@@ -417,9 +417,33 @@ def push_events(msg: str, push: bool = True, sleep=time.sleep) -> bool:
     if not push:
         return True
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if not sync_with_origin(branch):                          # author order 2026-12-21: pull --rebase before every push, never force
+        return False
     p = git("push", "-q", "origin", branch)
-    if p.returncode != 0:
-        err(f"push failed ({branch}): {p.stderr[:300]}")
+    if p.returncode != 0:                                     # someone pushed between the pull and the push: one more round
+        if sync_with_origin(branch):
+            p = git("push", "-q", "origin", branch)
+        if p.returncode != 0:
+            err(f"push failed ({branch}): {p.stderr[:300]}")
+            return False
+    return True
+
+
+def sync_with_origin(branch: str) -> bool:
+    """Fetch origin/<branch>; if it has commits we lack, `git pull --rebase --autostash origin <branch>` (our own commits touch only
+    ereignisse.log, so a conflict is not expected; if one happens the rebase is aborted and the push is retried at the next poll).
+    Nothing is touched when origin has nothing new, so other modified files of the worktree are left alone."""
+    f = git("fetch", "-q", "origin", branch)
+    if f.returncode != 0:
+        err(f"fetch failed ({branch}): {f.stderr[:300]}")
+        return False
+    n = git("rev-list", "--count", f"HEAD..origin/{branch}")
+    if n.returncode == 0 and n.stdout.strip() in ("", "0"):
+        return True
+    r = git("pull", "--rebase", "--autostash", "-q", "origin", branch)
+    if r.returncode != 0:
+        git("rebase", "--abort")
+        err(f"pull --rebase failed ({branch}): {(r.stdout + r.stderr)[:300]}")
         return False
     return True
 

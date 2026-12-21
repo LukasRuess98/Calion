@@ -152,6 +152,56 @@ def test_push_failure_is_reported_not_raised(tmp_path, monkeypatch):
     assert vw.push_events("x", push=True) is False and "push failed" in (tmp_path / "err.log").read_text(encoding="utf-8")
 
 
+def test_push_pulls_with_rebase_when_origin_is_ahead_and_never_forces(tmp_path, monkeypatch):
+    calls = []
+
+    class R:
+        def __init__(self, out="p2_v9_consolidation\n"):
+            self.returncode, self.stdout, self.stderr = 0, out, ""
+
+    def fake(*a, **k):
+        calls.append(a)
+        return R("1\n") if a[0] == "rev-list" else R()
+    monkeypatch.setattr(vw, "git", fake)
+    assert vw.push_events("x", push=True) is True
+    flat = [" ".join(c) for c in calls]
+    i_pull = next(i for i, f in enumerate(flat) if f.startswith("pull"))
+    i_push = next(i for i, f in enumerate(flat) if f.startswith("push"))
+    assert flat[i_pull] == "pull --rebase --autostash -q origin p2_v9_consolidation" and i_pull < i_push
+    assert not any("force" in f or " -f" in f for f in flat)
+
+
+def test_push_does_not_touch_the_worktree_when_origin_has_nothing_new(tmp_path, monkeypatch):
+    calls = []
+
+    class R:
+        def __init__(self, out="p2_v9_consolidation\n"):
+            self.returncode, self.stdout, self.stderr = 0, out, ""
+    monkeypatch.setattr(vw, "git", lambda *a, **k: (calls.append(a), R("0\n") if a[0] == "rev-list" else R())[1])
+    assert vw.push_events("x", push=True) is True
+    assert not any(c[0] in ("pull", "rebase") for c in calls)
+
+
+def test_failed_pull_aborts_the_rebase_and_skips_the_push(tmp_path, monkeypatch):
+    monkeypatch.setattr(vw, "ERRLOG", tmp_path / "err.log")
+    monkeypatch.setattr(vw, "LAUNCH", tmp_path)
+    calls = []
+
+    class R:
+        def __init__(self, rc=0, out="br\n"):
+            self.returncode, self.stdout, self.stderr = rc, out, "conflict"
+
+    def fake(*a, **k):
+        calls.append(a)
+        if a[0] == "rev-list":
+            return R(0, "2\n")
+        return R(1) if a[0] == "pull" else R()
+    monkeypatch.setattr(vw, "git", fake)
+    assert vw.push_events("x", push=True) is False
+    assert ("rebase", "--abort") in calls and not any(c[0] == "push" for c in calls)
+    assert "pull --rebase failed" in (tmp_path / "err.log").read_text(encoding="utf-8")
+
+
 def test_second_instance_exits_while_heartbeat_is_fresh(tmp_path, monkeypatch):
     monkeypatch.setattr(vw, "LAUNCH", tmp_path)
     monkeypatch.setattr(vw, "HEART", tmp_path / "hb.txt")
