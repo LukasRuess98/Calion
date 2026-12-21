@@ -35,7 +35,8 @@ Temperaturstufe); innere Schleife: **Jahresbetriebs-MILP** (8.760 h, CALION, Pyo
 - **RQ3 Kopplung:** Ergänzen oder ersetzen sich WP und Speicher? Interaktionsterm I_S = S_WT − S_W − S_T (> 0 Komplemente).
 
 **Fallstudien:** Stadtbach (SB, ≈ 33 Knoten, ≈ 200 MW Spitze, ≈ 640 GWh/a; KWK HKW + GT-Ost, Biomasse-HKW, AVA 45 MW, Gaskessel,
-P2H, WP 8 MW an Abwärme j_man) und Memmingen (MM, 15 Knoten, 4,98 MW Spitze, 11,7 GWh/a; Biomasse ≤ 3,3 MW, Gaskessel 13 MW,
+P2H, WP 8 MW an Abwärme j_man; Hub = j_hkw, Quelle = j_man) und Memmingen (MM, 15 Knoten, 4,98 MW Spitze, 11,7 GWh/a;
+Biomasse ≤ 3,3 MW, Gaskessel 13 MW, KWK 0,2 MW; Hub = j_9, Quelle = j_12;
 Luft-WP 1 MW optional). MM ist auch Fallstudie von Paper 1 (anonymisiert, NDA).
 
 ## 4  Gültige Ergebnisse und Quellen (nur v14/v15 verwenden)
@@ -60,22 +61,27 @@ Luft-WP 1 MW optional). MM ist auch Fallstudie von Paper 1 (anonymisiert, NDA).
 | Audit der Erzeuger-Grenzen, COP-Eingang | `v14/tables/a4_audit.md`, `v14/tables/cop_eingang.md`, `v15/tables/cop_eingang_mm.md` |
 | HK2-Herleitung, Einheit WRG1Q | `v13/HK2_Herleitung.md`, `v14/tables/wrg1q_herkunft.md` |
 
-**Kernbefunde (Stand 18.12., Werte k€/a, Variante ii, zertifiziert):**
-1. **Temperatur (SB):** Vorlauf senken ohne Rücklauf (HK2) kostet **+1,44 … +1,50 M€/a** gegenüber HK0. Ursache zu ~86–91 %:
-   **Transportkapazität** der Einspeiseleitungen (Spreizung 38 → 25 K, Engpassstunden 314 → 4.554, AVA-Wärme −21 GWh/a, mehr Kessel).
+**Kernbefunde (Stand 21.12., geprüft laut `docs/paper_2/PRUEFBERICHT_vor_Writing_2026-12-21.md`; Werte k€/a, Variante ii, zertifiziert):**
+1. **Temperatur (SB):** Vorlauf senken ohne Rücklauf (HK2) kostet **+1,44 … +1,50 M€/a** gegenüber HK0. Mechanismus:
+   **Transportkapazität** der Einspeiseleitungen (Spreizung 38 → 25 K, Engpassstunden 314 → 4.554, AVA-Wärme 341,6 → 320,5 GWh/a,
+   mehr Kessel). Eine quantitative Zerlegung liegt nur aus v13 vor (3-h-Daten) — für v14 nicht zitieren oder neu rechnen.
    Rücklauf 40 °C holt fast alles zurück (+0,10 … +0,14), 35 °C ist billiger als HK0 (−0,26 … −0,31). Mit WP 8 MW ist schon RL40
-   günstiger als HK0 (SCOP 2,86 → 4,07).
+   günstiger als HK0 (−0,26 … −0,32). SCOP HK0 2,86 / HK2 3,94 / RL40 3,99 / RL35 4,07.
+   **Wert der WP (8 MW):** HK0 [144; 185], HK2 [779; 851], RL40 [541; 606], RL35 [520; 575] — mit niedrigerem Vorlauf etwa fünfmal
+   wertvoller (COP-Kopplung plus Verdrängung der Kesselwärme im Engpass).
 2. **Speicher am Hub (SB) lohnt sich robust:** ohne WP HK0 [134; 196], HK2 [340; 382], RL35 [226; 265]; mit WP8 HK0 [72; 155],
    HK2 [246; 290], RL35 [199; 237]. Break-even-Tankpreis 1,6–4,5 × angesetzt.
 3. **Mechanismus Hub SB:** Strompreis-Arbitrage der KWK — Laden fast nur im teuersten Preisviertel, Gas-KWK +6–8 GWh, KWK-Stromerlös
    +0,58 … +0,79 M€/a, Kessel −8 … −9 GWh. **Der Speicher löst den Transportengpass nicht** (Engpassstunden steigen). Höchster Wert bei
-   HK2, weil dort mehr Kesselwärme zu verdrängen ist und der Tank je MWh billiger ist (ΔT 44 K). → Speicher = **Teilabsicherung**
-   gegen den HK2-Nachteil (~0,38 von 1,4 M€/a), Rücklaufabsenkung = vollständige Lösung.
+   HK2, weil dort mehr Kesselwärme zu verdrängen ist und der Tank je MWh billiger ist (ΔT 44 K). → Speicher = **Teilabsicherung**:
+   bei gleichem Design sinkt der HK2-Nachteil mit Hub-Speicher von 1,44–1,50 auf **1,25–1,30 M€/a** (WP0) bzw. von 0,79–0,85 auf
+   0,63–0,70 M€/a (WP8); Rücklaufabsenkung = vollständige Lösung.
 4. **Standort (RQ2):** Hub vor Quelle in **beiden Netzen und beiden HK-Stufen**, Intervalle getrennt (SB HK2: +271 … +299; HK0: +75 … +151).
    Speicher an der Quelle SB ≈ 0 (HK0 [−15; 16], HK2 [−42; 8]); MM Quelle sicher negativ.
 5. **Entlademodus egal:** Maske „nur direkt“ = Vorwärmung (ΔTAC [−2,8; 2,5]). **Anschluss:** 100 MW statt 50 MW spart 34–47, kostet
    +92 → 50 MW wirtschaftlicher (C-Rate ≈ 0,34).
-6. **RQ3:** Substitute bei SB-HK2-Hub (I_S [−113; −30]); sonst nicht auflösbar (zulässiges Ergebnis, vorab so festgelegt).
+6. **RQ3:** Substitute bei SB-HK2-Hub (I_S **[−137; −50]**); HK0-Hub [−125; 21] und RL35-Hub [−66; 11] nicht auflösbar; Quelle
+   strukturell (zulässiges Ergebnis, vorab so festgelegt).
 7. **Memmingen (Kontrast):** Hub knapp positiv (HK0 [7,0; 8,5], HK2 [10,6; 11,6]), aber **datenabhängig** (±30 % auf V_22/V_15 →
    HK0 [−2,1; −1,4] … [15,9; 17,6]). Mechanismus anders als SB: **Spitzenrasur/Mindestlast des Gaskessels** (Kessel läuft sonst oft
    genau auf 10 % Mindestlast; Anläufe 121 → 6/a), kein Preisgeschäft. Luft-WP lohnt nicht (≈ −110) und läuft am Hub nie.
@@ -98,16 +104,21 @@ Einerzeugernetz aus Kesselflexibilität (klein, annahmenabhängig). Der Standort
   Tank degressive Kostenkurve (≈ 299–665 €/m³), Sensitivität DEA 213 €/m³; Anschluss 28,2 k€/MW (Spanne 22,2–34,2), fest 50 MW (SB) /
   4,8 MW (MM), bepreist an genutzter Spitze; Zyklenstrafe 2 €/MWh (ohne Quelle, konservativ; Werte ohne Strafe als Sensitivität).
 - WP SB: Abwärme j_man, Lorenz-COP η = 0,75, Senke T_RL(t)→T_VL(t), Heißkanal 95 °C; **Quellgrenze auf Entnahme**
-  Q·(1−1/COP) beider Kanäle ≤ WRG(t). WP MM: Luft-Wasser, COP nach Ruhnau et al. 2019 (when2heat), Korrektur 0,85.
+  Q·(1−1/COP) beider Kanäle ≤ WRG(t). WP MM: Luft-Wasser, COP nach Ruhnau et al. 2019 (when2heat): 0,85·(6,08 − 0,0941·ΔT + 0,000464·ΔT²), ΔT ≥ 15 K,
+  Quelle = Außentemperatur DWD Memmingen.
+- **Anschluss (Befund B1 im Prüfbericht):** Kosten 28,2 k€/MW = direkter Anschluss mit Pumpen, Armaturen, Druckhaltung, Regelung,
+  **ohne Wärmeübertrager**. Empfohlene Lesart: direkter Anschluss mit Druckhaltestation (deckt die Druckentkopplung); δ = 3 K als
+  konservativer Zuschlag. Übertragerkosten 10–30 k€/MW als Sensitivität (Tabelle im Prüfbericht). Lukas entscheidet.
 - Lösung: Weg A (Ganzjahr) bzw. Weg AB (Monatsfolge als Startlösung, Ganzjahr zertifiziert). Toleranz SB 0,10 %, MM 0,20 %; darüber
   `imprecise`, berichtet als Intervall. Ecke „Speicher an Quelle ohne WP“ analytisch (nicht ladbar): TAC(0,0) + Annuitäten.
 - Validierung: stündliche Systembilanz R(t), Dateitest, Quellgrenzen-Prüfung, Ausrichtungstest, Bitgleich-Belege bei Codeänderungen.
 
 ## 6  Grenzen (offen benennen)
-KWK-Wirkungsgrad konstant (benachteiligt niedrige Vorläufe); Bestandsleistungen bei 99/60 °C; AVA konstant 45 MW; Rücklauf je Stufe
-konstant gesetzt; Zyklenstrafe ohne Quelle; Kesselmindestlast 10 % ohne Quelle (MM-Wert hängt daran); Hydraulikprüfung „HK2 fahrbar“
-gilt nur für Lastleitungen; MM-Verbraucher V_22/V_15 profilgefüllt (19 % der Wärme); MM-Außentemperatur ggf. Stadtbach-Näherung
-(Bericht v15 Teil B prüfen); Anschlussgröße nur 50/100 MW gerechnet; viele Punkte `imprecise`; I_S meist nicht auflösbar.
+KWK-Wirkungsgrad konstant (benachteiligt niedrige Vorläufe); Bestandsleistungen bei 99/60 °C; AVA bis 45 MW in jeder Stunde
+verfügbar; Rücklauf je Stufe konstant gesetzt; Zyklenstrafe ohne Quelle; Kesselmindestlast 10 % ohne Quelle (MM-Wert hängt daran,
+0/25 % gerechnet); Hydraulikprüfung „HK2 fahrbar“ gilt nur für Lastleitungen; MM-Verbraucher V_22/V_15 profilgefüllt (19 % der Wärme);
+Anschlussgröße nur 50/100 MW gerechnet; Übertragerkosten nicht im Anschluss (B1); Referenz ohne Bestandsspeicher (B3: SB-`tes_existing`
+500 MWh am 08.07. entfernt, weil nicht belegt); viele Punkte `imprecise`; I_S meist nicht auflösbar.
 
 ## 7  NICHT verwenden
 - Alles vor v14: `agent_reports/v6–v13` (Phantomwärme, 3-h-Daten, Heißkanal ohne Quellgrenze, falsche Preise), `_archive/`,
@@ -127,6 +138,8 @@ gilt nur für Lastleitungen; MM-Verbraucher V_22/V_15 profilgefüllt (19 % der W
 Damit gibt es keine offenen Datenfragen mehr, die Rechnungen blockieren. MM-Ergebnis am Hub als Spanne über Mindestlast und Bedarf berichten.
 
 ## 8  Offene Punkte (vor Einreichung klären)
+0. **Aus dem Prüfbericht 21.12.:** B1 Anschluss/Übertrager (Lesart entscheiden), B2 Quellgrenzen-Nachprüfung für SB-WP8-Läufe
+   nachholen (Spalte `source_status` leer), B3 Bestandsspeicher real ja/nein (Rahmung der Referenz).
 1. **Einheit `WRG1Q_MW`** beim Datenlieferanten bestätigen (alle SB-Ergebnisse mit WP hängen daran; Annahme: MW wie beschriftet).
 2. **V_22/V_15** Jahresverbräuche (Abrechnung) — engt die MM-Spanne ein.
 3. **Kesselmindestlast** belegen (Datenblatt des realen MM-Kessels; übliche Modulation 1:3 bis 1:10, also 10–33 %).
