@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """F2 sizing-curve figures from the atmospheric f2_*.csv (2026-09-14).
 
 Renders the geometric-storage sizing curves (TAC_full vs storage size), showing the
