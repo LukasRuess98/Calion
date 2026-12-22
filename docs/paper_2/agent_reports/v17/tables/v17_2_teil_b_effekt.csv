@@ -1,5 +1,5 @@
-Paar,Status
-"B1 measured, no store",fehlt: SB-HK0-WP0-T0-none-FL
-"B2 lowered supply, no store",fehlt: SB-HK2-WP0-T0-none-FL
-"B4 lowered supply, HP 8 MW, no store",fehlt: SB-HK2-WP8-T0-none-FL
-"B5 lowered supply, hub 146 MWh",fehlt: SB-HK2-WP0-T146-hub-FL
+Paar,Status,TAC_Differenz_lo_kEUR,TAC_Differenz_hi_kEUR,aufgeloest,Pumpkosten_Basis_kEUR,Pumpkosten_weit_kEUR,Aenderung_Pumpkosten_kEUR,Aenderung_Pumpe_MWh,Effekt_ohne_Pumpkostenaenderung_lo_kEUR,Effekt_ohne_Pumpkostenaenderung_hi_kEUR,Effekt_ohne_aufgeloest,Basis_Erzeugerhub_bindend_h,weit_Erzeugerhub_bindend_h,Basis_Station_bindend_h,weit_Station_bindend_h
+"B1 measured, no store",ok,56.14944639000532,96.0684464900005,True,269.6939924455326,186.30877591248523,-83.38521653304738,-748.6245307843587,-27.23577014304206,12.683229956953113,False,0,0,7781,5217
+"B2 lowered supply, no store",ok,1081.0637671900004,1166.0105357300017,True,601.1159540180934,642.0843261523207,40.968372134227366,-776.3564175381362,1122.0321393242277,1206.978907864229,True,0,0,4180,5839
+"B4 lowered supply, HP 8 MW, no store",fehlt: SB-HK2-WP8-T0-none-FL,,,,,,,,,,,,,,
+"B5 lowered supply, hub 146 MWh",fehlt: SB-HK2-WP0-T146-hub-FL,,,,,,,,,,,,,,

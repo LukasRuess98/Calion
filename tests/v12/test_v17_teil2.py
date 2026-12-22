@@ -61,6 +61,14 @@ def test_pressure_binding_counts_hours_at_the_station_minimum_and_the_producer_h
     assert r["head_nodes"] == 1 and r["head_bind_h_max"] == 3 and r["head_bind_by_node"] == {"hkw": 3}
 
 
+def test_station_minimum_is_network_specific(monkeypatch):
+    """DHN-B's transfer-station minimum is 0.6 bar (Memmingen_P2_base.yaml:75), DHN-A's 0.7 bar: a differential of 0.65 bar binds at DHN-A only."""
+    monkeypatch.setattr(T, "setpoints", lambda net: {})
+    v = {"station_c1_p_pump": dump_var([0, 0]), "c1_pressure_supply": dump_var([5.65, 5.65]), "c1_pressure_return": dump_var([5.0, 5.0])}
+    assert T.pressure_binding(v, "SB", 2)["station_bind_h_any"] == 2          # 0.65 <= 0.7: binding at DHN-A
+    assert T.pressure_binding(v, "MM", 2)["station_bind_h_any"] == 0          # 0.65 > 0.6: not binding at DHN-B
+
+
 def test_pressure_binding_without_pressure_variables_reports_zero_hours(monkeypatch):
     monkeypatch.setattr(T, "setpoints", lambda net: {})
     r = T.pressure_binding({"station_c1_p_pump": dump_var([0, 0])}, "MM", 2)

@@ -36,7 +36,7 @@ ROOT = E.ROOT
 OUT = E.OUT
 GRID_COST = 61.6                    # EUR/MWh, Stadtbach_topo.yaml:885 and Memmingen_P2_base.yaml:620
 DEMAND_CHARGE = 127240.0            # EUR/MW/a, Stadtbach_topo.yaml:890 and Memmingen_P2_base.yaml:624
-DP_STATION = 0.7                    # bar, delta_p_min_consumer_bar (thermal_node.py:469, :750)
+DP_STATION = {"SB": 0.7, "MM": 0.6}      # bar, delta_p_min_consumer_bar per network (Stadtbach_topo.yaml:141, Memmingen_P2_base.yaml:75; thermal_node.py:469, :750)
 NL = chr(10)
 CFG = {"SB": ROOT / "configs" / "paper_2" / "Stadtbach_topo.yaml", "MM": ROOT / "configs" / "paper_2" / "Memmingen_P2_base.yaml"}
 
@@ -87,7 +87,7 @@ def pump_series(vars_: dict, h: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 def pressure_binding(vars_: dict, net: str, n: int) -> dict:
     """Hours with a binding pressure limit from the node pressure variables of the dump.
-    station: P_supply - P_return >= 0.7 bar at every consumer node (thermal_node.py:750; slack priced, Pressure_slack_cost);
+    station: P_supply - P_return >= delta_p_min_consumer_bar (SB 0.7, MM 0.6) at every consumer node (thermal_node.py:750; slack priced, Pressure_slack_cost);
     head: P_supply - P_return <= 2 x setpoint at every producer node (network_manager.py:2288)."""
     sp = setpoints(net)
     lv = lower(vars_)
@@ -105,7 +105,7 @@ def pressure_binding(vars_: dict, net: str, n: int) -> dict:
         d = diff(c)
         if d is None:
             continue
-        bind = d <= DP_STATION + 1e-3
+        bind = d <= DP_STATION[net] + 1e-3
         st_h[c] = int(bind.sum())
         st_any |= bind
         st_min = d.min() if st_min is None else min(st_min, d.min())
