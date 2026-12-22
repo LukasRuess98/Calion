@@ -42,7 +42,7 @@ def main():
     write("teil0_bitgleich", R["bitgleich"],
           [("punkt", "Punkt", 0), ("netz", "Netz", 0), ("lp_zeilen", "LP-Zeilen", 0), ("sha256_16", "Hash (16)", 0), ("gleich_stand_1218", "gleich Stand 18.12.", 0), ("gleich_tag", "gleich Tag", 0)],
           "# v17 Teil 0.1: Bitgleich-Belege (LP-Hash der neu gebauten Basis- und T0-Modelle gegen die gespeicherten Hashes)",
-          "Neu gebaut mit dem Arbeitsstand dieses Auftrags (Szenario-Konfiguration um die drei `-FL`-Szenarien erweitert, Schlüssel `c168ac00af6e02d4`). Referenzen: Tag-Stand (SB: `p2-v15-mm`-Beleg vom 11.12.; MM: Tag `p2-v15-mm`) und Stand 18.12. (`75ce83dc1bdcee2a`).")
+          "Neu gebaut mit dem Arbeitsstand dieses Auftrags (Szenario-Konfiguration um die drei `-FL`-Szenarien erweitert, Schlüssel `c168ac00af6e02d4`). Referenzen: die gespeicherten Hashes des Kampagnenstands (Tag-Beleg der v15-Läufe) und des Stands vom 18.12. (Schlüssel `75ce83dc1bdcee2a`); Spalten „gleich Tag“ und „gleich Stand 18.12.“. Beide gleich heißt: LP-Hash und Zeilenzahl identisch.")
     write("teil0_sollwerte", R["extreme"],
           [("punkt", "Punkt", 0), ("E_MWh", "E [MWh]", 1), ("dT_K", "ΔT_TES [K]", 1), ("V_m3", "V [m³]", 1), ("V_soll", "V Soll", 1), ("V_abw_pct", "Abw. [%]", 2), ("N", "Behälter", 0),
            ("hoehe_m", "Höhe [m]", 1), ("capex_EUR", "CAPEX [€]", 0), ("eur_je_m3", "€/m³", 0), ("A_tank_kEUR", "A_tank [k€/a]", 1), ("A_tank_soll", "A_tank Soll", 1), ("A_tank_abw_pct", "Abw. [%]", 2),

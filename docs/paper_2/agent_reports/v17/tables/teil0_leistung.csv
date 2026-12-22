@@ -1,0 +1,3 @@
+punkt,vergleich,cap_power_MW,cap_power_vergleich_MW,qc_rhs,qd_rhs,shared_rhs,leitungsgrenze_MW,nur_leistung_aendert
+SB-HK2-WP0-T585-hub-100MW,SB-HK2-WP0-T585-hub,100.0,50.0,100.0,100.0,100.0,151.9,True
+SB-HK2-WP0-T73-hub-25MW,SB-HK2-WP0-T73-hub,25.0,50.0,25.0,25.0,25.0,151.9,True
