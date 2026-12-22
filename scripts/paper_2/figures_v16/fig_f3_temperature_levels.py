@@ -1,9 +1,12 @@
 """F3 Temperature levels, DHN-A (190 mm, 3 panels). Sources: v14/tables/hk2rl.csv, v14/tables/t2_interaction_IS.csv, runs_v14.csv (via
 v16/tables/sw_je_stufe.csv for the level without a table). No solver, nothing typed in (R1).
 
-(a) change of total annualised cost against measured [M EUR/a] per level, without HP (grey) and with HP (blue), certified intervals
+(a) change of total annualised cost against measured [M EUR/a] per level, without HP (grey) and with HP (blue), certified intervals; at the right the
+    DHN-B control case (lowered supply against measured, no HP, no storage, gas boiler minimum load 10 %): no feeder bottleneck
+    (v16 supplement 2026-12-22; source v15/tables/mm_minlast_0_10_25.csv, cross-checked against runs_v14.csv)
 (b) hours at the feeder limit (>= 99 % of the mass-flow limit) per level, without HP, stacked by feeder, marker = at least one feeder
 (c) value of the heat pump S_W [k EUR/a] per level with SCOP written above the bar
+(b), (c): second label under every level = mean hourly spread of the level [K] (v16/tables/nachtrag_basis.csv)
 
 usage: python scripts/paper_2/figures_v16/fig_f3_temperature_levels.py [serif|sans|both]
 """
@@ -28,6 +31,8 @@ TICK3 = {"HK0": "measured", "HK2": "lowered\nsupply", "HK2RL40": "lowered\nsuppl
 FEEDERS = (("WI", "sat_ava_WP0", st.WORSE_DARK, ""), ("BCHP", "sat_bmhkw_WP0", st.WORSE, "////"), ("GT", "sat_gtost_WP0", st.WORSE_LIGHT, "...."))
 HALO = dict(boxstyle="square,pad=0.08", fc="white", ec="none")
 SRC_HK, SRC_IS, SRC_SW = "v14/tables/hk2rl.csv", "v14/tables/t2_interaction_IS.csv", "v16/tables/sw_je_stufe.csv"
+SRC_MM, SRC_SPREAD = "v15/tables/mm_minlast_0_10_25.csv", "v16/tables/nachtrag_basis.csv"
+LEVEL_OF = {"measured": "HK0", "lowered supply": "HK2", "lowered supply, 40 C return": "HK2RL40", "lowered supply, 35 C return": "HK2RL35"}
 
 
 def load():
@@ -49,17 +54,29 @@ def load():
             a, m = runs.loc[f"SB-{lvl}-WP{wp}-T0-none"], runs.loc[f"SB-HK0-WP{wp}-T0-none"]
             lo, hi = dv.iv_diff(a.LB_EUR, a.UB_EUR, m.LB_EUR, m.UB_EUR)
             assert abs(lo - hk.loc[lvl, f"d_vs_HK0_WP{wp}_lo"]) < 1 and abs(hi - hk.loc[lvl, f"d_vs_HK0_WP{wp}_hi"]) < 1, (lvl, wp)
-    return hk, is_, sw
+    sp = pd.read_csv(dv.V16_TABLES / "nachtrag_basis.csv")
+    sp = sp[sp.netz == "DHN-A"].copy()
+    sp["key"] = sp["stufe"].map(LEVEL_OF)
+    sp = sp.set_index("key")
+    mm = pd.read_csv(dv.REPORTS / "v15" / "tables" / "mm_minlast_0_10_25.csv")
+    mm = mm[mm.min_load_pct == 10].set_index("HK")
+    a, m = runs.loc["MM-HK2-WP0-T0-none"], runs.loc["MM-HK0-WP0-T0-none"]               # cross-check of the control case against the run table
+    assert abs(mm.loc["HK2", "TAC_ref_lo"] - a.LB_EUR) < 1 and abs(mm.loc["HK2", "TAC_ref_hi"] - a.UB_EUR) < 1
+    assert abs(mm.loc["HK0", "TAC_ref_lo"] - m.LB_EUR) < 1 and abs(mm.loc["HK0", "TAC_ref_hi"] - m.UB_EUR) < 1
+    assert a.point_status in dv.OK_STATUS and m.point_status in dv.OK_STATUS
+    return hk, is_, sw, sp, mm
 
 
 def build(variant: str):
     family = st.apply(variant)
-    hk, is_, sw = load()
+    hk, is_, sw, sp, mm = load()
     fd = dv.FigData("F3")
     fig = st.new_figure(190, 118)
-    gs = GridSpec(2, 2, figure=fig, left=0.092, right=0.992, top=0.94, bottom=0.135, hspace=0.50, wspace=0.27, height_ratios=[1.0, 1.0])
+    gs = GridSpec(2, 2, figure=fig, left=0.092, right=0.992, top=0.94, bottom=0.165, hspace=0.62, wspace=0.27, height_ratios=[1.0, 1.0])
     axa, axb, axc = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
     xs = np.arange(len(LEVELS))
+    NL = chr(10)
+    TICK4 = {l: TICK3[l] + NL + f"spread {sp.loc[l, 'spreizung_mittel']:.0f} K" for l in LEVELS}      # second label: mean hourly spread of the level
 
     # ── (a) dTAC against measured ──────────────────────────────────────────────
     st.style_axes(axa)
@@ -79,9 +96,19 @@ def build(variant: str):
                 axa.text(i + off, lo - 0.045, txt, ha="center", va="top", fontsize=st.FS_NOTE, color=st.INK, bbox=HALO, zorder=5)
             fd.add("a", "with HP" if wp else "without HP", TICK[lvl].replace("\n", " "), lo, hi, unit="M EUR/a", verdict_=dv.verdict(lo, hi),
                    source_file=SRC_HK, source_sel=f"level={lvl}", source_col=f"d_vs_HK0_WP{wp}_lo / _hi (EUR, divided by 1e6)")
-    axa.set_xlim(-0.55, len(LEVELS) - 0.45)
+    # DHN-B control case: lowered supply against measured, no HP, no storage -- a network WITHOUT a feeder bottleneck
+    xc = len(LEVELS) + 0.40
+    clo, chi = (v / 1e6 for v in dv.iv_diff(mm.loc["HK2", "TAC_ref_lo"], mm.loc["HK2", "TAC_ref_hi"], mm.loc["HK0", "TAC_ref_lo"], mm.loc["HK0", "TAC_ref_hi"]))
+    st.interval_bar(axa, xc, clo, chi, st.REF, width=0.30, resolved=dv.verdict(clo, chi) == "resolved", min_h=0.012)
+    axa.text(xc, clo - 0.045, st.fmt_iv(clo * 1e3, chi * 1e3, 1, sign=True) + " k€/a", ha="center", va="top", fontsize=st.FS_NOTE, color=st.INK, bbox=HALO, zorder=5)
+    fd.add("a", "without HP", "DHN-B lowered supply (control)", clo, chi, unit="M EUR/a", verdict_=dv.verdict(clo, chi), source_file=SRC_MM,
+           source_sel="HK=HK2 minus HK=HK0, min_load_pct=10", source_col="TAC_ref_lo / TAC_ref_hi (EUR, divided by 1e6)", note="control case without feeder bottleneck")
+    axa.axvline(len(LEVELS) - 0.45 + 0.12, color=st.INK_SOFT, lw=st.LW_MIN, ls=(0, (2, 2)), zorder=1)
+    axa.text(1.5, -0.97, "DHN-A (feeder bottleneck)", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK_SOFT)
+    axa.text(xc, -0.97, "DHN-B (control, no bottleneck)", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK_SOFT)
+    axa.set_xlim(-0.55, xc + 0.62)
     axa.set_ylim(-1.0, 1.85)
-    axa.set_xticks(xs, [TICK[l].replace("\n", " ") if False else TICK[l] for l in LEVELS])
+    axa.set_xticks(list(xs) + [xc], [TICK[l] for l in LEVELS] + ["lowered supply" + NL + "against measured"])
     axa.set_ylabel("Change in total annualised cost\nagainst measured [M€/a]")
     axa.legend(handles=[Patch(facecolor=st.REF, edgecolor=st.REF, label="without HP"), Patch(facecolor=st.HP, edgecolor=st.HP, label="with HP")],
                loc="upper left", bbox_to_anchor=(0.0, 1.0), ncol=1, handlelength=1.2, handleheight=0.9, borderaxespad=0.2)
@@ -97,13 +124,15 @@ def build(variant: str):
             axb.bar(i, v, bottom=bottom, width=0.58, color=colour, edgecolor=st.INK_SOFT if hatch else colour, hatch=hatch, linewidth=st.LW_MIN, zorder=4)
             fd.add("b", name, TICK[lvl].replace("\n", " "), value=v, unit="h", source_file=SRC_HK, source_sel=f"level={lvl}", source_col=col)
             bottom += v
+        fd.add("b", "mean spread", TICK[lvl].replace("\n", " "), value=float(sp.loc[lvl, "spreizung_mittel"]), unit="K", source_file=SRC_SPREAD,
+               source_sel=f"network=DHN-A, level={lvl}", source_col="spreizung_mittel (unweighted mean of T_supply - T_return, 8760 h)")
         anyv = float(hk.loc[lvl, "sat_any_WP0"])
         axb.plot([i], [anyv], marker="D", ms=4.2, mfc=st.INK, mec="white", mew=0.5, ls="none", zorder=6)
         fd.add("b", "any feeder", TICK[lvl].replace("\n", " "), value=anyv, unit="h", source_file=SRC_HK, source_sel=f"level={lvl}", source_col="sat_any_WP0")
         axb.text(i + 0.36, anyv, f"{int(anyv):,}", ha="left", va="center", fontsize=st.FS_NOTE, color=st.INK)
     axb.set_xlim(-0.55, len(LEVELS) - 0.15)
     axb.set_ylim(0, 7400)
-    axb.set_xticks(xs, [TICK3[l] for l in LEVELS])
+    axb.set_xticks(xs, [TICK4[l] for l in LEVELS])
     axb.yaxis.set_major_formatter(lambda v, p: f"{int(v):,}")
     axb.set_ylabel("Hours at the feeder limit\n[h/a]")
     h = [Patch(facecolor=c, edgecolor=st.INK_SOFT if hh else c, hatch=hh, label=n, linewidth=st.LW_MIN) for n, _, c, hh in FEEDERS]
@@ -127,7 +156,7 @@ def build(variant: str):
         fd.add("c", "SCOP", TICK[lvl].replace("\n", " "), value=scop, unit="-", source_file=SRC_HK, source_sel=f"level={lvl}", source_col="SCOP_WP8")
     axc.set_xlim(-0.55, len(LEVELS) - 0.45)
     axc.set_ylim(0, 1120)
-    axc.set_xticks(xs, [TICK3[l] for l in LEVELS])
+    axc.set_xticks(xs, [TICK4[l] for l in LEVELS])
     axc.yaxis.set_major_formatter(lambda v, p: f"{int(v):,}")
     axc.set_ylabel("Value of the heat pump\n[k€/a]")
     st.panel_label(axc, "c", "Value of the heat pump")

@@ -1644,3 +1644,48 @@ scenarios:
     overrides:
       assets:
         tes_main: {V_min_m3: 0.0, V_max_m3: 0.0, discrete_energies_mwh: [0]}
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # v17 Teil B (order 2026-12-22): causality of the feeder bottleneck of Stadtbach (DHN-A). The ONLY change against the base scenario of the same name
+  # is the nominal diameter of the three feeder lines gtost_to_ost (DN350), bmhkw_to_ost (DN250), ava_to_ost (DN450): x 1.58 on the diameter = factor
+  # 2.5 on the mass flow (the velocity limit is global, network_manager.py enriched_config: parameters override the pipe entry). Everything else (U values,
+  # lengths, velocity limit 3.0 m/s, all other pipes) unchanged. Suffix FL = feeder lines widened.
+  # ═══════════════════════════════════════════════════════════════════════════
+  - id: "SB-S0-HK0-FL"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK0"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "v17 B1/B2: as SB-S0-HK0 (no TES, HP/EK at J4, real heat curve) with the three feeder lines widened (diameter x 1.58)"
+    overrides:
+      <<: *tes_off_sb
+      network: &sb_feeders_wide
+        pipes:
+          gtost_to_ost: {diameter_mm: 553.0}
+          bmhkw_to_ost: {diameter_mm: 395.0}
+          ava_to_ost: {diameter_mm: 711.0}
+
+  - id: "SB-S0-HK2-FL"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2"
+    tes_node: null
+    hp_node: "J4"
+    baseline: false
+    description: "v17 B2/B4: as SB-S0-HK2 (no TES, HP/EK at J4, lowered supply) with the three feeder lines widened (diameter x 1.58)"
+    overrides:
+      <<: *tes_off_sb
+      network: *sb_feeders_wide
+
+  - id: "SB-S1-HK2-FL"
+    network: "stadtbach"
+    config: "configs/paper_2/Stadtbach_topo.yaml"
+    heat_curve_stage: "HK2"
+    tes_node: "S1"
+    hp_node: "J4"
+    baseline: false
+    description: "v17 B5: as SB-S1-HK2 (TES at J1, HP/EK at J4, lowered supply) with the three feeder lines widened (diameter x 1.58)"
+    overrides:
+      network: *sb_feeders_wide
