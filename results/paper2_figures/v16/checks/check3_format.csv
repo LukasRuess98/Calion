@@ -1,0 +1,19 @@
+figure,page_width_mm,width_ok,pages,fonts_embedded,n_fonts,font_types,smallest_text_pt,n_runs_below_7pt,runs_below_7pt,png_px,png_dpi,png_width_mm,png_matches_pdf,svg_exists
+F1_method,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,2,T (5.04 pt); S (5.04 pt),4488x2787,600,190.0,True,True
+F2_networks,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2645,600,190.0,True,True
+F3_temperature_levels,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+F3_temperature_levels_sans,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+F3_temperature_levels_serif,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+F4_hub_tes_value,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,1,T (5.04 pt),4488x2881,600,190.0,True,True
+F5_mechanism,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x3732,600,190.0,True,True
+F6_siting_interaction,190.0,True,1,True,3,CID TrueType      Identity-H,5.6,4,T (5.6 pt); S (5.6 pt); WT (5.6 pt); W (5.6 pt),4488x3307,600,190.0,True,True
+F7_dhn_b_comparison,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,2,T (5.04 pt); T (5.6 pt),4488x3307,600,190.0,True,True
+Figure_1,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,2,T (5.04 pt); S (5.04 pt),4488x2787,600,190.0,True,True
+Figure_2,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2645,600,190.0,True,True
+Figure_3,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+Figure_3_sans,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+Figure_3_serif,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x2787,600,190.0,True,True
+Figure_4,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,1,T (5.04 pt),4488x2881,600,190.0,True,True
+Figure_5,190.0,True,1,True,2,CID TrueType      Identity-H,7.2,0,,4488x3732,600,190.0,True,True
+Figure_6,190.0,True,1,True,3,CID TrueType      Identity-H,5.6,4,T (5.6 pt); S (5.6 pt); WT (5.6 pt); W (5.6 pt),4488x3307,600,190.0,True,True
+Figure_7,190.0,True,1,True,3,CID TrueType      Identity-H,5.04,2,T (5.04 pt); T (5.6 pt),4488x3307,600,190.0,True,True

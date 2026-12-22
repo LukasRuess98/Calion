@@ -1,0 +1,7 @@
+figure,check,result,detail
+F2,DHN-A: pipe diameters (multiset),match,"32 pipes in figure_data, 32 in pipes.csv"
+F2,DHN-A: node heat (multiset),match,"33 nodes, sum 622.633 GWh/a"
+F2,DHN-A: sum of node heat vs D_a of Table 3 (open point),DIFFERENT (see report),"nodes_summary 622.63 GWh/a, dispatch_hourly (Table 3) 640.35 GWh/a, gap 17.72 GWh/a (2.8 %)"
+F2,DHN-B: pipe diameters (multiset),match,"14 pipes in figure_data, 14 in pipes.csv"
+F2,DHN-B: node heat (multiset),match,"15 nodes, sum 9.456 GWh/a"
+F2,DHN-B: sum of node heat vs D_a of Table 3 (open point),DIFFERENT (see report),"nodes_summary 9.46 GWh/a, dispatch_hourly (Table 3) 11.74 GWh/a, gap 2.29 GWh/a (19.5 %)"

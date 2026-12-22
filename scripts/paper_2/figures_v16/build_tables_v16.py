@@ -157,7 +157,7 @@ def main() -> None:
     add("Certification", "Relative width tolerance of the interval [%]", ", ".join(f"{x:.2f}" for x in tol["SB"]), ", ".join(f"{x:.2f}" for x in tol["MM"]), "run table")
     add("Certification", "Operating year [h]", num(8760), num(8760), "")
     write_table("Table_2_parameters", ["Group", "Parameter", "DHN-A", "DHN-B"], [r[:4] for r in rows], "llrr",
-                note="Sources: end tables of the study, network configurations and run table; every value is read from these files.")
+                note="Origin of the values: end tables of the study, network configurations and run table; every value is read from these files.")
 
     # ── T2 networks and generators ───────────────────────────────────────────────
     def val(network, quantity, level="measured"):

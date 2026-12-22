@@ -85,7 +85,7 @@ def build():
                         Patch(facecolor=st.WORSE_LIGHT, edgecolor=st.WORSE, label="annuity of the connection"),
                         Patch(facecolor=st.STORAGE, edgecolor=st.STORAGE, label="storage value S$_T$ = B − annuities")],
                loc="upper right", ncol=2, handlelength=1.2, handleheight=0.9, borderaxespad=0.2, frameon=True, facecolor="white", edgecolor="none", framealpha=1.0, columnspacing=1.0)
-    st.panel_label(axa, "a", "Hub TES, 146 MWh: value, annuities and break-even tank price")
+    st.panel_label(axa, "a", "Hub TES: value, annuities and break-even tank price")
 
     # ── (b) partial hedging, same design ───────────────────────────────────────
     st.style_axes(axb)
@@ -127,7 +127,7 @@ def build():
     axb.set_xlim(-0.7, 2 * GSTEP + PGAP + DX + 0.7)
     axb.set_ylim(-1.45, 2.0)
     axb.set_ylabel("Change in total annualised cost" + NL + "against measured [M€/a]")
-    axb.legend(handles=[Patch(facecolor=st.REF, edgecolor=st.REF, label="without storage"), Patch(facecolor=st.STORAGE, edgecolor=st.STORAGE, label="hub TES (146 MWh) on both sides")],
+    axb.legend(handles=[Patch(facecolor=st.REF, edgecolor=st.REF, label="without storage"), Patch(facecolor=st.STORAGE, edgecolor=st.STORAGE, label="hub TES on both sides")],
                loc="upper right", ncol=1, handlelength=1.2, handleheight=0.9, borderaxespad=0.2)
     st.panel_label(axb, "b", "Partial hedging at the same design")
     paths = st.save_figure(fig, 4, "hub_tes_value")

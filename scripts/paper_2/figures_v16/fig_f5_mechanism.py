@@ -80,6 +80,7 @@ def build():
     e_hub, e_ref = el_hub.loc[tt].to_numpy(), el_ref.loc[tt].to_numpy()
     end = pd.read_csv(dv.V14_TABLES / "endtabelle.csv")
     cap = float(end[(end.HK == "HK2") & (end.WP_MW == 0) & (end.site == "hub")].E_MWh.iloc[0])
+    vol = float(end[(end.HK == "HK2") & (end.WP_MW == 0) & (end.site == "hub")].V_m3.iloc[0])
 
     sat = dv.feeder_saturation(HUB_RUN, runs)["any"].to_numpy()[m]                                 # hours with a feed line at >= 99 % of its mass-flow limit (hub run)
     fig = st.new_figure(190, 158)
@@ -134,7 +135,7 @@ def build():
             k0 += 1
     fig.align_ylabels([a1, a2, a3])
     d0, d1 = pd.Timestamp(w.start), pd.Timestamp(w.end)
-    st.panel_label(a1, "a", f"{d0.day}–{d1.day} {d1.strftime('%B %Y')} (median week of the heating period), lowered supply, 45 °C return, hub TES {cap:,.0f} MWh", y=1.06)
+    st.panel_label(a1, "a", f"{d0.day}–{d1.day} {d1.strftime('%B %Y')} (median week of the heating period), lowered supply, 45 °C return, hub TES {cap:,.0f} MWh ({vol:,.0f} m³)", y=1.06)
     src_w = dict(source_file="dispatch_hourly.csv and solution dump of the lowered-supply pair (hub run and reference run)", source_sel=f"week {w.week}: {w.start} to {w.end}")
     for i, ts in enumerate(tt):
         xs = ts.strftime("%Y-%m-%d %H:00")

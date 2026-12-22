@@ -159,7 +159,7 @@ def build(variant: str):
         src = SRC_IS if lvl != "HK2RL40" else SRC_SW
         fd.add("c", "value of the HP S_W", TICK[lvl].replace("\n", " "), lo, hi, nd=0, unit="kEUR/a", verdict_=dv.verdict(lo, hi), source_file=src,
                source_sel=f"HK={lvl}, site=hub" if lvl != "HK2RL40" else "level=lowered supply, 40 C return (derived from runs_v14.csv, WP0 none minus WP8 none)",
-               source_col="S_W_lo / S_W_hi" if lvl != "HK2RL40" else "S_W_lo_kEUR / S_W_hi_kEUR")
+               source_col="S_W_lo / S_W_hi (EUR, /1e3)" if lvl != "HK2RL40" else "S_W_lo_kEUR / S_W_hi_kEUR")
         fd.add("c", "SCOP", TICK[lvl].replace("\n", " "), value=scop, unit="-", source_file=SRC_HK, source_sel=f"level={lvl}", source_col="SCOP_WP8")
     axc.set_xlim(-0.55, len(LEVELS) - 0.45)
     axc.set_ylim(0, 1120)
