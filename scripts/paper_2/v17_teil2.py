@@ -14,7 +14,7 @@ P_buy = 0 one more MWh of pump load is one MWh less P_sell: price = sell price =
 in an hour with P_buy > 0 it is one more MWh bought: day-ahead price + grid cost 61.6 EUR/MWh (cost_calculator.py:46-50, config grid.gridcost_eur_mwh). Power price: peak of P_buy with minus
 without the pump load (never negative) x demand_charge_eur_per_mw_y 127,240 EUR/MW/a. An upper-level attribution, not a re-solve.
 
-usage: python scripts/paper_2/v17_teil2.py [--only pumps,charge,evidence]          (tests: tests/v12/test_v17_teil2.py)
+usage: python scripts/paper_2/v17_teil2.py [--only pumps,lines,charge,evidence]          (tests: tests/v12/test_v17_teil2.py)
 Writes docs/paper_2/agent_reports/v17/tables/v17_2_*.csv / .md
 """
 from __future__ import annotations
@@ -180,6 +180,38 @@ def teil_b_rows(rows: dict) -> list[dict]:
     return out
 
 
+FEED = {"ava_to_ost": "WI", "bmhkw_to_ost": "BCHP", "gtost_to_ost": "GT"}      # repo pipe ids of the three feed lines -> pseudonyms
+
+
+def line_rows(runs: dict) -> list[dict]:
+    """Hours at >= 99 % of the mass-flow limit per feed line and the annual network loss for every run of Teil B (v17.2 point 3: a line with >= 50 h in B2 is reported
+    to Lukas, who decides on a rerun with factor 2.73)."""
+    out = []
+    for label, base, fl in TEIL_B:
+        for rid in (base, fl):
+            r = runs.get(rid)
+            if not E.usable(r):
+                continue
+            d = E.run_dir(r)
+            pipes = pd.read_csv(d / "pipes.csv").set_index("pipe_id")
+            st = pd.read_parquet(d / "pipe_state_hourly.parquet")
+            h = pd.read_csv(d / "dispatch_hourly.csv")
+            row = {"Paar": label, "run": rid, "Status": r["point_status"]}
+            anyh = None
+            for pid, name in FEED.items():
+                m = st[st.pipe_id == pid]["m_dot_kg_s"].abs().to_numpy()
+                lim = float(pipes.loc[pid, "m_dot_max_kg_s"])
+                sat = m >= 0.99 * lim
+                row[name + "_h_ab_99pct"] = int(sat.sum())
+                row[name + "_max_Auslastung_pct"] = 100 * float(m.max()) / lim
+                anyh = sat if anyh is None else (anyh | sat)
+            row["irgendeine_Leitung_h"] = int(anyh.sum())
+            row["Netzverluste_GWh_a"] = float(h["Q_loss_total_MW"].sum()) / 1e3
+            row["Verbraucherwaerme_GWh_a"] = float(h["Q_demand_total_MW"].sum()) / 1e3
+            out.append(row)
+    return out
+
+
 # ───────────────────────────── 7: charge from network water, ex post ─────────────────────────────
 def charge_rows(runs: dict) -> list[dict]:
     """For the three hub base points (WP0): the charge that exceeds the plants at the hub node (hkw + p2h_existing, lower bound of the network-water share, v17 0.4) is valued
@@ -268,7 +300,7 @@ def geometry_rows(runs: dict) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="pumps,charge,evidence")
+    ap.add_argument("--only", default="pumps,lines,charge,evidence")
     a = ap.parse_args()
     parts = {s.strip() for s in a.only.split(",")}
     try:                                                          # CPU 32 is the only CPU outside the solver lanes
@@ -296,6 +328,9 @@ def main() -> None:
         E.write_table("v17_2_pumpen_teil_b", tb_rows, "v17.2 Punkt 6: Pumpenstrom und Pumpkosten in den Läufen von Teil B (Basis und geweitete Einspeiseleitungen)")
         E.write_table("v17_2_teil_b_effekt", teil_b_rows(rows), "v17.2 Punkt 6: Effekt der Transportkapazität mit und ohne Änderung der Pumpkosten [kEUR/a]",
                       "Positiv = die geweiteten Einspeiseleitungen senken die Kosten. „Effekt ohne Pumpkostenänderung“ = TAC-Differenz minus (Pumpkosten Basis − Pumpkosten weit).")
+    if "lines" in parts:
+        E.write_table("v17_2_linienstunden", line_rows(runs), "v17.2 Punkt 3: Stunden mit Einspeiseleitung bei >= 99 % des Massenstromlimits und Netzverluste, Läufe von Teil B",
+                      "Limit = m_dot_max_kg_s der jeweiligen Leitung im Lauf (in den -FL-Läufen mit Faktor 2,5 geweitet). Eine Leitung mit >= 50 h in B2 wird gemeldet (Entscheidung über 2,73).")
     if "charge" in parts:
         E.write_table("v17_2_ladung_netzwasser", charge_rows(runs), "v17.2 Punkt 7: Ladung des Hub-Speichers aus Netzwasser, bewertet mit der tatsächlichen Spreizung (ex post, nur Auswertung)",
                       "Annahme B-Spanne: untere Grenze 0 (die fehlende Netzwasserladung wird in anderen Stunden aus den Erzeugern am Hub nachgeholt, gleicher Wert), obere Grenze = B × Anteil "
