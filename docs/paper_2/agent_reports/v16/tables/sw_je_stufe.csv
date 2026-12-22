@@ -1,0 +1,5 @@
+level,S_W_lo_kEUR,S_W_hi_kEUR,verdict,SCOP,status_WP0,status_WP8,E14_S_W_lo_kEUR,E14_S_W_hi_kEUR,source
+measured,144.14511794999987,185.3601261699982,resolved,2.8551424807378325,ok,ok,144.14511794999987,185.3601261699982,"runs_v14.csv: TAC(WP0, no storage) - TAC(WP8, no storage), [LB0-UB8; UB0-LB8]"
+lowered supply,778.6438466599993,850.9901088900008,resolved,3.9429146702961217,imprecise,imprecise,778.6438466599993,850.9901088900008,"runs_v14.csv: TAC(WP0, no storage) - TAC(WP8, no storage), [LB0-UB8; UB0-LB8]"
+"lowered supply, 40 C return",540.8767642700002,606.1231596099996,resolved,3.990943031191545,imprecise,imprecise,,,"runs_v14.csv: TAC(WP0, no storage) - TAC(WP8, no storage), [LB0-UB8; UB0-LB8]"
+"lowered supply, 35 C return",520.4530107799992,574.9955042200014,resolved,4.067392111033619,imprecise,imprecise,520.4530107799992,574.9955042200014,"runs_v14.csv: TAC(WP0, no storage) - TAC(WP8, no storage), [LB0-UB8; UB0-LB8]"

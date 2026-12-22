@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """F1 — Model architecture schematic (2 panels). DRAFT for layout review.
 
 Panel A  L3+ node scheme: the heat balance [MW] and mass balance [kg/s] at one

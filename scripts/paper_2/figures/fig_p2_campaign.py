@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """Paper 2 campaign-dependent figures F3–F9 (canonical Fraunhofer system).
 
 Each figure reads the 46-run campaign outputs and renders itself, or prints a

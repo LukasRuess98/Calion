@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """Shared style + output conventions for the Paper 2 publication figure set.
 
 This is the single source of truth for the *canonical* Paper 2 figure system

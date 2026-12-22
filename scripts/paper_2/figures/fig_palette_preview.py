@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """Palette approval swatch (spec B.1: "Liefere Hex-Liste + Vorschau-Farbstreifen
 zur Freigabe, BEVOR die Palette in F2, F4 oder F7 verwendet wird").
 

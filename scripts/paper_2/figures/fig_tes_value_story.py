@@ -1,3 +1,4 @@
+# SUPERSEDED by v16 (order 2026-12-21): old thesis (46 scenarios, k/COP/V_TES), typed-in numbers, real names. Not used for the manuscript; replaced by scripts/paper_2/figures_v16/.
 """New TES-investment-value figure set (2026-10-16, post-AA3/Z3/Z4/Z5).
 
 Replaces the stale 2026-08 electrification/heat-curve figure program (F1-F9)
