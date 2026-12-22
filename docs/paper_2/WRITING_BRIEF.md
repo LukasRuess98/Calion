@@ -246,6 +246,12 @@ Perfect Foresight (alle Speicherwerte sind Obergrenzen; Review-Paper: ~52 % unte
 
 Keine offenen Entscheidungen mehr für den Brief. Nächster Schritt: Gliederung (`GLIEDERUNG_Paper2.md`).
 
+**Getroffen (Lukas, 22.12., nach Prüfschleife 1):**
+- **Speichergröße:** Größenvariation rechnen (Auftrag `v17_Speichergroesse.md`): Hub ohne WP, Anschluss fest, DHN-A 1/2/4/8 h mittlere Last (measured, lowered supply, 35 °C Rücklauf mit 1/4 h), DHN-B 2/4/10/20 h (beide Stufen). Damit wird die heizkurvenbasierte Auslegung zum Teil von C3.
+- **C3 neu gerahmt:** Auf *measured* bestätigt der Hub-Speicher Wert und Mechanismus des Review-Papers (gleiches Netz, Speicher nahe GCHP). Neu sind die Abhängigkeit von Speicherwert und Speichergröße vom Temperaturniveau und die Teilabsicherung.
+- **DHN-B hat real einen Bestandsspeicher.** Wie in DHN-A ausgeklammert, Ergebnisse = Wert eines ersten Speichers, als Grenze nennen. In DHN-B wiegt das schwerer, weil der Speicherwert dort aus der Kesselflexibilität kommt, die ein Bestandsspeicher schon liefern kann.
+- **Zusatzläufe, kritisch geprüft (Writing-Session):** Kontrolllauf mit gelockerten Einspeiseleitungen empfohlen (2 Läufe, belegt C1 kausal). Rücklauf ohne Vorlaufsenkung optional (1 Lauf, nur auf eigenes Wort). Speicher hinter dem Engpass erst nach Prüfung, ob das Modell das Laden aus dem Netz temperaturgerecht begrenzt, sonst überschätzt (Fehler aus dem Review-Paper).
+
 ## 13  ECM-Checkliste (Guide for Authors, Stand 20.07.2026, im Projekt)
 
 - Full Length Article **≤ 9.000 Wörter**, **≤ 15 Abbildungen und Tabellen zusammen**. Was genau zählt, nennt der Guide nicht: konservativ Fließtext inkl. Captions und Tabellen zählen, Abstract und Literatur nicht. Zählweise im Cover Letter angeben.
