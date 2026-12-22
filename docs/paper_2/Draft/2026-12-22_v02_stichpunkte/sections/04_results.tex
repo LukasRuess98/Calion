@@ -1,0 +1,198 @@
+% -----------------------------------------------------------------------------
+% 4 Results and discussion | Status: 4.1 BULLETS (v02), 4.2-4.6 rough content | Budget: 2,750 words
+% Each subsection: message first, then figure pointer, then numbers.
+% All values k€/a, variant (ii), certified intervals, cycle penalty included,
+% GB minimum load 10 % (DHN-B), perfect foresight. Sources per paragraph.
+% Rounding rule: interval bounds are rounded outward (lower down, upper up).
+% Abbreviations of sources: E14 = v14/tables/endtabelle, HK = v14/tables/hk2rl,
+% HM = v15/tables/hub_mechanismus, A2 = v15/tables/teil_a2_ergebnis,
+% EMM = v15/tables/endtabelle_mm, ML = v15/tables/mm_minlast_0_10_25,
+% S30 = v15/tables/mm_sens30, SvM = v15/tables/sb_gegen_mm,
+% MMM = v15/tables/mm_mechanismus, PB = Pruefbericht 2026-12-21.
+% -----------------------------------------------------------------------------
+\section{Results and discussion}
+\label{sec:results}
+\budget{2,750}
+
+% =============================================================================
+\subsection{Temperature levels and feeder capacity}
+\label{sec:res_temperature}
+\budget{450}
+% O1, C1 (main), C2
+
+\para{Message: a narrower spread costs, a lower return restores}
+\begin{bullets}
+\item In DHN-A, without HP and TES, the lowered heating curve with a 45~°C return raises system cost. The rise coincides with a narrower spread (Table~\ref{tab:networks}) and is reversed by lowering the return (Fig.~\ref{fig:temperature}a).
+\item Lowered supply, 45~°C return: +1.43 to +1.50~M€/a against measured, 6.2--6.5\,\% of total annual cost.
+\item With a 40~°C return the penalty nearly vanishes (+0.09 to +0.15~M€/a). With a 35~°C return the system is cheaper than measured (−0.32 to −0.26~M€/a).
+\item With the HP, already the 40~°C return is cheaper than measured with the same HP (−0.32 to −0.25~M€/a).
+\end{bullets}
+% src: runs_v14.csv / HK (bounds [1.4385; 1.4998], [0.0958; 0.1434], [-0.3113; -0.2628], with HP [-0.3186; -0.2597]), rounded outward; 6.2 % = 1.4385/23.121, 6.5 % = 1.4998/23.099
+
+\para{Mechanism: feeder capacity}
+\begin{bullets}
+\item Hours with at least one feeder at ≥~99\,\% of its limit rise from 314 to 4,554 (Fig.~\ref{fig:temperature}b). With 40 and 35~°C return they fall to 2,043 and 815.
+\item WI delivers 21~GWh/a less (341.6 → 320.5), GB 9~GWh/a more (58.6 → 67.7). \todo{Restliche Bilanz schließen (GCHP, GT, Verluste).}
+\item Feeder limits raised: the penalty shrinks to \todo{v17 Teil B: Anteil am Engpass als Intervall, Gegenposten Netzverluste und Pumpenstrom}.
+\item Measured supply with a 45~°C return: \todo{v17 Teil B3, Einordnung nach Spreizung}.
+\end{bullets}
+% src: HK. Do not cite the v13 decomposition (86--91 %).
+
+\para{Network without bottleneck}
+\begin{bullets}
+\item In DHN-B, without HP and TES and at 10\,\% boiler minimum load, the lowered heating curve lowers cost by 17.5 to 18.1~k€/a (≈~3.5\,\% of TAC).
+\item There the return also falls (63.6 → 51~°C). \todo{Spreizung beider Stufen (v17.1 §5). Wird sie weiter, als „lower supply and return without bottleneck“ einordnen, nicht als Kontrollfall enger Spreizung.}
+\end{bullets}
+% src: ML/S30 TAC without TES, 10 % min load: measured [511.9; 512.2], lowered supply [494.1; 494.4]
+
+\para{Heat-pump value follows the bottleneck}
+\begin{bullets}
+\item The 8~MW HP (without TES) is worth most at lowered supply with a 45~°C return: 778 to 851~k€/a against 144 to 186~k€/a at measured (Fig.~\ref{fig:temperature}c).
+\item With a 35~°C return it is worth less (520 to 575~k€/a), although its SCOP is higher there (4.07 against 3.94).
+\item Interpretation: at lowered supply with a 45~°C return the HP value comes mainly from displacing boiler heat in bottleneck hours (GB 67.7 → 58.9~GWh/a with HP), less from the COP. \todo{v17 Teil B4 macht daraus einen Befund.}
+\end{bullets}
+% src: E14 E4 (S_W [144.1; 185.4], [778.6; 851.0]), HK (SCOP, GB with/without HP), PB 2.3 (40 °C return [541; 606])
+
+\para{Interpretation}
+\begin{bullets}
+\item Feeders and producer ratings are sized for the old spread. Lowering supply faster than return removes transport capacity on the feeders of the low-cost producers.
+\item Bias of the constant CHP efficiency: Section~\ref{sec:impl_limitations}.
+\end{bullets}
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 3 (agent v16, F3)}{(a) ΔTAC vs measured per level, without/with HP. (b) Feeder bottleneck hours per feeder. (c) Heat-pump value with SCOP labels.}
+\caption{Effect of supply and return temperature levels in DHN-A. \todo{Caption.}}
+\label{fig:temperature}
+\end{figure}
+
+% =============================================================================
+\subsection{Value of a hub TES}
+\label{sec:res_hubvalue}
+\budget{500}
+% O2, C3 (main)
+
+\para{Message: positive on all computed levels of DHN-A}
+\plan{Kernaussage: Ein Speicher am Erzeugerhub (146 MWh) lohnt sich in DHN-A auf allen drei gerechneten Stufen (measured, lowered supply, 35 °C Rücklauf; 40 °C nicht gerechnet), mit und ohne WP. Fig.~\ref{fig:hubvalue}a, Table~\ref{tab:storagepoints}. $S_\mathrm{T}$ von [71; 156] (measured, with HP) bis [340; 383] k€/a (lowered supply, without HP). Speicher immer mit MWh und m³ (5.530 / 3.452 / 2.813 m³).}
+% src: E14 E1, E3 (outward rounding of [71.5; 155.4] and [340.0; 382.4])
+\todo{Begründung der Speichergröße (Entscheidung Lukas offen).}
+
+\para{Split into operating value and annuities}
+\plan{Betriebswert $B$ [286; 565] k€/a über die sechs Hub-Punkte, Annuitäten Tank 72--116 und Anschluss 99 k€/a. Höchster Wert bei lowered supply, weil $B$ dort am höchsten ist (mehr Kesselwärme zu verdrängen, GB 67,7 gegen 58,6 GWh/a). Der kleinere Tank trägt nur ≈ 33 k€/a bei (Interpretation). Break-even-Tankpreis 1,6--5,6 × des angesetzten Preises.}
+% src: E14 E1 (B, A_tank, A_conn, break-even), E14 E3 (ΔT_TES), HK (GB). Ratios 483/299 ... 1925/344 (with HP only: 1.6--4.5)
+
+\para{Partial hedge versus return lowering}
+\plan{Bei gleichem Design sinkt der Nachteil der abgesenkten Vorlaufkurve mit Hub-Speicher von 1,43--1,50 auf 1,25--1,30 M€/a (without HP) bzw. von 0,79--0,85 auf 0,62--0,71 M€/a (with HP). Fig.~\ref{fig:hubvalue}b. Rücklauf 35 °C beseitigt den Nachteil ganz. Speicher = Teilabsicherung, Rücklauf = Lösung.}
+% src: PB 2.4; recomputed by review loop 1 (1.25--1.29); agent v16 Part 0.3 (teilabsicherung.csv)
+
+\para{DHN-B rows in Table 4}
+\plan{Ein Satz: Table~\ref{tab:storagepoints} enthält auch DHN-B, besprochen in Section~\ref{sec:res_dhnb}.}
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 4 (agent v16, F4)}{(a) Operating value B, annuities and $S_\mathrm{T}$ per level and HP case. (b) Partial hedge: ΔTAC vs measured without and with hub TES.}
+\caption{Value of a hub TES in DHN-A. \todo{Caption.}}
+\label{fig:hubvalue}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{All storage points of both networks (connection priced at the peak power used, certified intervals, k€/a).}
+\label{tab:storagepoints}
+\figplaceholder{Table 4 (agent v16)}{Columns (slim, W11): network, level, HP, site, $E$ [MWh], $V$ [m³], $B$, $S_\mathrm{T}$, verdict. Annuities, $\Delta T_\mathrm{TES}$ and cycles in the supplement.}
+\end{table}
+
+% =============================================================================
+\subsection{Mechanism: CHP price arbitrage}
+\label{sec:res_mechanism}
+\budget{450}
+% O2, C3 (main). Cost lines and energies in this subsection: best known solutions, not bounds, without HP.
+
+\para{Message: value from CHP electricity price arbitrage}
+\plan{Kernaussage: Der Hub-Speicher verdient, indem die Gas-KWK in teuren Stunden mehr Strom erzeugt und die Wärme speichert. Er verdrängt Kesselwärme. Fig.~\ref{fig:mechanism}a zeigt eine Woche (Auswahlregel nennen). Hinweis: Die Zahlen dieses Abschnitts stammen aus der besten bekannten Lösung, nicht aus Schranken, und gelten ohne WP.}
+
+\para{Charging by price quartile}
+\plan{80--89 \% der Ladeenergie fallen ins teuerste Preisviertel (23,9 von 26,9 GWh bei measured, 29,5 von 36,9 GWh bei lowered supply). Mittlerer Preis beim Laden ≈ 154--163 €/MWh, beim Entladen ≈ 79--87 €/MWh. Fig.~\ref{fig:mechanism}b.}
+% src: HM M4
+
+\para{Shift between producers}
+\plan{Gas-KWK +6,0 bis +8,4 GWh/a, GB −6,4 bis −9,1 GWh/a, KWK-Stromerlös +0,58 bis +0,79 M€/a. Fig.~\ref{fig:mechanism}c.}
+% src: HM M1, M2
+
+\para{The TES does not relieve the bottleneck}
+\plan{Das Laden folgt dem Preis. Die Engpassstunden sinken nicht, sie steigen (lowered supply 4.554 → 4.987). Der Hub liegt nicht an den Einspeiseleitungen von WI, BCHP und GT. Konsistenzhinweis zum Review-Paper (gleiches Netz, anderer Speicher): dort 406 kEUR/a Betriebseinsparung, hier $B$ [348; 411] k€/a bei measured without HP, wobei $B$ die Zyklenstrafe enthält.}
+% src: HM M3, M4; E14 E1; REPORT_v15_teilA (points 3, 4); review paper Table 4
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 5 (agent v16, F5)}{(a) Example week: price, storage content and flows, CHP electricity with/without TES. (b) Charge/discharge per price quartile. (c) Change of annual heat per producer and of bottleneck hours.}
+\caption{Mechanism of the hub TES in DHN-A (lowered supply, without HP). \todo{Caption; energies and cost lines are best known solutions, not bounds.}}
+\label{fig:mechanism}
+\end{figure}
+
+% =============================================================================
+\subsection{Siting and heat-pump interaction}
+\label{sec:res_siting}
+\budget{400}
+% O3, C4 (mechanism), C5
+
+\para{Message: value follows the producers that can charge}
+\plan{Kernaussage (mit WP, gleicher Anschluss): Der Hub-Speicher ist in beiden Netzen auf beiden geprüften Stufen mehr wert als ein WP-gekoppelter Speicher, die Intervalle sind getrennt. Differenz DHN-A [75; 152] (measured) und [271; 300] k€/a (lowered supply), DHN-B [18; 30] und [14; 32]. Der WP-gekoppelte Speicher liegt in DHN-A um null, in DHN-B sicher negativ. Fig.~\ref{fig:siting}a.}
+% src: E14 E5, EMM E5 (outward rounding)
+
+\para{Consistency with the review paper}
+\plan{Im Review-Paper ist der Speicher am Prosumer-Standort wertvoll, weil er zu 92 \% aus dem Netz lädt. Beide Befunde passen: Entscheidend ist, wer laden kann, nicht der Ort an sich.}
+
+\para{Heat pump and TES as substitutes}
+\plan{$I_\mathrm{S}$ am Hub DHN-A bei lowered supply [−137; −50] k€/a: Substitute. Deutung (als Interpretation markieren): Beide verdrängen Kesselwärme in denselben Engpassstunden. Bei measured und 35 °C Rücklauf nicht aufgelöst, in DHN-B ebenfalls. Fig.~\ref{fig:siting}b. Am WP-gekoppelten Standort ist $I_\mathrm{S}$ strukturell und kein Befund.}
+% src: E14 E4, EMM E4
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 6 (agent v16, F6)}{(a) $S_\mathrm{T}$ hub vs HP-coupled, both networks, two levels, with HP. (b) Interaction term $I_\mathrm{S}$ at the hub.}
+\caption{Siting and interaction with the heat pump. \todo{Caption.}}
+\label{fig:siting}
+\end{figure}
+
+% =============================================================================
+\subsection{Single-producer network}
+\label{sec:res_dhnb}
+\budget{650}
+% O4, C6
+
+\para{Message: value of boiler flexibility}
+\plan{Kernaussage: In DHN-B ist der Hub-Speicher bei 10 \% Mindestlast knapp positiv ([7,0; 8,5] measured, [10,6; 11,6] k€/a lowered supply). Sein Wert ist der Wert der Kesselflexibilität. Fig.~\ref{fig:dhnb}.}
+% src: EMM E1
+
+\para{Mechanism: minimum load of the gas boiler}
+\plan{Ohne Speicher läuft der GB in den meisten seiner Stunden genau auf der Mindestlast, über die Hälfte seiner Wärme ist Überhang, der verfügbare Biomassewärme verdrängt. Mit Speicher ersetzt Biomasse- die Gaskesselwärme (−667 / +738 MWh/a bei measured). 58 \% des Brennstoffvorteils je entladener MWh stammen aus dem Überhang. Kein Preisgeschäft. Kesselanläufe 121 → 6 pro Jahr nur als Indikator (keine Anlaufkosten im Modell).}
+% src: MMM M2, M3, M6; ML (starts)
+
+\para{Minimum load decides the sign}
+\plan{Mindestlast 0 / 10 / 25 \%: $S_\mathrm{T}$ [−17,3; −16,8] / [7,0; 8,5] / [67,5; 69,8] (measured), ähnlich bei lowered supply. Intervalle getrennt. Nulldurchgang bei ≈ 5--7 \% (Interpolation, kein Lauf, so benennen). Fig.~\ref{fig:dhnb}a. Übliche Modulation von Gaskesseln mit Quelle (Phase 5).}
+% src: ML
+
+\para{Demand uncertainty}
+\plan{Bedarf der zwei profilgefüllten Verbraucher ±30 \% (±5 \% Jahreswärme): $S_\mathrm{T}$ measured [−2,1; −1,4] bis [15,9; 17,6], lowered supply [1,5; 2,2] bis [19,7; 20,9]. Fig.~\ref{fig:dhnb}b. Bei measured kippt das Vorzeichen bei −30 \%.}
+% src: S30
+
+\para{Comparison per MWh of capacity}
+\plan{Je MWh Kapazität: $S_\mathrm{T}$ DHN-A [919; 1.344], DHN-B [502; 609] €/(MWh·a) (measured, without HP). Betriebswert je MWh bei measured ähnlich (nicht bei lowered supply), Tank je MWh in DHN-B ≈ 2,1 × teurer. Fig.~\ref{fig:dhnb}c. Luft-WP lohnt in DHN-B nicht (≈ −110 k€/a). Die Netze unterscheiden sich in vielem, der Vergleich zeigt Größenordnungen, keine Ursachen.}
+% src: SvM, EMM E4 (S_W)
+\todo{Vergleich je MWh hängt an der Speichergröße (DHN-A ≈ 2 h, DHN-B ≈ 10 h mittlere Last). Entscheidung Lukas offen.}
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 7 (agent v16, F7)}{(a) $S_\mathrm{T}$ vs GB minimum load. (b) $S_\mathrm{T}$ vs demand of gap-filled consumers. (c) Value per MWh of capacity, DHN-A vs DHN-B.}
+\caption{Hub TES in the single-producer network DHN-B. \todo{Caption.}}
+\label{fig:dhnb}
+\end{figure}
+
+% =============================================================================
+\subsection{Robustness}
+\label{sec:res_robustness}
+\budget{300}
+
+\para{Message: DHN-A findings hold, DHN-B depends on boiler and demand data}
+\plan{Kein DHN-A-Befund kippt unter den geprüften Annahmen. In DHN-B hängt das Vorzeichen an Mindestlast und Bedarf (Section~\ref{sec:res_dhnb}). Tankpreis: Break-even 1,6--5,6 × angesetzt (DHN-A, alle Hub-Punkte), 1,2--1,7 × (DHN-B, alle Hub-Punkte). Übertragerkosten bis +30 k€/MW: Hub bleibt vor dem WP-gekoppelten Speicher, $S_\mathrm{T}$ bei lowered supply bleibt positiv, bei measured with HP nicht mehr aufgelöst ([−34; 50]). Zyklenstrafe: Werte ohne Strafe höher (Supplement). Anschluss 100 statt 50 MW (lowered supply, without HP): Betrieb spart 34--47, Annuität +92 k€/a, die Verdopplung lohnt beim angesetzten Anschlusspreis nicht. Entlademodus ohne Unterschied ([−2,8; 2,5]). Intervallbreiten im Supplement.}
+% src: E14 E1, EMM E1, PB Sec. 3 (heat-exchanger table), A2

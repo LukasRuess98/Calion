@@ -55,7 +55,7 @@ Zieljournal **ECM** (≤ 15 Abbildungen und Tabellen zusammen, Abbildungen als e
 
 ## Teil B — Abbildungen (nach Freigabe von Teil A)
 
-Vorschlag 7 Abbildungen + 3 Tabellen = 10 von 15. Reihenfolge = Reihenfolge im Manuskript.
+Vorschlag 8 Abbildungen + 4 Tabellen = 12 von 15 (F8 und Table 1 Studienvergleich ergänzt am 22.12.). Reihenfolge = Reihenfolge im Manuskript.
 
 **F1 Method (190 mm, Schema, kein Datenplot).** (a) Rechenraster: Temperaturstufe × HP (without / with) × Speicher (none / hub /
 HP-coupled) für DHN-A und DHN-B als Matrix, gerechnete Punkte gefüllt, analytische Ecke (HP-coupled TES without HP) schraffiert,
@@ -112,6 +112,11 @@ Interpolierten Nulldurchgang **nicht** als Linie zeichnen (keine Rechnung), nur 
 (c) Je MWh Speicherkapazität [€/(MWh·a)]: B, A_tank, A_conn, S_T für DHN-A und DHN-B (*measured*, without HP), gestapelt mit
 Intervall für B und S_T.
 **Aussage:** Im Einerzeugernetz ist der Speicherwert der Wert der Kesselflexibilität und hängt im Vorzeichen an der Mindestlast.
+
+**F8 Storage size and temperature level (190 mm, 2 Panels, angekündigt 22.12., erst nach Auftrag v17 Teil D bauen).**
+(a) $S_T$ über E [MWh] (zweite Achse oder Beschriftung in m³) je Stufe, DHN-A, Intervalle, Basispunkt markiert, Punkte mit Kennzeichen
+„leistungsbegrenzt“ hohl. (b) Grenzbetriebswert ΔB/ΔE und Grenz-Tankkosten ΔA_tank/ΔE je Stufe. Quelle `agent_reports/v17/tables/`.
+**Aussage:** Wie der Speicherwert mit der Größe und dem Temperaturniveau verläuft (Energiekapazität bei festem Anschluss).
 
 **Tabellen (LaTeX, `booktabs`, keine vertikalen Linien; aus den CSV erzeugt, nicht eingetippt):**
 T1 Parameter (Speichergeometrie, Kosten, Annuität, HP, Toleranzen). T2 Netze und Erzeuger (Anteile aus Teil 0.2).

@@ -1,0 +1,38 @@
+% -----------------------------------------------------------------------------
+% 5 Implications and limitations | Status: rough content, review loop 1 applied | Budget: 900 words
+% No new numbers here. Interpretation only, pointing back to Section 4.
+% Each statement once: robustness facts stay in 4.6, here only what follows from them.
+% -----------------------------------------------------------------------------
+\section{Implications and limitations}
+\label{sec:implications}
+\budget{900}
+
+\subsection{Implications for network operators}
+\label{sec:impl_operators}
+\budget{250}
+
+\para{Lower the return together with the supply}
+\plan{In Netzen, deren Einspeiseleitungen für die alte Spreizung gebaut sind, gehört die Rücklaufabsenkung zur Vorlaufsenkung. Die Einsparung gegenüber der Stufe mit 45 °C Rücklauf ist eine Obergrenze für das Budget kundenseitiger Maßnahmen (Kosten der Rücklaufabsenkung nicht bewertet). „Rücklauf vor Vorlauf“ ist nicht gerechnet und wird nicht behauptet.}
+
+\para{Storage as a partial hedge, sited by its chargers}
+\plan{Ein Hub-Speicher mildert den Nachteil einer kleineren Spreizung, ersetzt aber keine Rücklaufabsenkung. Sein Wert folgt den Erzeugern, die ihn laden und deren Flexibilität am Strommarkt Geld wert ist. In kleinen Einerzeugernetzen zuerst die Kesselflexibilität prüfen.}
+
+\subsection{Comparison with the literature}
+\label{sec:impl_literature}
+\budget{300}
+
+\plan{Nur Vergleiche mit gleicher Größe, gleicher Konfiguration und gleicher Systemgrenze. Je Vergleich: Aufbau der Quelle, unsere passende Zahl, mögliche Gründe für Unterschiede. Kandidaten: Speicherwert mit KWK am Strommarkt, Kosten der Rücklauftemperatur, Speicher als Ermöglicher von WP. Ohne passende Quelle: weglassen.}
+\todo{Phase 5 Literaturrecherche.}
+
+\subsection{Transferability and limitations}
+\label{sec:impl_limitations}
+\budget{350}
+
+\para{Transferability}
+\plan{Übertragbar sind die Mechanismen: Spreizung und Transportkapazität, Arbitrage der KWK, Wert folgt den Ladern, Kesselflexibilität im Einerzeugernetz. Die Größen sind fallspezifisch.}
+
+\para{Model differences to the review paper}
+\plan{Ein Absatz (K3): anderer Speicher (drucklos, ein Energiezustand, Laden durch Hub-Erzeuger) gegenüber druckbeaufschlagtem Schichtspeicher mit Laden aus dem Netz, andere Kostendaten, Perfect Foresight. Warum die Modelle verschiedene Fragen beantworten. Keine Parametervergleiche.}
+
+\para{Limitations with direction of bias}
+\plan{Je Grenze die Richtung nennen, wo bekannt: Perfect Foresight (Speicherwerte sind Obergrenzen. Im Review-Paper behält ein Schichtspeicher im selben Netz unter Rolling Horizon ≈ 52 \%. Der Hub-Speicher hier zykliert täglich, 166--242 Zyklen pro Jahr, der Verlust ist daher vermutlich kleiner, nicht belegt). Konstanter KWK-Wirkungsgrad (Kosten der Vorlaufsenkung eher überschätzt, Ladetemperatur 95 °C kostenlos, Speicherwert eher überschätzt). Bestandsleistungen bei 99/60 °C, konstanter Rücklauf, Druck und Pumpen (Richtung offen). Bestandsspeicher in DHN-A nicht modelliert (Wert eines ersten Speichers, könnte auch die Engpassstunden der Referenz senken). Ein Jahr (2025). Datenannahmen (Abwärme in MW, GB-Mindestlast, profilgefüllte Verbraucher). Feste Speichergröße. Viele Punkte \emph{imprecise}, $I_\mathrm{S}$ meist nicht aufgelöst.}

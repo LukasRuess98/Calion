@@ -1,0 +1,37 @@
+% -----------------------------------------------------------------------------
+% 1 Introduction | Status: rough content | Budget: 950 words
+% Red thread: ends with O1--O4, which map to 4.1, 4.2/4.3, 4.4, 4.5.
+% Literature: only verified sources (Phase 5). Candidate keys in [lit: ...].
+% -----------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+\budget{950}
+
+\para{Context: lowering supply temperature in existing networks}
+\plan{Fernwärme soll Wärmepumpen und Abwärme aufnehmen, dafür werden Vorlauftemperaturen gesenkt [lit: 4GDH/5GDH, z.\,B. Lund et al.]. Bestandsnetze sind für hohe Vorläufe und eine große Spreizung gebaut. Kernsatz: Die Transportkapazität einer Leitung ist Massenstromgrenze mal Spreizung. Wer nur den Vorlauf senkt, verengt die Spreizung.}
+
+\para{Return temperature and transport capacity}
+\plan{Literatur zur Bedeutung niedriger Rücklauftemperaturen und zu Engpässen in Bestandsnetzen [lit: Gadd \& Werner; Brange et al. 2017 Engpässe]. Lücke: Wie stark Vor- und Rücklaufniveau die Jahreskosten über die Kapazität der Einspeiseleitungen verändern, wird selten in einer stündlichen Jahresoptimierung mit realen Leitungsgrenzen quantifiziert.}
+
+\para{Value of thermal storage}
+\plan{Speicher in KWK-Systemen: Entkopplung, Strompreisarbitrage, Verdrängung von Spitzenkesseln [lit: Christidis et al.; Romanchenko et al.]. Meist Einknotenmodelle. Speicherkapazität hängt an der Spreizung (MWh je m³), also an genau den Temperaturen, die sich in der Transformation ändern. Offen: Ändert sich der Speicherwert mit der Temperaturstufe, und kann ein Speicher den Nachteil eines abgesenkten Vorlaufs ausgleichen?}
+
+\para{Siting and interaction with heat pumps}
+\plan{Standort beeinflusst den Speicherwert [lit: Nuytten et al.; Saini et al.]. Speicher gelten oft als Ermöglicher von Wärmepumpen und Power-to-Heat [lit: Schweiger et al.]. Offen: Ergänzen oder ersetzen sich WP und Speicher, und an welchem Ort gehört der Speicher?}
+
+\para{Delimitation from own prior work}
+\plan{Paper 1 \cite{Ruess2027LossVisibility}: räumliche Auflösung und Verlustsichtbarkeit in der Einsatzoptimierung (DHN-B). Review-Paper [Ruess \& Sauer, eingereicht; Datensatz \cite{RuessSauer2026ZenodoTES}]: druckbeaufschlagter Speicher am Prosumer-Standort in DHN-A, Hydraulik, Voraussicht, Temperaturen gemessen und nicht variiert. Dieses Paper variiert das Temperaturniveau und betrachtet die Transportkapazität. Druck und Voraussicht bleiben außen vor und werden dort behandelt. Ein Satz, was übernommen und was neu ist: Auf der gemessenen Stufe bestätigt der Hub-Speicher Wert und Mechanismus des Review-Papers (gleiches Netz, Speicher nahe dem GCHP). Neu sind die Abhängigkeit des Speicherwerts vom Temperaturniveau, die Teilabsicherung gegenüber der Rücklaufabsenkung, der Standortvergleich nach ladefähigen Erzeugern und das Einerzeugernetz.}
+\note{Zitierweise des Review-Papers klären: eingereicht, Zenodo-Datensatz vorhanden (10.5281/zenodo.24166518).}
+
+\para{Gap (Table 1)}
+\plan{Table~\ref{tab:scope} vergleicht ausgewählte Studien nach: Vorlauf variiert, Rücklauf variiert, Transportgrenzen des Netzes, Speicher, Wärmepumpe, Speicherstandort, zweites Netz als Kontrast. Andere Studien und Spalten als Table 1 des Review-Papers. Lücke in einem Satz: Keine Studie bewertet Vor- und Rücklaufniveau, Transportkapazität und Speicherwert gemeinsam in einem realen Mehrerzeugernetz und prüft die Übertragbarkeit auf ein Einerzeugernetz.}
+
+\begin{table}[t]
+\centering
+\caption{Scope of selected studies compared with this work.}
+\label{tab:scope}
+\figplaceholder{Table 1 (Phase 5)}{Columns: supply varied, return varied, network transport limits, TES, heat pump, TES siting, contrasting second network. Rows: 6--8 verified studies plus this work.}
+\end{table}
+
+\para{Objectives, contributions and structure}
+\plan{O1 Wie verändern Vor- und Rücklaufniveau die Systemkosten, und über welchen Mechanismus? O2 Was ist ein Speicher am Erzeugerhub auf jeder Stufe wert, und woher kommt der Wert? O3 Hängt der Wert vom Standort ab, und ergänzen oder ersetzen sich WP und Speicher? O4 Trägt das Ergebnis auf ein Einerzeugernetz? Beiträge: C1 Spreizung und Transportkapazität als Mechanismus der Kosten einer Vorlaufsenkung, C3 Abhängigkeit des Speicherwerts vom Temperaturniveau und Teilabsicherung (Wert und Arbitrage auf der gemessenen Stufe als Bestätigung des Review-Papers). Methode als Rahmen (Raster fester Auslegungen mit zertifizierten Intervallen), kein eigener Methodenbeitrag. Aufbau in einem Satz.}

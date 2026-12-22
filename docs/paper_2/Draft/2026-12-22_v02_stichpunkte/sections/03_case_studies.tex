@@ -1,0 +1,85 @@
+% -----------------------------------------------------------------------------
+% 3 Case studies | Status: BULLETS (Phase 4, v02, review loop applied) | Budget: 750 words
+% Pseudonyms: DHN-A (large, multi-producer), DHN-B (small, single plant; network of Paper 1).
+% Capacities as share of P_peak, energies as share of D_a (v17 Part 0.8, v17.1 §6).
+% DHN-A size must match the review paper (approx. 190 MW, 0.6 TWh/a incl. losses) or be explained.
+% Do not use "network end" for the feeders: in the review paper it means the south end.
+% -----------------------------------------------------------------------------
+\section{Case studies}
+\label{sec:cases}
+\budget{750}
+
+\begin{bullets}
+\item The two networks differ in the features that can create storage value: many producers with CHP and a feeder bottleneck in DHN-A, one dominant boiler and no bottleneck in DHN-B (Fig.~\ref{fig:networks}, Table~\ref{tab:networks}).
+\end{bullets}
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 2 (F2)}{(a) DHN-A schematic, plants, production hub, HP node, three feeders. (b) DHN-B schematic, hypothetical HP site.}
+\caption{Case-study networks (schematic, topology as modelled). \todo{Caption.}}
+\label{fig:networks}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Networks, producers and temperature levels (capacities as share of $P_\mathrm{peak}$, energies as share of $D_\mathrm{a}$).}
+\label{tab:networks}
+\figplaceholder{Table 3 (T2)}{Rows: $P_\mathrm{peak}$, $D_\mathrm{a}$ (with/without losses), nodes and pipes, GCHP, GT, WI, BCHP, gas boilers, EB, HP, biomass boiler, small CHP, waste-heat source, minimum loads, mean supply/return/spread per level, existing store. Columns: DHN-A, DHN-B.}
+\end{table}
+
+\subsection{DHN-A: large multi-producer network}
+\label{sec:dhna}
+\budget{300}
+
+\para{Network and producers}
+\begin{bullets}
+\item Mixed urban and industrial load, $P_\mathrm{peak}$ \todo{≈ 190~MW?}, $D_\mathrm{a}$ \todo{≈ 0.6~TWh/a, Abgleich v17 Teil 0.8}.
+\item The real network is meshed. Here the dispatch itself resolves it as a tree of 33 nodes and 32 pipes with pipe mass-flow limits. The review paper on the same network balanced the network as a whole in the dispatch and checked the schedule with a 25-node meshed hydraulic model.
+\item Producers (share of $P_\mathrm{peak}$ in Table~\ref{tab:networks}): GCHP, GT, WI, BCHP, two gas boilers (GB) and an electrode boiler (EB). \todo{Portfolio gegen das Review-Paper klären: dort ein GB mit 21\,\% von $P_\mathrm{peak}$, hier 32 + 104~MW. EB hier 9,9~MW = Größe des Partner-B-Kessels dort (v17.1 §6, Lukas).}
+\end{bullets}
+
+\para{Feeders}
+\begin{bullets}
+\item Three feeders bring WI, BCHP and GT output to a common node downstream (DN~450, 250, 350).
+\item At the mean measured spread (≈~38~K) they carry more than their producers' rated output (45, 14.5, 35~MW). At ≈~25~K (lowered supply, 45~°C return) they carry about 44, 14 and 27~MW, so all three fall below rated output.
+% derived with code constants (pipe_pair.py:109-110, 0.94 DN, 3 m/s): 15 K -> 26.5 / 8.2 / 16.0 MW, scaled with spread; confirm with v17 Part 0.6
+\end{bullets}
+
+\para{Heat pump and storage sites}
+\begin{bullets}
+\item HP 8~MW (≈~4\,\% of $P_\mathrm{peak}$) at the HP node on a measured waste-heat stream (mean 41.7~°C), interpreted as thermal power (unit not documented).
+\item Production hub = node of the GCHP. Two TES sites: \emph{hub TES}, exchanging heat with the hub node, and \emph{HP-coupled TES}, charged only by the HP.
+\item The hub lies close to the TES site of the review paper, also next to the GCHP. At the measured level the hub TES revisits that case with a different store (atmospheric, 95~°C, one energy state).
+\item An existing store at the common feeder node is not modelled. Results are the value of a first store. The store may relieve the feeders in reality, so the penalty of a narrower spread may be overstated.
+\end{bullets}
+
+\subsection{DHN-B: small single-producer network}
+\label{sec:dhnb}
+\budget{200}
+
+\para{Network, producers and heat-pump site}
+\begin{bullets}
+\item Radial network with 15 nodes, studied in \cite{Ruess2027LossVisibility} as an expansion with HP, EB and a 500~MWh store at the plant (a planning case). Here: the existing portfolio in the measurement year. \todo{Knotenbezeichnung Erzeugung j\_1 (Paper 1) gegen j\_9 (Paper 2) in Fig. 2 erklären.}
+\item Biomass boiler up to 3.3~MW, GB 13~MW with an assumed 10\,\% minimum load (varied 0--25\,\%), small CHP 0.2~MW with 30\,\% minimum load. \todo{Mindestlast Biomassekessel.}
+\item Hypothetical HP site at an existing node without HP: air-source HP, 1~MW.
+\item A small buffer store (≈~100~m³, about 2.4~MWh at $\Delta T_\mathrm{TES}$ = 25.4~K) exists and is not modelled. It provides part of the boiler flexibility, so the value of a first store is overstated and may change sign. The 2~h point of the size variation is of its class. \todo{Größe beim Betreiber bestätigen.}
+\end{bullets}
+
+\subsection{Data and design points}
+\label{sec:data}
+\budget{250}
+
+\para{Data and prices}
+\begin{bullets}
+\item Hourly data of 2025: demand, supply and return temperatures, waste heat, day-ahead prices.
+\item Gas 58.6~€/MWh, CO$_2$ 100~€/t, biomass 20~€/MWh, WI 10~€/MWh, grid fee 61.6~€/MWh, demand charge 127~k€/(MW\,a) (Table~\ref{tab:parameters}). \todo{Preisbasis gegenüber dem Review-Paper (dort 48~€/MWh, 72~€/t) mit Lukas klären.}
+% src: Stadtbach_topo.yaml:885-913
+\item DHN-B: two consumers with 19\,\% of annual heat filled from a profile, method checked on 18 complete consumers. Annual heat 11.74~GWh against 9.9~GWh in \cite{Ruess2027LossVisibility} (gap filling, corrected processing).
+\end{bullets}
+
+\para{Design points}
+\begin{bullets}
+\item Base TES: 146~MWh (2~h of mean load in DHN-A) and 14~MWh (10.4~h in DHN-B), fixed beforehand, not optimised. Same C-rate of 0.34 in both (50 and 4.8~MW).
+\item Size variation around the base at fixed connection power: 1--8~h (DHN-A) and 2--20~h (DHN-B). Read as the value of energy capacity at a given connection, not as an optimum (Section~\ref{sec:res_hubvalue}).
+\item Computed points in Fig.~\ref{fig:method}a.
+\end{bullets}

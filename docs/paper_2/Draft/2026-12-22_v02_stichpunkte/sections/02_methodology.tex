@@ -1,0 +1,173 @@
+% -----------------------------------------------------------------------------
+% 2 Methodology | Status: BULLETS (Phase 4, v02, review loop applied) | Budget: 1,850 words
+% Ground truth checked 22.12. in calion/models and configs/paper_2. File:line in comments.
+% Open model questions go to the coding agent (v17.1): pressure/pumping, delay, charging
+% shares, T_ground, h/d. Bullets are English (paper language).
+% Decisions: direct connection with pressure-holding station (21.12.), delta = 3 K is a
+% conservative allowance (config comment still says plate-HX approach: do not use).
+% -----------------------------------------------------------------------------
+\section{Methodology}
+\label{sec:methodology}
+\budget{1,850}
+
+\subsection{Assessment framework}
+\label{sec:framework}
+\budget{300}
+
+\para{Paired comparisons of fixed designs}
+\begin{bullets}
+\item Outer loop: fixed designs, combining temperature level, HP capacity (none or 8~MW in DHN-A, none or 1~MW in DHN-B), TES site (none, hub TES, HP-coupled TES, Section~\ref{sec:cases}) and TES energy.
+\item The grid is not full factorial. Each finding rests on a pair of designs that differ in one element (Fig.~\ref{fig:method}a).
+\item Inner loop: annual dispatch MILP, hourly, 8,760~h, perfect foresight, CALION framework \cite{Ruess2027LossVisibility}, Pyomo, Gurobi.
+\item Why fixed designs: a pair of fixed designs isolates the value of one element with certified bounds. An investment MILP gives one optimum but no such decomposition.
+\end{bullets}
+
+\para{Solver-certified intervals}
+\begin{bullets}
+\item Each run gives an upper bound (best solution) and a lower bound (best bound) on the total annual cost (TAC).
+\item The interval states solution accuracy, not input uncertainty.
+\item Target gap 0.10\,\% (DHN-A) and 0.20\,\% (DHN-B), about 23~k€/a per run in DHN-A. Runs above target are flagged \emph{imprecise} and reported as intervals. \todo{Anzahl imprecise und größte Lücke aus runs\_v14.csv.}
+\item Difference of runs 1 and 2: from $LB_1 - UB_2$ to $UB_1 - LB_2$. \emph{Resolved}: the interval excludes zero. A difference can be up to twice as wide as one run, an interaction term from four runs wider still.
+\item Hard runs: monthly sequence as start solution, full year certified (Fig.~\ref{fig:method}b).
+\item All values are for perfect foresight and therefore upper bounds for storage (Section~\ref{sec:impl_limitations}).
+\end{bullets}
+% src: runs_v14.csv (tolerance_pct, status, method); 23 k€/a = 0.10 % x 23.1 MEUR/a
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 1 (F1)}{(a) Grid of computed design points per network. (b) Chain: fixed design → annual dispatch MILP → certified interval → value metrics → verdict.}
+\caption{Assessment framework. \todo{Caption.}}
+\label{fig:method}
+\end{figure}
+
+\subsection{Dispatch and network model}
+\label{sec:dispatch}
+\budget{500}
+
+\para{Objective}
+\begin{bullets}
+\item TAC = annuities of new assets + fuel + CO$_2$ + O\&M + electricity purchase − CHP electricity sales + demand charge + TES cycling cost + heat-dump penalty. No start-up costs.
+\item Sales at the day-ahead price floored at zero. Purchases at the day-ahead price plus a grid fee. CO$_2$ also for purchased electricity with an hourly factor (Table~\ref{tab:parameters}).
+% src: cost_calculator.py:49-66; Stadtbach_topo.yaml:885, :890, :916-920
+\item New-asset annuities: tank and connection 0.0701 (5\,\%, 30~years, plus 0.5\,\% O\&M), HP 1.3~M€/MW over 20~years.
+% src: Stadtbach_topo.yaml:691-709 (cost_Capex 834,523 EUR/a for 8 MW)
+\end{bullets}
+
+\para{Producers}
+\begin{bullets}
+\item Capacity bounds, constant efficiencies, no temperature dependence. Minimum load 10\,\% for boilers, CHP units and EB, 20\,\% for the HP, none for WI.
+% src: thermal_gen.py:73-95; Stadtbach_topo.yaml:661 (HP 20 %)
+\end{bullets}
+
+\para{Network and transport capacity}
+\begin{bullets}
+\item Nodes and pipes with an hourly heat balance at every node. DHN-A as a tree of 33 nodes and 32 pipes with one bidirectional trunk, DHN-B as a radial network of 15 nodes.
+\item Supply and return pipes each lose $U L (T - T_\mathrm{ground})$, $U$ = 0.24--0.34~W/(m\,K) per pipe. \todo{$T_\mathrm{ground}$: 10~°C oder Außentemperatur (v17.1 §5).}
+% src: pipe_pair.py:593-608 (MILP mode, temperatures as parameters)
+\item Mass-flow limit per pipe $\dot m_\mathrm{max} = \rho A v_\mathrm{max}$, inner diameter 0.94~DN, $v_\mathrm{max}$ = 3~m/s for all pipes (a design rule, not a hydraulic check). \todo{Quelle für 3~m/s.}
+% src: pipe_pair.py:109-110 (rho 1000, c_p 4.186), :177-187; Stadtbach_topo.yaml:132
+\item Transferable heat $\dot Q_\mathrm{max} = \dot m_\mathrm{max} c_p (T_\mathrm{sup} - T_\mathrm{ret})$ (Eq.~1). Temperatures are fixed per level, so the model stays linear.
+\item Pressure and pumping: \todo{v17.1 §2. Wenn aktiv: „Linearised pressure drop and pumping power are included, pump curves and hosting capacity are not.“ Wenn inaktiv: Beleg nennen.}
+\item Transport delay follows from $v_\mathrm{max}$ and is fixed per pipe, so it does not depend on the level. \todo{τ = 0 oder 1~h (v17.1 §3).}
+\end{bullets}
+
+\para{How the temperature level enters the model}
+\begin{bullets}
+\item By construction (constant efficiencies, fixed ratings), without HP and TES the level enters only through pipe losses (lower at lower temperatures, a benefit), through Eq.~1 and, if active, through pumping.
+\item A cost increase at a narrower spread can therefore come only from the transport limits and pumping. Tested with feeder limits raised (Section~\ref{sec:res_temperature}).
+\end{bullets}
+
+\para{Verification}
+\begin{bullets}
+\item Hourly energy balance closed (largest residual $6\cdot10^{-7}$~MW). Input series checked hour by hour. Cost lines sum to the upper bound.
+\item HP source limit re-checked after solving: 0~h above the limit in all nine DHN-A runs with the 8~MW HP, binding in 667--961~h.
+\end{bullets}
+% src: Pruefbericht Sec. 1; REPORT_v15_teilH
+
+\subsection{Temperature levels and heat pumps}
+\label{sec:temperatures}
+\budget{300}
+
+\para{Four temperature levels, defined by supply and return}
+\begin{bullets}
+\item Spread = supply minus return temperature. For transport capacity it is the quantity that matters (Eq.~1). Mean values per level in Table~\ref{tab:networks}.
+\item \emph{Measured}: series of 2025 (DHN-A: mean supply 99.9~°C, reference return 61.5~°C).
+\item \emph{Lowered supply, 45~°C return}: supply on a heating curve with $k$ = 0.6 and a floor of 60~°C, return constant at 45~°C. In DHN-B floor 66~°C, return 51~°C. \todo{Gleichung der Heizkurve, Bedeutung von $k$, Wahl der Rückläufe.}
+\item \emph{Lowered supply, 40~°C} and \emph{35~°C return} (DHN-A only): same supply, the return alone is lowered, widening the spread by 5 and 10~K.
+% src: scenarios.yaml:31, :51, :72-86 (supply unchanged, only the return differs)
+\item Rated capacities of the producers unchanged. Customer-side measures for low returns (substations) are not costed.
+\end{bullets}
+
+\para{Heat pumps}
+\begin{bullets}
+\item DHN-A: waste-heat HP, 8~MW, at the HP node. COP from the Lorenz cycle with an efficiency of 0.75. Sink from return to supply of the level. A second channel at 95~°C charges the HP-coupled TES. \todo{Quelle Gütegrad, Lorenz-Parameter (Stadtbach\_topo.yaml:851--866).}
+\item Source limit: heat taken from the source by both channels, $\dot Q (1 - 1/\mathrm{COP})$, ≤ measured waste-heat stream in every hour.
+% src: heat_pump.py:34-36, :347-351
+\item SCOP = annual heat output / annual electricity input.
+\item DHN-B: air-source HP, 1~MW, COP $= 0.85\,(6.08 - 0.0941\,\Delta T + 0.000464\,\Delta T^2)$, $\Delta T \geq 15$~K, after Ruhnau et al.\ (2019). The regression is extrapolated to high sink temperatures. \todo{Genaue Quelle der Koeffizienten (when2heat-Code), gedruckt sind −0,09 / 0,0005.}
+\end{bullets}
+
+\subsection{Storage model and costs}
+\label{sec:storage}
+\budget{500}
+
+\para{Equal energy, volume from the spread}
+\begin{bullets}
+\item Atmospheric steel tank, top temperature ≤ 95~°C, $h/d$ = 1.5, one vessel up to 45~m height (all points). \todo{h/d im Lauf bestätigen (v17.1 §5).}
+\item Design rule: equal energy per level, so the volume follows from the spread: $V = E / (\eta_\mathrm{strat}\, \rho c_p\, \Delta T_\mathrm{TES})$, $\eta_\mathrm{strat}$ = 0.85 (DEA ≈~0.90).
+\item $\Delta T_\mathrm{TES}$ = 95~°C − reference return − 2δ, δ = 3~K as a conservative allowance for mixing and connection losses (values in Table~\ref{tab:storagepoints}).
+\end{bullets}
+% src: storage_geometry.yaml:47-50, :117-124, :240, :253 (r_hd 1.5 per asset)
+
+\para{Operation}
+\begin{bullets}
+\item One energy state, cyclic over the year with a free start, state of charge 5--100\,\%, charge and discharge efficiency 0.98 each. Charge and discharge share the connection power.
+% src: geometric_storage.py:596, :627, :683, :694; Stadtbach_topo.yaml:824-825
+\item Standing loss through the tank surface, $U$ = 0.20~W/(m²\,K), proportional to $V^{2/3}$, constant at 89~°C against 10~°C.
+% src: geometric_storage.py:553-573; storage_geometry.yaml:44, :50, :120
+\item Discharge: above 92~°C supply the tank preheats to 92~°C and a producer at the same node tops up. Below, direct discharge.
+% src: REPORT_v15_teilA A1 (top-up shares are results: Section 4.3)
+\end{bullets}
+
+\para{Charging and the single energy state}
+\begin{bullets}
+\item The hub TES exchanges heat with the energy balance of the hub node. Charging shares by source in Section~\ref{sec:res_mechanism}. \todo{v17.1 §4.}
+\item Charging temperature is not resolved: the model books energy at $\Delta T_\mathrm{TES}$. A layer limit as in the review paper is absent by assumption, not by physics.
+\item Why one state is used: the energy density per m³ is fixed by $\Delta T_\mathrm{TES}$, producers at the hub can top up, and $\eta_\mathrm{strat}$ and δ cover part of the thermocline. The review paper shows that a single state without temperature limits overstates value. We treat our values as upper bounds in this respect.
+\item With constant CHP efficiency, charging at 95~°C is free of cost on levels whose supply lies below 95~°C. This too biases the TES value upward.
+\end{bullets}
+
+% check: penalty 105.0 k€/a = 2 €/MWh x (26.9 + 25.6) GWh charged + discharged (endtabelle E1, hub_mechanismus M4)
+\para{Costs}
+\begin{bullets}
+\item Tank: 2.5~M€ · ($V$/10,000~m³)$^{0.70}$ per vessel.
+\item Connection: 28.2~k€/MW (range 22.2--34.2), direct connection with pumps, valves, pressure-holding station and control. Upper limit 50~MW (DHN-A) or 4.8~MW (DHN-B) in the dispatch, priced after the run at the peak power used. \todo{A\_conn des analytischen Falls „HP-coupled TES ohne WP“ nennen.}
+\item Cycling cost 2~€/MWh on charged and discharged energy (assumption, results without it in the supplement). Table~\ref{tab:parameters}.
+\end{bullets}
+
+\begin{table}[t]
+\centering
+\caption{Main parameters of the storage, heat-pump and cost model.}
+\label{tab:parameters}
+\figplaceholder{Table 2 (T1)}{Rows: $\eta_\mathrm{strat}$, $\rho c_p$, δ, $h/d$, $U$, efficiencies, state-of-charge range, cost curve, connection cost and range, annuity factors, cycling cost, Lorenz efficiency, Ruhnau coefficients, $v_\mathrm{max}$, prices (gas, CO$_2$, biomass, WI, grid fee, demand charge), tolerances. Columns: value, unit, source.}
+\end{table}
+
+\subsection{Value metrics}
+\label{sec:metrics}
+\budget{250}
+
+\para{Definitions}
+\begin{bullets}
+\item Storage value $S_\mathrm{T}$ = TAC without TES − TAC with TES, all else equal.
+\item Operating value $B = S_\mathrm{T} + A_\mathrm{tank} + A_\mathrm{conn}$: the dispatch saving before annuities, including the cycling cost.
+\item HP value $S_\mathrm{W}$ analogous. Joint value $S_\mathrm{WT}$ of HP and TES together against neither. Interaction $I_\mathrm{S} = S_\mathrm{WT} - S_\mathrm{W} - S_\mathrm{T}$, from four runs: positive = complements, negative = substitutes.
+\item Break-even tank price: the price at which $S_\mathrm{T}$ = 0. C-rate = connection power / energy.
+\item HP-coupled TES without HP cannot be charged: set analytically (TAC without TES plus annuities).
+\end{bullets}
+
+\para{Interval rules}
+\begin{bullets}
+\item All metrics as intervals from the bounds, rounded outward.
+\item $I_\mathrm{S}$ evaluated at equal installed connection, so the annuities cancel. With pricing at the peak used, $I_\mathrm{S}$ in DHN-B shifts by ≤ 0.5~k€/a (supplement).
+\end{bullets}
+\note{Intervallschreibweise im Volltext: „72 to 155~k€/a“ oder [72, 155], keine Semikolons.}
