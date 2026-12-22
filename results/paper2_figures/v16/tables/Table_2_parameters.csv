@@ -1,0 +1,32 @@
+Group,Parameter,DHN-A,DHN-B
+Storage geometry,Hub TES heat capacity [MWh],146,14
+Storage geometry,"Volume, measured [m³]",5 530,573
+Storage geometry,"Volume, lowered supply, 45 °C return [m³]",3 452,383
+Storage geometry,"Volume, lowered supply, 35 °C return [m³]",2 813,–
+Storage geometry,"Usable temperature difference ΔT_TES, measured [K]",27.5,25.4
+Storage geometry,"Usable temperature difference ΔT_TES, lowered supply, 45 °C return [K]",44.0,38.0
+Storage geometry,"Usable temperature difference ΔT_TES, lowered supply, 35 °C return [K]",54.0,–
+Storage geometry,Effective height-to-diameter ratio [-],1.5,1.5
+Storage geometry,Charge / discharge efficiency [-],0.98 / 0.98,0.98 / 0.98
+Storage geometry,Standing loss factor per hour [-],0.9999,0.9999
+Storage geometry,Connection power [MW],50.0,4.8
+Cost,"Tank price at this volume, measured [€/m³]",299,589
+Cost,"Tank price at this volume, lowered supply, 45 °C return [€/m³]",344,665
+Cost,"Tank price at this volume, lowered supply, 35 °C return [€/m³]",366,–
+Cost,Cycling penalty [€/MWh],2.0,2.0
+Annuity,Discount rate [-],0.05,0.05
+Annuity,Lifetime of the store [a],30,30
+Annuity,Annuity factor incl. fixed O&M share [1/a],0.0701,0.0701
+Heat pump,Size in the with-HP cases [MW],8,1
+Heat pump,Heat input of the HP,waste heat,ambient air
+Heat pump,Quality factor η / F_Q [-],0.75 / 0.10,0.75 / 0.10
+Heat pump,COP model: ΔT / ΔT_pp [K],20 / 5,20 / 5
+Heat pump,"Seasonal COP, measured [-]",2.86,–
+Heat pump,"Seasonal COP, lowered supply, 45 °C return [-]",3.94,–
+Heat pump,"Seasonal COP, lowered supply, 35 °C return [-]",4.07,–
+Prices,Gas / biomass price [€/MWh fuel],58.6 / 20.0,58.6 / 20.0
+Prices,Waste heat [€/MWh],10.0,–
+Prices,CO₂ price [€/t],100,100
+Prices,Grid fee [€/MWh] / demand charge [€/(MW·a)],61.6 / 127 240,61.6 / 127 240
+Certification,Relative width tolerance of the interval [%],0.10,0.20
+Certification,Operating year [h],8 760,8 760

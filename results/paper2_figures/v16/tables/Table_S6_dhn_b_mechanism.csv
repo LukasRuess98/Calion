@@ -1,0 +1,7 @@
+Level,HP,Store,Boiler heat without store [MWh],Boiler heat with store [MWh],Hours at minimum load without store,Hours at minimum load with store,Starts without store,Starts with store
+measured,without HP,hub,693,25,503,11,121,6
+measured,with HP,hub,693,25,503,8,121,6
+measured,with HP,HP-coupled,693,193,503,119,121,49
+"lowered supply, 45 °C return",without HP,hub,633,19,464,7,115,6
+"lowered supply, 45 °C return",with HP,hub,633,19,463,8,115,5
+"lowered supply, 45 °C return",with HP,HP-coupled,633,160,463,98,115,43

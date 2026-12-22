@@ -1,0 +1,4 @@
+"Variant (DHN-A, lowered supply, 45 °C return, without HP, hub TES)",Total annualised cost [k€/a],Difference to the standard point [k€/a],Width [%],Cycles/a
+"standard (preheating allowed), 50 MW",[24 216.1; 24 219.3],–,0.013,242
+"direct discharge only (≤ 92 °C), 50 MW",[24 216.4; 24 218.7],[−2.9; +2.6],0.009,241
+"standard, connection 100 MW",[24 263.7; 24 274.2],[+44.5; +58.0],0.043,256

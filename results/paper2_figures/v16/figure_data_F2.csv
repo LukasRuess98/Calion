@@ -1,0 +1,95 @@
+panel,series,x,lo,hi,lo_exact,hi_exact,value,unit,verdict,source_file,source_selector,source_column,note
+a,pipe,A01 to A05,,,,,350.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A06,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A07,,,,,125.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A08,,,,,400.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A03,,,,,600.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A04,,,,,400.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A01 to A02,,,,,500.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A03 to A12,,,,,450.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,feed line of DHN-A (mass-flow limit binds)
+a,pipe,A03 to A13,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,feed line of DHN-A (mass-flow limit binds)
+a,pipe,A03 to A14,,,,,350.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,feed line of DHN-A (mass-flow limit binds)
+a,pipe,A03 to A15,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A03 to A16,,,,,400.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A03 to A17,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A03 to A18,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A03 to A19,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A04 to A21,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A04 to A20,,,,,400.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A04 to A22,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A02 to A09,,,,,500.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A02 to A10,,,,,125.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A02 to A11,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A20 to A29,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A20 to A30,,,,,125.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A20 to A31,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A20 to A32,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A20 to A33,,,,,300.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A23,,,,,125.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A24,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A25,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A26,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A27,,,,,125.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,pipe,A09 to A28,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-A,diameter_mm,
+a,node,A01,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),"type producer; pipes from hub 0; generators GCHP, EB, hub TES; hub node"
+a,node,A05,,,,,103.63296770266079,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 1; generators none
+a,node,A06,,,,,31.362298121042983,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 1; generators none
+a,node,A07,,,,,7.416888773210645,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 1; generators none
+a,node,A08,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type mixed; pipes from hub 1; generators none; HP site
+a,node,A03,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type junction; pipes from hub 1; generators none
+a,node,A04,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type producer; pipes from hub 1; generators GB
+a,node,A02,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type producer; pipes from hub 1; generators GB
+a,node,A12,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type producer; pipes from hub 2; generators WI
+a,node,A13,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type producer; pipes from hub 2; generators BCHP
+a,node,A14,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type producer; pipes from hub 2; generators GT
+a,node,A15,,,,,33.83933639270567,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A16,,,,,129.05524115277225,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A17,,,,,26.24240000000008,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A18,,,,,51.06085268441913,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A19,,,,,3.525599999999817,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A21,,,,,14.324817394684366,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A20,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type junction; pipes from hub 2; generators none
+a,node,A22,,,,,21.563592041086206,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A09,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type junction; pipes from hub 2; generators none
+a,node,A10,,,,,6.794118660639675,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A11,,,,,19.034626720896902,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+a,node,A29,,,,,9.282228760516103,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A30,,,,,5.2186390331088806,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A31,,,,,10.987772592805712,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A32,,,,,14.61789999999964,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A33,,,,,12.002500000000078,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A23,,,,,0.4910000000000356,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A24,,,,,26.977648256810667,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A25,,,,,52.87396311360236,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A26,,,,,22.791200000000117,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A27,,,,,6.485701793442371,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+a,node,A28,,,,,13.04995545649491,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-A,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+b,pipe,B01 to B02,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B01 to B03,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B02 to B04,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B03 to B05,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B04 to B06,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B04 to B07,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B05 to B08,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B06 to B09,,,,,250.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B07 to B10,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B07 to B11,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B09 to B12,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B12 to B14,,,,,200.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B12 to B13,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,pipe,B13 to B15,,,,,150.0,mm,,pipes.csv of the lowered-supply run,DHN-B,diameter_mm,
+b,node,B01,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),"type mixed; pipes from hub 0; generators CHP, hub TES, BM, GB; hub node"
+b,node,B02,,,,,0.5212866003215298,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 1; generators none
+b,node,B03,,,,,1.6901647151161232,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 1; generators none
+b,node,B04,,,,,0.4803017446763254,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+b,node,B05,,,,,0.13514686718399724,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 2; generators none
+b,node,B06,,,,,0.0,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type mixed; pipes from hub 3; generators none; HP site
+b,node,B07,,,,,2.1612912174596577,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+b,node,B08,,,,,0.24285086458306704,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 3; generators none
+b,node,B09,,,,,0.8029564904381078,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 4; generators none
+b,node,B10,,,,,0.7987643050607754,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 4; generators none
+b,node,B11,,,,,0.37270045399395296,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 4; generators none
+b,node,B12,,,,,0.3342215796090813,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 5; generators none
+b,node,B14,,,,,1.3342342892615624,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 6; generators none
+b,node,B13,,,,,0.35041373756638655,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 6; generators none
+b,node,B15,,,,,0.2332901921483314,GWh/a,,nodes_summary.csv of the lowered-supply run,DHN-B,Q_demand_total_mwh (/1e3),type consumer; pipes from hub 7; generators none

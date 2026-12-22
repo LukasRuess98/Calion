@@ -48,7 +48,7 @@ def build():
     runs = dv.load_runs()                                                                  # R2
     fd = dv.FigData("F6")
     fig = st.new_figure(190, 140)
-    gs = GridSpec(2, 2, figure=fig, left=0.085, right=0.992, top=0.945, bottom=0.155, hspace=0.62, wspace=0.26, height_ratios=[1.0, 0.95])
+    gs = GridSpec(2, 2, figure=fig, left=0.085, right=0.992, top=0.945, bottom=0.175, hspace=0.62, wspace=0.26, height_ratios=[1.0, 0.95])
     axa, axb, axc = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, :])
     ends, sits, ints = {}, {}, {}
     for k, (e, s_, i_) in SRC.items():
@@ -114,11 +114,12 @@ def build():
             lab(axc, gx, lo, hi)
             fd.add("c", f"interaction I_S at the hub, {NETNAME[k]}", NAME1[lvl], lo, hi, nd=0, unit="kEUR/a", verdict_=dv.verdict(lo, hi),
                    source_file=SRC[k][2], source_sel=f"HK={lvl}, site=hub", source_col="I_S_lo / I_S_hi (EUR, /1e3)",
-                   note="I_S = S_WT - S_W - S_T; negative: heat pump and store substitute each other")
+                   note="I_S = S_WT - S_W - S_T; negative: heat pump and store substitute each other; verdict word in the figure: " + (("substitutes" if hi < 0 else "complements") if res else "not resolved"))
             xs.append(gx)
-            tick_lab.append(NAME2[lvl])
+            word = ("substitutes" if hi < 0 else "complements") if res else "not resolved"
+            tick_lab.append(NAME2[lvl] + NL + word)
             gx += 1.25
-        axc.text((first + gx - 1.25) / 2, -0.21, NETNAME[k], transform=axc.get_xaxis_transform(), ha="center", va="top", fontsize=st.FS_LABEL, color=st.INK, fontweight="bold")
+        axc.text((first + gx - 1.25) / 2, -0.29, NETNAME[k], transform=axc.get_xaxis_transform(), ha="center", va="top", fontsize=st.FS_LABEL, color=st.INK, fontweight="bold")
         gx += 0.9
     axc.set_xticks(xs, tick_lab)
     axc.tick_params(axis="x", length=0, pad=3, labelsize=st.FS_NOTE)

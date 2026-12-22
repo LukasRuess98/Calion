@@ -81,6 +81,7 @@ def build():
     end = pd.read_csv(dv.V14_TABLES / "endtabelle.csv")
     cap = float(end[(end.HK == "HK2") & (end.WP_MW == 0) & (end.site == "hub")].E_MWh.iloc[0])
 
+    sat = dv.feeder_saturation(HUB_RUN, runs)["any"].to_numpy()[m]                                 # hours with a feed line at >= 99 % of its mass-flow limit (hub run)
     fig = st.new_figure(190, 158)
     gs = GridSpec(2, 2, figure=fig, left=0.10, right=0.925, top=0.955, bottom=0.105, hspace=0.30, wspace=0.40, height_ratios=[1.0, 1.0])
     # ── (a) three stacked rows sharing the time axis ──────────────────────────
@@ -118,8 +119,19 @@ def build():
     a1.legend(handles=[Patch(facecolor=st.STORAGE, edgecolor=st.STORAGE, label="hub TES charge"), Patch(facecolor=COL["HK0"], edgecolor=st.STORAGE, linewidth=0.3, label="hub TES discharge"),
                        Line2D([0], [0], color=st.INK, linewidth=0.8, label="state of charge")], loc="upper right", ncol=3, handlelength=1.4, borderaxespad=0.2, frameon=True,
               facecolor="white", edgecolor="none", framealpha=0.9, columnspacing=1.4)
-    a3.legend(handles=[Line2D([0], [0], color=st.REF, linewidth=1.0, label="without storage"), Line2D([0], [0], color=st.STORAGE, linewidth=1.0, label="with hub TES")],
-              loc="upper right", ncol=2, handlelength=1.6, borderaxespad=0.2, frameon=True, facecolor="white", edgecolor="none", framealpha=0.9)
+    a3.legend(handles=[Line2D([0], [0], color=st.REF, linewidth=1.0, label="without storage"), Line2D([0], [0], color=st.STORAGE, linewidth=1.0, label="with hub TES"), Patch(facecolor="#E3E8EB", edgecolor="none", label="feed line full")],
+              loc="upper right", ncol=3, handlelength=1.6, borderaxespad=0.2, frameon=True, facecolor="white", edgecolor="none", framealpha=0.9)
+    k0 = 0
+    while k0 < len(sat):                                                                           # shade the congested hours (grey, behind the data)
+        if sat[k0]:
+            k1 = k0
+            while k1 + 1 < len(sat) and sat[k1 + 1]:
+                k1 += 1
+            for ax in (a1, a2, a3):
+                ax.axvspan(k0 / 24.0, (k1 + 1) / 24.0, facecolor="#E3E8EB", edgecolor="none", zorder=0)
+            k0 = k1 + 1
+        else:
+            k0 += 1
     fig.align_ylabels([a1, a2, a3])
     d0, d1 = pd.Timestamp(w.start), pd.Timestamp(w.end)
     st.panel_label(a1, "a", f"{d0.day}–{d1.day} {d1.strftime('%B %Y')} (median week of the heating period), lowered supply, 45 °C return, hub TES {cap:,.0f} MWh", y=1.06)
@@ -132,6 +144,7 @@ def build():
         fd.add("a", "state of charge", xs, value=float(soc[i]), unit="MWh", source_col="SOC_MWh", **src_w)
         fd.add("a", "GCHP + GT electricity, without storage", xs, value=float(e_ref[i]), unit="MW", source_col="HKW_Pel + GTOST_Pel (solution dump, reference run)", **src_w)
         fd.add("a", "GCHP + GT electricity, with hub TES", xs, value=float(e_hub[i]), unit="MW", source_col="HKW_Pel + GTOST_Pel (solution dump, hub run)", **src_w)
+        fd.add("a", "congested hour (grey shading)", xs, value=float(sat[i]), unit="0/1", source_col="feed-line mass flow >= 99 % of limit (pipe_state_hourly.parquet, hub run)", **src_w)
 
     # ── (b) charge / discharge per price quartile ─────────────────────────────
     axb = fig.add_subplot(gs[1, 0])
@@ -188,14 +201,14 @@ def build():
         c2.barh(y - 0.17, sref, height=0.3, color=st.REF, linewidth=0, zorder=4)
         c2.barh(y + 0.17, st_, height=0.3, color=COL[lvl], linewidth=0, zorder=4)
         c2.text(sref + 60, y - 0.17, f"{sref:,}", va="center", ha="left", fontsize=st.FS_NOTE, color=st.INK)
-        c2.text(st_ + 60, y + 0.17, f"{st_:,}", va="center", ha="left", fontsize=st.FS_NOTE, color=st.INK)
+        c2.text(st_ + 60, y + 0.17, f"{st_:,} ({st_ - sref:+,})", va="center", ha="left", fontsize=st.FS_NOTE, color=st.INK)
         for kind, v, col in (("without storage", sref, "phys_ref_sat_any_h"), ("with hub TES", st_, "phys_t_sat_any_h")):
             fd.add("c", f"hours with a full feed line, {kind}", NAME1[lvl], value=float(v), unit="h/a", source_file=SRC_MECH, source_sel=f"HK={lvl}", source_col=col,
                    note="at least one of the three feed lines at >= 99 % of its mass-flow limit; " + NOTE_INC)
     c2.set_yticks(range(3), [NAME1[l_].replace(", ", "," + NL) for l_ in LEVELS])
     c2.invert_yaxis()
     c2.tick_params(axis="y", length=0)
-    c2.set_xlim(0, 6600)
+    c2.set_xlim(0, 7300)
     c2.set_xlabel("Hours with a full feed line [h/a]")
     c2.legend(handles=[Patch(facecolor=st.REF, edgecolor=st.REF, label="without storage"), Patch(facecolor=st.STORAGE, edgecolor=st.STORAGE, label="with hub TES")], loc="upper right",
               ncol=2, handlelength=1.2, borderaxespad=0.1, frameon=True, facecolor="white", edgecolor="none", framealpha=0.9, columnspacing=1.0)
