@@ -1,0 +1,5 @@
+run,T_supply_min_C,T_supply_farend_min_C,h_unter_70C,h_farend_unter_70C
+SB-HK0-WP0-T0-none,87.4,87.305,0,0
+SB-HK2-WP0-T0-none,60.0,59.937,4652,4697
+SB-HK2RL40-WP0-T0-none,60.0,59.937,4652,4697
+SB-HK2RL35-WP0-T0-none,60.0,59.937,4652,4697

@@ -1,0 +1,12 @@
+# v17.2 Punkt 6: Pumpenstrom, Pumpkosten und bindende Druckgrenzen je T0-Lauf (ex post, Preis der Stunde)
+
+| run | Netz | Status | TAC_lo_kEUR | TAC_hi_kEUR | Pumpe_Leitungen_MWh_a | Pumpe_Stationen_MWh_a | Pumpe_gesamt_MWh_a | Pumpe_Spitze_MW | Pumpe_Anteil_Jahreswaerme_pct | Energiepreis_Kosten_kEUR_a | mittlerer_Preis_EUR_MWh | Netzbezug_Spitze_MW | Spitze_ohne_Pumpe_MW | Leistungspreis_Kosten_kEUR_a | Pumpkosten_gesamt_kEUR_a | Druck_Schlupfkosten_EUR | Druck_Reg_Kosten_EUR | Stationsdruck_min_bar | Station_bindend_h_max_je_Knoten | Station_bindend_Knoten_ab_1h | Station_bindend_h_irgendein_Knoten | Erzeugerhub_bindend_h_max | Erzeugerhub_bindend_h_irgendein | Erzeugerhub_bindend_Knoten |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SB-HK0-WP0-T0-none | DHN-A | ok | 23 098.80 | 23 120.71 | 1 926.84 | 348.14 | 2 274.98 | 0.98 | 0.36 | 253.16 | 111.28 | 0.30 | 0.17 | 16.54 | 269.69 | 0.00 | 0.00 | 0.70 | 6749 | 5 | 7781 | 0 | 0 | – |
+| SB-HK2-WP0-T0-none | DHN-A | imprecise | 24 559.21 | 24 598.60 | 5 775.94 | 538.43 | 6 314.37 | 2.62 | 0.99 | 601.12 | 95.20 | 0.00 | 0.00 | 0.00 | 601.12 | 0.00 | 0.00 | 0.70 | 3975 | 5 | 4180 | 0 | 0 | – |
+| SB-HK2RL40-WP0-T0-none | DHN-A | imprecise | 23 216.53 | 23 242.17 | 3 737.88 | 445.74 | 4 183.62 | 1.86 | 0.65 | 459.94 | 109.94 | 0.40 | 0.18 | 28.73 | 488.66 | 0.00 | 0.00 | 0.70 | 2860 | 4 | 3099 | 0 | 0 | – |
+| SB-HK2RL35-WP0-T0-none | DHN-A | imprecise | 22 809.37 | 22 836.05 | 2 474.87 | 381.90 | 2 856.77 | 1.26 | 0.45 | 317.48 | 111.13 | 0.40 | 0.22 | 22.49 | 339.96 | 0.00 | 0.00 | 0.70 | 7173 | 5 | 8020 | 0 | 0 | – |
+| MM-HK0-WP0-T0-none | DHN-B | ok | 511.90 | 512.24 | 14.59 | 10.94 | 25.52 | 0.02 | 0.22 | 3.73 | 146.31 | 0.01 | 0.01 | 0.02 | 3.76 | 746.02 | -77.28 | 0.60 | 8760 | 14 | 8760 | 0 | 0 | – |
+| MM-HK2-WP0-T0-none | DHN-B | ok | 494.14 | 494.38 | 11.15 | 9.99 | 21.14 | 0.02 | 0.18 | 3.10 | 146.65 | 0.01 | 0.01 | 0.02 | 3.12 | 78.08 | -77.68 | 0.60 | 8760 | 14 | 8760 | 0 | 0 | – |
+
+Pumpenkosten = Energiepreis (Verkaufspreis max(Day-ahead, 0), wenn die Stunde ohne Netzbezug ist; sonst Day-ahead + 61,6 EUR/MWh Netzentgelt) + Leistungspreis (Spitze Netzbezug mit minus ohne Pumpe, × 127.240 EUR/MW/a). Zuordnung nach dem Lauf, keine Neurechnung. Druckgrenzen: Station = P_VL − P_RL ≥ 0,7 bar, Erzeuger = P_VL − P_RL ≤ 2 × Sollwert (aus den Knotendruckvariablen des Laufs).

@@ -1,7 +1,7 @@
 """v16 figure style (order v16_Abbildungen.md, rules R3, R6, R7). Imports palette and ink tokens from ``figures/_style.py`` and adds only what
 the order fixes: ECM format, two font variants, panel letters, interval bars with the resolved / not-resolved coding, export.
 
-Font variants (Lukas chooses after the pilot):
+Font variants (Lukas chose serif on 2026-12-22, v16.1; the sans variant stays available for the pilot only):
   ``serif``  Latin Modern Roman (the face of the LaTeX text; OTF files of the local MiKTeX tree), maths in Computer Modern
   ``sans``   the stack of ``_style.py`` (Frutiger LT Com 45 Light, then Arial, then DejaVu Sans)
 Export: PDF (Type 42, fonts embedded), SVG (text kept as text), PNG at 600 dpi. No bbox_inches="tight": the page width stays exactly 90 / 190 mm.
@@ -115,6 +115,10 @@ def fmt(v: float, nd: int = 2, sign: bool = False) -> str:
 
 
 def fmt_iv(lo: float, hi: float, nd: int = 2, sign: bool = False) -> str:
+    """Interval text, rounded OUTWARD (v16.1 rule 3: lower bound down, upper bound up)."""
+    import math
+    f = 10 ** nd
+    lo, hi = math.floor(lo * f + 1e-9) / f, math.ceil(hi * f - 1e-9) / f
     return f"{fmt(lo, nd, sign)} to {fmt(hi, nd, sign)}"
 
 

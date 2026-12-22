@@ -26,8 +26,8 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 LEVELS = ("HK0", "HK2", "HK2RL40", "HK2RL35")
-TICK = {"HK0": "measured", "HK2": "lowered supply", "HK2RL40": "lowered supply\n40 °C return", "HK2RL35": "lowered supply\n35 °C return"}
-TICK3 = {"HK0": "measured", "HK2": "lowered\nsupply", "HK2RL40": "lowered\nsupply,\n40 °C return", "HK2RL35": "lowered\nsupply,\n35 °C return"}  # 3 lines, narrow panels
+TICK = {"HK0": "measured", "HK2": "lowered supply,\n45 °C return", "HK2RL40": "lowered supply\n40 °C return", "HK2RL35": "lowered supply\n35 °C return"}
+TICK3 = {"HK0": "measured", "HK2": "lowered\nsupply,\n45 °C return", "HK2RL40": "lowered\nsupply,\n40 °C return", "HK2RL35": "lowered\nsupply,\n35 °C return"}  # 3 lines, narrow panels
 FEEDERS = (("WI", "sat_ava_WP0", st.WORSE_DARK, ""), ("BCHP", "sat_bmhkw_WP0", st.WORSE, "////"), ("GT", "sat_gtost_WP0", st.WORSE_LIGHT, "...."))
 HALO = dict(boxstyle="square,pad=0.08", fc="white", ec="none")
 SRC_HK, SRC_IS, SRC_SW = "v14/tables/hk2rl.csv", "v14/tables/t2_interaction_IS.csv", "v16/tables/sw_je_stufe.csv"
@@ -58,18 +58,25 @@ def load():
     sp = sp[sp.netz == "DHN-A"].copy()
     sp["key"] = sp["stufe"].map(LEVEL_OF)
     sp = sp.set_index("key")
+    spb = pd.read_csv(dv.V16_TABLES / "nachtrag_basis.csv")
+    spb = spb[spb.netz == "DHN-B"].copy()
+    spb["key"] = spb["stufe"].map(LEVEL_OF)
+    spb = spb.set_index("key")
     mm = pd.read_csv(dv.REPORTS / "v15" / "tables" / "mm_minlast_0_10_25.csv")
     mm = mm[mm.min_load_pct == 10].set_index("HK")
     a, m = runs.loc["MM-HK2-WP0-T0-none"], runs.loc["MM-HK0-WP0-T0-none"]               # cross-check of the control case against the run table
     assert abs(mm.loc["HK2", "TAC_ref_lo"] - a.LB_EUR) < 1 and abs(mm.loc["HK2", "TAC_ref_hi"] - a.UB_EUR) < 1
     assert abs(mm.loc["HK0", "TAC_ref_lo"] - m.LB_EUR) < 1 and abs(mm.loc["HK0", "TAC_ref_hi"] - m.UB_EUR) < 1
     assert a.point_status in dv.OK_STATUS and m.point_status in dv.OK_STATUS
-    return hk, is_, sw, sp, mm
+    return hk, is_, sw, sp, mm, spb
+
+
+FINAL = True
 
 
 def build(variant: str):
     family = st.apply(variant)
-    hk, is_, sw, sp, mm = load()
+    hk, is_, sw, sp, mm, spb = load()
     fd = dv.FigData("F3")
     fig = st.new_figure(190, 118)
     gs = GridSpec(2, 2, figure=fig, left=0.092, right=0.992, top=0.94, bottom=0.165, hspace=0.62, wspace=0.27, height_ratios=[1.0, 1.0])
@@ -94,21 +101,21 @@ def build(variant: str):
                 axa.text(i + off, hi + 0.045, txt, ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK, bbox=HALO, zorder=5)
             else:
                 axa.text(i + off, lo - 0.045, txt, ha="center", va="top", fontsize=st.FS_NOTE, color=st.INK, bbox=HALO, zorder=5)
-            fd.add("a", "with HP" if wp else "without HP", TICK[lvl].replace("\n", " "), lo, hi, unit="M EUR/a", verdict_=dv.verdict(lo, hi),
+            fd.add("a", "with HP" if wp else "without HP", TICK[lvl].replace("\n", " "), lo, hi, nd=2, unit="M EUR/a", verdict_=dv.verdict(lo, hi),
                    source_file=SRC_HK, source_sel=f"level={lvl}", source_col=f"d_vs_HK0_WP{wp}_lo / _hi (EUR, divided by 1e6)")
     # DHN-B control case: lowered supply against measured, no HP, no storage -- a network WITHOUT a feeder bottleneck
     xc = len(LEVELS) + 0.40
     clo, chi = (v / 1e6 for v in dv.iv_diff(mm.loc["HK2", "TAC_ref_lo"], mm.loc["HK2", "TAC_ref_hi"], mm.loc["HK0", "TAC_ref_lo"], mm.loc["HK0", "TAC_ref_hi"]))
     st.interval_bar(axa, xc, clo, chi, st.REF, width=0.30, resolved=dv.verdict(clo, chi) == "resolved", min_h=0.012)
     axa.text(xc, clo - 0.045, st.fmt_iv(clo * 1e3, chi * 1e3, 1, sign=True) + " k€/a", ha="center", va="top", fontsize=st.FS_NOTE, color=st.INK, bbox=HALO, zorder=5)
-    fd.add("a", "without HP", "DHN-B lowered supply (control)", clo, chi, unit="M EUR/a", verdict_=dv.verdict(clo, chi), source_file=SRC_MM,
-           source_sel="HK=HK2 minus HK=HK0, min_load_pct=10", source_col="TAC_ref_lo / TAC_ref_hi (EUR, divided by 1e6)", note="control case without feeder bottleneck")
+    fd.add("a", "without HP", "DHN-B lowered supply (no bottleneck)", clo, chi, nd=4, unit="M EUR/a", verdict_=dv.verdict(clo, chi), source_file=SRC_MM,
+           source_sel="HK=HK2 minus HK=HK0, min_load_pct=10", source_col="TAC_ref_lo / TAC_ref_hi (EUR, divided by 1e6)", note="DHN-B: no feeder bottleneck; mean spread %.1f to %.1f K (nachtrag_basis.csv)" % (spb.loc["HK0", "spreizung_mittel"], spb.loc["HK2", "spreizung_mittel"]))
     axa.axvline(len(LEVELS) - 0.45 + 0.12, color=st.INK_SOFT, lw=st.LW_MIN, ls=(0, (2, 2)), zorder=1)
     axa.text(1.5, -0.97, "DHN-A (feeder bottleneck)", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK_SOFT)
-    axa.text(xc, -0.97, "DHN-B (control, no bottleneck)", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK_SOFT)
+    axa.text(xc, -0.97, "DHN-B (no bottleneck)", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK_SOFT)
     axa.set_xlim(-0.55, xc + 0.62)
     axa.set_ylim(-1.0, 1.85)
-    axa.set_xticks(list(xs) + [xc], [TICK[l] for l in LEVELS] + ["lowered supply" + NL + "against measured"])
+    axa.set_xticks(list(xs) + [xc], [TICK[l] for l in LEVELS] + ["lowered supply" + NL + f"spread {spb.loc['HK0', 'spreizung_mittel']:.0f} → {spb.loc['HK2', 'spreizung_mittel']:.0f} K"])
     axa.set_ylabel("Change in total annualised cost\nagainst measured [M€/a]")
     axa.legend(handles=[Patch(facecolor=st.REF, edgecolor=st.REF, label="without HP"), Patch(facecolor=st.HP, edgecolor=st.HP, label="with HP")],
                loc="upper left", bbox_to_anchor=(0.0, 1.0), ncol=1, handlelength=1.2, handleheight=0.9, borderaxespad=0.2)
@@ -148,9 +155,9 @@ def build(variant: str):
         scop = float(hk.loc[lvl, "SCOP_WP8"])
         res = dv.verdict(lo, hi) == "resolved"
         st.interval_bar(axc, i, lo, hi, st.HP, width=0.40, resolved=res, min_h=7.0)
-        axc.text(i, hi + 28, f"SCOP {scop:.2f}\n{lo:,.0f} to {hi:,.0f}", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK, linespacing=1.15)
+        axc.text(i, hi + 28, f"SCOP {scop:.2f}\n{st.fmt_iv(lo, hi, 0)}", ha="center", va="bottom", fontsize=st.FS_NOTE, color=st.INK, linespacing=1.15)
         src = SRC_IS if lvl != "HK2RL40" else SRC_SW
-        fd.add("c", "value of the HP S_W", TICK[lvl].replace("\n", " "), lo, hi, unit="kEUR/a", verdict_=dv.verdict(lo, hi), source_file=src,
+        fd.add("c", "value of the HP S_W", TICK[lvl].replace("\n", " "), lo, hi, nd=0, unit="kEUR/a", verdict_=dv.verdict(lo, hi), source_file=src,
                source_sel=f"HK={lvl}, site=hub" if lvl != "HK2RL40" else "level=lowered supply, 40 C return (derived from runs_v14.csv, WP0 none minus WP8 none)",
                source_col="S_W_lo / S_W_hi" if lvl != "HK2RL40" else "S_W_lo_kEUR / S_W_hi_kEUR")
         fd.add("c", "SCOP", TICK[lvl].replace("\n", " "), value=scop, unit="-", source_file=SRC_HK, source_sel=f"level={lvl}", source_col="SCOP_WP8")
@@ -164,14 +171,15 @@ def build(variant: str):
     for ax in (axa, axb, axc):
         ax.tick_params(axis="x", length=0, pad=3)
     fig.align_ylabels([axa, axb])
-    paths = st.save_figure(fig, 3, "temperature_levels", variant)
+    paths = st.save_figure(fig, 3, "temperature_levels", None if FINAL else variant)
     csv = fd.write()
     return family, paths, csv
 
 
 def main() -> int:
-    which = sys.argv[1] if len(sys.argv) > 1 else "both"
-    for v in (("serif", "sans") if which == "both" else (which,)):
+    which = sys.argv[1] if len(sys.argv) > 1 else "final"            # v16.1: serif is the style; "both" re-creates the pilot pair
+    for v in (("serif", "sans") if which == "both" else ("serif",) if which == "final" else (which,)):
+        globals()["FINAL"] = which == "final"
         family, paths, csv = build(v)
         print(f"[{v}] font {family}: {len(paths)} files, data {csv.name}")
     return 0

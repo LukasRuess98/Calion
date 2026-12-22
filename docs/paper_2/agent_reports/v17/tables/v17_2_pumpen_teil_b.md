@@ -1,0 +1,8 @@
+# v17.2 Punkt 6: Pumpenstrom und Pumpkosten in den Läufen von Teil B (Basis und geweitete Einspeiseleitungen)
+
+| run | Netz | Status | TAC_lo_kEUR | TAC_hi_kEUR | Pumpe_Leitungen_MWh_a | Pumpe_Stationen_MWh_a | Pumpe_gesamt_MWh_a | Pumpe_Spitze_MW | Pumpe_Anteil_Jahreswaerme_pct | Energiepreis_Kosten_kEUR_a | mittlerer_Preis_EUR_MWh | Netzbezug_Spitze_MW | Spitze_ohne_Pumpe_MW | Leistungspreis_Kosten_kEUR_a | Pumpkosten_gesamt_kEUR_a | Druck_Schlupfkosten_EUR | Druck_Reg_Kosten_EUR | Stationsdruck_min_bar | Station_bindend_h_max_je_Knoten | Station_bindend_Knoten_ab_1h | Station_bindend_h_irgendein_Knoten | Erzeugerhub_bindend_h_max | Erzeugerhub_bindend_h_irgendein | Erzeugerhub_bindend_Knoten |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SB-HK0-WP0-T0-none | DHN-A | ok | 23 098.80 | 23 120.71 | 1 926.84 | 348.14 | 2 274.98 | 0.98 | 0.36 | 253.16 | 111.28 | 0.30 | 0.17 | 16.54 | 269.69 | 0.00 | 0.00 | 0.70 | 6749 | 5 | 7781 | 0 | 0 | – |
+| SB-HK2-WP0-T0-none | DHN-A | imprecise | 24 559.21 | 24 598.60 | 5 775.94 | 538.43 | 6 314.37 | 2.62 | 0.99 | 601.12 | 95.20 | 0.00 | 0.00 | 0.00 | 601.12 | 0.00 | 0.00 | 0.70 | 3975 | 5 | 4180 | 0 | 0 | – |
+| SB-HK2-WP8-T0-none | DHN-A | imprecise | 23 747.61 | 23 780.57 | 5 641.46 | 538.47 | 6 179.94 | 2.62 | 0.97 | 665.25 | 107.65 | 0.25 | 0.07 | 22.30 | 687.54 | 0.00 | 0.00 | 0.70 | 4922 | 5 | 5087 | 0 | 0 | – |
+| SB-HK2-WP0-T146-hub | DHN-A | ok | 24 216.18 | 24 219.23 | 5 909.58 | 538.43 | 6 448.01 | 2.62 | 1.01 | 619.57 | 96.09 | 0.00 | 0.00 | 0.00 | 619.57 | 0.00 | 0.00 | 0.70 | 34 | 1 | 34 | 0 | 0 | – |

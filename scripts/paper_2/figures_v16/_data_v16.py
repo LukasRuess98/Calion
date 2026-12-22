@@ -10,6 +10,7 @@ Rules implemented here (order v16_Abbildungen.md):
 from __future__ import annotations
 
 import csv
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -74,6 +75,12 @@ def load_runs() -> pd.DataFrame:
     return d.set_index("scenario_id")
 
 
+def round_out(lo: float, hi: float, nd: int = 2) -> tuple[float, float]:
+    """v16.1 rule 3: every stated value is rounded OUTWARD (lower bound down, upper bound up), so the printed interval always contains the certified one."""
+    f = 10 ** nd
+    return math.floor(lo * f + 1e-9) / f, math.ceil(hi * f - 1e-9) / f
+
+
 def iv_diff(a_lo, a_hi, b_lo, b_hi):
     """Interval of A - B for two independent certified intervals: [a_lo - b_hi, a_hi - b_lo]."""
     return a_lo - b_hi, a_hi - b_lo
@@ -112,14 +119,18 @@ class FigData:
     rows: list[dict] = field(default_factory=list)
 
     def add(self, panel: str, series: str, x: str, lo: float | None = None, hi: float | None = None, value: float | None = None,
-            unit: str = "", verdict_: str = "", source_file: str = "", source_sel: str = "", source_col: str = "", note: str = "") -> None:
-        self.rows.append(dict(panel=panel, series=series, x=x, lo=lo, hi=hi, value=value, unit=unit, verdict=verdict_,
+            unit: str = "", verdict_: str = "", source_file: str = "", source_sel: str = "", source_col: str = "", note: str = "", nd: int | None = None) -> None:
+        """nd: decimals of the printed value; lo / hi are then rounded outward (v16.1 rule 3) and the exact certified values go to lo_exact / hi_exact."""
+        lo_x, hi_x = lo, hi
+        if nd is not None and lo is not None and hi is not None:
+            lo, hi = round_out(lo, hi, nd)
+        self.rows.append(dict(panel=panel, series=series, x=x, lo=lo, hi=hi, lo_exact=lo_x, hi_exact=hi_x, value=value, unit=unit, verdict=verdict_,
                               source_file=source_file, source_selector=alias(source_sel), source_column=alias(source_col), note=note))
 
     def write(self, out_dir: Path = FIG_OUT) -> Path:
         out_dir.mkdir(parents=True, exist_ok=True)
         p = out_dir / f"figure_data_{self.fig}.csv"
-        cols = ["panel", "series", "x", "lo", "hi", "value", "unit", "verdict", "source_file", "source_selector", "source_column", "note"]
+        cols = ["panel", "series", "x", "lo", "hi", "lo_exact", "hi_exact", "value", "unit", "verdict", "source_file", "source_selector", "source_column", "note"]
         with open(p, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=cols)
             w.writeheader()

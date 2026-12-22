@@ -1,0 +1,63 @@
+{
+ "ground": {
+  "run": "SB-HK0-WP0-T0-none",
+  "coef_Ts": 0.015494800000000078,
+  "coef_Tr": 0.01657920000000005,
+  "coef_Tout": -2.680554255696156e-17,
+  "const": -0.32254638500000193,
+  "R2_with_Tout": 1.0,
+  "R2_without_Tout": 1.0,
+  "T_ground_implied_C": 10.05631929288522,
+  "expected_coef_Tout_if_outdoor": -0.03207400000000013
+ },
+ "consumer_min": [
+  {
+   "run": "SB-HK0-WP0-T0-none",
+   "T_supply_min_C": 87.4,
+   "T_supply_farend_min_C": 87.305,
+   "h_unter_70C": 0,
+   "h_farend_unter_70C": 0
+  },
+  {
+   "run": "SB-HK2-WP0-T0-none",
+   "T_supply_min_C": 60.0,
+   "T_supply_farend_min_C": 59.937,
+   "h_unter_70C": 4652,
+   "h_farend_unter_70C": 4697
+  },
+  {
+   "run": "SB-HK2RL40-WP0-T0-none",
+   "T_supply_min_C": 60.0,
+   "T_supply_farend_min_C": 59.937,
+   "h_unter_70C": 4652,
+   "h_farend_unter_70C": 4697
+  },
+  {
+   "run": "SB-HK2RL35-WP0-T0-none",
+   "T_supply_min_C": 60.0,
+   "T_supply_farend_min_C": 59.937,
+   "h_unter_70C": 4652,
+   "h_farend_unter_70C": 4697
+  }
+ ],
+ "geometry": [
+  {
+   "run": "SB-HK2-WP0-T146-hub",
+   "V_m3": 3452.2,
+   "h_m": 21.46,
+   "r_hd": 1.5,
+   "n_tanks": 1,
+   "d_m_from_V_h": 14.311599510100153,
+   "h_over_d_from_V_h": 1.4994829882470504
+  },
+  {
+   "run": "MM-HK0-WP0-T14-hub",
+   "V_m3": 573.44,
+   "h_m": 11.8,
+   "r_hd": 1.5,
+   "n_tanks": 1,
+   "d_m_from_V_h": 7.866074358145591,
+   "h_over_d_from_V_h": 1.5001129486884006
+  }
+ ]
+}
