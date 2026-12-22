@@ -379,6 +379,8 @@ def run_sb(p, cpus):
         # demand charge against ~600 kEUR/a of total cost); MM-HK2-WP1-T14-source: the full start was accepted at 651 628 EUR but the year MIP stayed there (5.3 % gap after 2238 s, MIPFocus 3).
         # Start from the stitched BINARIES only: Gurobi completes the continuous part by one LP with the real demand charge (as stage 2 of Weg A does).
         modes = ("binaries",)
+    if p.get("force_binaries"):
+        modes = ("binaries",)                                 # v17 adopt(): the adopted run ended with a rejected full start
     yo = work / "year.out"
     if yo.exists() and not _done(work) and "User MIP start did not produce" in yo.read_text(encoding="utf-8", errors="replace"):
         for n in ("year", "year.out", "seed_check.json"):
@@ -667,6 +669,8 @@ def main():
     ap.add_argument("--cap-retry", type=float, default=None,
                     help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
     ap.add_argument("--parts", help="stage 10 only (v17): comma list of the parts to run, A and/or B (default A,B)")
+    ap.add_argument("--adopt", help="stage 10 only (v17): RUNID:LANE,... points that an earlier process of this queue started and that are still running (their solve is not touched)")
+    ap.add_argument("--no-precheck", action="store_true", help="stage 10 only (v17): restart of the same queue, skip the START CHECK (logged)")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
     if a.release == "stage10":                                              # v17 (author 2026-12-22): storage size series and feeder causality, scripts/paper_2/v12/v17_queue.py

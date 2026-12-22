@@ -48,7 +48,7 @@ def test_every_point_has_scenario_and_design():
 
 def test_plan_counts_and_b3_not_released():
     pl = Q.plan()
-    assert len(pl) == 21
+    assert len(pl) == 17                                            # v17.2: 21 - (measured 1 h / 8 h, 35 degC return 8 h, A3)
     assert not any(it["point"]["run_id"].endswith("-FL") and it["point"]["hk"] == "HK0" and it["point"]["tes"] > 0 for it in pl)
     assert [it["point"]["run_id"] for it in pl if it["rank"] == 0] == ["SB-HK0-WP0-T0-none-FL", "SB-HK2-WP0-T0-none-FL", "SB-HK2-WP8-T0-none-FL"]
     mm = [it["point"] for it in pl if it["point"].get("mm")]
@@ -116,3 +116,63 @@ def test_teil_a_is_gated_until_released(monkeypatch):
     # only gated Teil-A points are left: the lane waits (it does not exit); the release (here: the stubbed sleep) lets it go on
     monkeypatch.setattr(Q.time, "sleep", lambda s: setattr(GATE, "is_open", True))
     assert Q.take("B")["run_id"] == "MM-HK0-WP0-T2.7-hub"
+
+
+def test_v17_2_cuts_are_out_of_the_plan():
+    ids = {it["point"]["run_id"] for it in Q.plan()}
+    for gone in ("SB-HK0-WP0-T73-hub", "SB-HK0-WP0-T585-hub", "SB-HK2RL35-WP0-T585-hub", "SB-HK2-WP8-T292-hub"):
+        assert gone not in ids
+    for kept in ("SB-HK0-WP0-T292-hub", "SB-HK2RL35-WP0-T292-hub", "SB-HK2-WP0-T73-hub", "SB-HK2-WP0-T292-hub", "SB-HK2-WP0-T585-hub",
+                 "SB-HK2-WP0-T585-hub-100MW", "SB-HK2-WP0-T73-hub-25MW", "SB-HK2-WP0-T146-hub-FL"):
+        assert kept in ids
+    assert not any(it["point"]["part"] == "A3" for it in Q.plan())
+    # the remaining adaptive rule is only the one of lowered supply
+    assert [it["point"]["run_id"] for it in Q.plan() if it["drop"]] == ["SB-HK2-WP0-T585-hub"]
+
+
+def test_adopt_waits_for_the_running_solve_and_then_logs_done(monkeypatch, tmp_path):
+    p = next(it["point"] for it in Q.plan() if it["point"]["run_id"] == "SB-HK0-WP0-T0-none-FL")
+    lines = []
+    monkeypatch.setattr(Q.vq, "log", lines.append)
+    calls = {"runs": 0, "runs_log": 0, "run_sb": 0}
+    class _P:
+        pid = 4711
+    procs = [[_P()], [_P()], []]                                  # alive twice, then gone
+
+    def fake_runs(pt):
+        calls["runs"] += 1
+        return procs.pop(0) if procs else []
+    monkeypatch.setattr(Q, "_runs", fake_runs)
+    monkeypatch.setattr(Q.time, "sleep", lambda s: None)
+    monkeypatch.setattr(Q.vq, "_done", lambda w: True)
+    monkeypatch.setattr(Q.vq, "runs_log", lambda: calls.__setitem__("runs_log", calls["runs_log"] + 1))
+    monkeypatch.setattr(Q.vq, "run_sb", lambda *a, **k: calls.__setitem__("run_sb", calls["run_sb"] + 1))
+    Q.adopt(p, "0-15", poll_s=0)
+    assert calls["runs_log"] == 1 and calls["run_sb"] == 0         # the solve was not restarted
+    assert any("ADOPTED" in l for l in lines) and any("done (adopted)" in l for l in lines)
+
+
+def test_adopt_continues_a_point_that_ended_without_result(monkeypatch):
+    p = next(it["point"] for it in Q.plan() if it["point"]["run_id"] == "SB-HK0-WP0-T0-none-FL")
+    got = {}
+    monkeypatch.setattr(Q.vq, "log", lambda m: None)
+    monkeypatch.setattr(Q, "_runs", lambda pt: [])
+    monkeypatch.setattr(Q.vq, "_done", lambda w: False)
+    monkeypatch.setattr(Q.vq, "run_sb", lambda q, cpus: got.update(q=q, cpus=cpus))
+    Q.adopt(p, "0-15", poll_s=0)
+    assert got["cpus"] == "0-15" and not got["q"].get("force_binaries")
+
+
+def test_adopt_in_worker_keeps_the_lane_busy_and_takes_the_next_point_afterwards(monkeypatch):
+    p = next(it["point"] for it in Q.plan() if it["point"]["run_id"] == "SB-HK0-WP0-T0-none-FL")
+    seen = {}
+    Q.S["taken"].add(p["run_id"])
+    monkeypatch.setattr(Q, "adopt", lambda pt, cpus, poll_s=60: seen.update(active=set(Q.S["active"])))
+    ran = []
+    monkeypatch.setattr(Q.vq, "run_sb", lambda q, cpus: ran.append(q["run_id"]))
+    monkeypatch.setattr(Q.vq, "run_mm", lambda q, cpus: ran.append(q["run_id"]))
+    monkeypatch.setattr(Q, "ITEMS", [it for it in Q.plan() if it["rank"] in (0, 1)][:4])
+    Q.worker("0-15", "A", p)
+    assert seen["active"] == {"A"}
+    assert p["run_id"] in Q.S["finished"]
+    assert ran and p["run_id"] not in ran                           # the adopted point is not started again
