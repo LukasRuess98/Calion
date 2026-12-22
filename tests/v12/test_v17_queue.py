@@ -13,6 +13,17 @@ import scripts.paper_2.v12.v17_queue as Q  # noqa: E402
 import scripts.paper_2.v17_designs as D  # noqa: E402
 
 
+class _Gate:
+    """Stand-in for the release file of Teil A."""
+    is_open = True
+
+    def exists(self):
+        return self.is_open
+
+
+GATE = _Gate()
+
+
 @pytest.fixture(autouse=True)
 def _fresh_state(monkeypatch):
     for k in ("taken", "finished", "skipped", "dropped", "active"):
@@ -21,6 +32,8 @@ def _fresh_state(monkeypatch):
     monkeypatch.setattr(Q, "ITEMS", Q.plan())
     monkeypatch.setattr(Q.vq, "STOP", ROOT / "output" / "_no_such_stop_file")
     monkeypatch.setattr(Q.vq, "log", lambda m: None)
+    GATE.is_open = True
+    monkeypatch.setattr(Q, "GATE_A", GATE)
 
 
 def test_every_point_has_scenario_and_design():
@@ -94,3 +107,12 @@ def test_a2_power_points_are_not_subject_to_the_rule():
     for it in Q.plan():
         if it["point"]["part"] in ("A2", "A3", "B5"):
             assert it["drop"] is None
+
+
+def test_teil_a_is_gated_until_released(monkeypatch):
+    GATE.is_open = False
+    got = [Q.take(lane)["run_id"] for lane in ("A", "B", "A", "A")]       # lane B finds no ungated Teil-A point and takes Teil B instead of idling
+    assert got == ["SB-HK0-WP0-T0-none-FL", "SB-HK2-WP0-T0-none-FL", "SB-HK2-WP8-T0-none-FL", "SB-HK2-WP0-T146-hub-FL"]
+    # only gated Teil-A points are left: the lane waits (it does not exit); the release (here: the stubbed sleep) lets it go on
+    monkeypatch.setattr(Q.time, "sleep", lambda s: setattr(GATE, "is_open", True))
+    assert Q.take("B")["run_id"] == "MM-HK0-WP0-T2.7-hub"

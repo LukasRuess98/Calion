@@ -17,7 +17,8 @@ Adaptive rule (order): per DHN-A stage the 4 h point runs first; if S_T(4 h) is 
 4 h point lies entirely above that of the base point (LB_TAC(292) > UB_TAC(146)), the 8 h point of that stage is dropped. The decision is logged with the numbers.
 DHN-B: the 20 h point always runs (the rule names "8 h", the DHN-B ladder has no 8 h point; it costs 2.4 h).
 START CHECK as in every queue of v14: every point is built without a solve before anything is computed; a point that does not build is marked and skipped.
-Stop rule: output/v14/_launch/STOP (lanes check it before every new point).
+Gate: the points of Teil A (A1, A2, A3) are taken only when output/v14/_launch/V17_RELEASE_A exists (order: Teil A starts after the short report of Teil 0, Teil B right after 0.6);
+a lane that finds no ungated point waits (no idle exit). Stop rule: output/v14/_launch/STOP (lanes check it before every new point).
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ import scripts.paper_2.v17_designs as vd  # noqa: E402
 from scripts.paper_2.v12.align_test import require  # noqa: E402
 
 POLL_S = 60
+GATE_A = ROOT / "output" / "v14" / "_launch" / "V17_RELEASE_A"        # Teil A starts when this file exists (order: after the short report of Teil 0); Teil B is not gated
 HOURS = {"HK0": 17.3, "HK2": 7.3, "HK2RL35": 11.7}        # compute_eff_s templates (laufzeitschaetzung.md), only for the order of long runs first
 
 
@@ -61,7 +63,7 @@ def plan() -> list[dict]:
             add(f"MM-{hk}-WP0-T{e:g}-hub", "A1-P1", 1)
     for e in (292, 73, 585):                                                           # priority 2: DHN-A lowered supply
         add(f"SB-HK2-WP0-T{e}-hub", "A1-P2", 2, drop=("SB-HK2-WP0-T292-hub", "SB-HK2-WP0-T146-hub") if e == 585 else None)
-    add("SB-HK2-WP0-T146-hub-FL", "B5", 3)                                             # B5 after priority 2
+    add("SB-HK2-WP0-T146-hub-FL", "B5", 3, "A")                                        # B5 after priority 2 (Teil B belongs to lane A)
     add("SB-HK2-WP0-T585-hub-100MW", "A2", 3)                                          # A2 power control
     add("SB-HK2-WP0-T73-hub-25MW", "A2", 3)
     for e in (292, 73, 585):                                                           # priority 3: DHN-A measured
@@ -100,6 +102,8 @@ def _decide(it: dict) -> str:
     rid = it["point"]["run_id"]
     if rid in S["taken"] or rid in S["dropped"]:
         return "gone"
+    if it["grp"] == "A" and not GATE_A.exists():
+        return "blocked"
     if not it["drop"]:
         return "ready"
     cmp_rid, base_rid = it["drop"]
@@ -148,7 +152,7 @@ def take(lane: str):
                         blocked = True
         if not blocked or vq.STOP.exists():
             return None
-        vq.log(f"lane {lane}: waits for the 4 h point of a stage whose 8 h point is still open (the other lane is running it)")
+        vq.log(f"lane {lane}: waits (Teil A not released yet, or the 4 h point of a stage whose 8 h point is still open runs in the other lane)")
         time.sleep(POLL_S)
 
 
