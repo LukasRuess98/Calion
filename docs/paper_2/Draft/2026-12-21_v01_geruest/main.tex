@@ -1,0 +1,131 @@
+% =============================================================================
+% Paper 2 -- main file (ECM, cas-sc single column, numbered references)
+% Version folder: Draft/2026-12-21_v01_geruest  |  Status: skeleton + rough content
+% Draft switch: \drafttrue shows paragraph labels, plans, word budgets, todos
+%               and line numbers. \draftfalse gives the clean manuscript.
+% Anonymisation: DHN-A / DHN-B, plants GCHP, GT, WI, BCHP, GB, EB, HP. No place,
+% company or plant names, no j_ node names, anywhere (text, figures, metadata).
+% Numbers: only from the v14/v15 result tables named in the source comments.
+% =============================================================================
+\documentclass[a4paper,fleqn]{cas-sc}
+
+\newif\ifdraft
+\drafttrue
+
+\usepackage[utf8]{inputenc}
+\usepackage{newunicodechar}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{threeparttable}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{eurosym}
+\usepackage{amsmath}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[british]{babel}
+\usepackage{siunitx}
+\sisetup{group-separator={,},group-minimum-digits=4}
+
+% Unicode characters used in the draft notes
+\newunicodechar{€}{\euro}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{≫}{\ensuremath{\gg}}
+\newunicodechar{η}{\ensuremath{\eta}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{δ}{\ensuremath{\delta}}
+\newunicodechar{³}{\textsuperscript{3}}
+\newunicodechar{²}{\textsuperscript{2}}
+\newunicodechar{°}{\textdegree}
+
+% Draft-only helpers (all vanish with \draftfalse)
+\ifdraft
+  \usepackage{lineno}
+  \linenumbers
+\fi
+\newcommand{\para}[1]{\ifdraft\par\medskip\noindent{\color{teal!70!black}\sffamily\bfseries\small Paragraph: #1}\par\fi}
+\newcommand{\plan}[1]{\ifdraft{\color{black!65}\sffamily\small #1\par}\fi}
+\newcommand{\budget}[1]{\ifdraft{\color{orange!80!black}\sffamily\scriptsize [Word budget: #1]}\par\fi}
+\newcommand{\todo}[1]{\ifdraft{\color{red!70!black}\sffamily\small [TODO: #1]}\fi}
+\newcommand{\note}[1]{\ifdraft{\color{blue!60!black}\sffamily\small [Note: #1]}\fi}
+\newcommand{\figplaceholder}[2]{\fbox{\parbox{0.95\linewidth}{\centering\sffamily\small\textbf{#1}\\[2pt] #2}}}
+
+% Symbols (one place, used in text and tables)
+\newcommand{\ST}{\ensuremath{S_\mathrm{T}}}      % storage value
+\newcommand{\SW}{\ensuremath{S_\mathrm{W}}}      % heat-pump value
+\newcommand{\IS}{\ensuremath{I_\mathrm{S}}}      % interaction term
+\newcommand{\Bop}{\ensuremath{B}}                % operating value
+\newcommand{\Atank}{\ensuremath{A_\mathrm{tank}}}
+\newcommand{\Aconn}{\ensuremath{A_\mathrm{conn}}}
+\newcommand{\TAC}{\ensuremath{\mathrm{TAC}}}
+\newcommand{\Ppeak}{\ensuremath{P_\mathrm{peak}}}
+\newcommand{\Da}{\ensuremath{D_\mathrm{a}}}
+
+
+\begin{document}
+\let\WriteBookmarks\relax
+
+\shorttitle{Supply temperature, feeder capacity and thermal storage in brownfield district heating}
+\shortauthors{L.~Ruess and A.~Sauer}
+
+\title[mode=title]{Lowering supply temperature in brownfield district heating: feeder capacity, heat pumps and the value of thermal storage in two contrasting networks}
+
+\author[1,2]{Lukas Ruess}[orcid=0009-0005-5010-3520]
+\cormark[1]
+\ead{lukas.ruess@eep.uni-stuttgart.de}
+\credit{Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization, Funding acquisition}
+
+\author[1,2]{Alexander Sauer}
+\credit{Conceptualization, Supervision, Writing -- review \& editing}
+
+\affiliation[1]{organization={Institute for Energy Efficiency in Production EEP, University of Stuttgart},
+                addressline={Allmandring 35}, city={Stuttgart}, postcode={70569}, country={Germany}}
+\affiliation[2]{organization={Fraunhofer Institute for Manufacturing Engineering and Automation IPA},
+                addressline={Nobelstr.~12}, city={Stuttgart}, postcode={70569}, country={Germany}}
+
+\cortext[1]{Corresponding author.}
+
+\begin{abstract}
+% Abstract plan (kept as comment: cas-sc writes the abstract verbatim to main.abs and
+% swallows a leading macro, so \plan/\todo would leak into the clean PDF). The final
+% abstract must not start with a macro.
+% (1) Problem: brownfield networks lower supply temperature for heat pumps, feeders sized for the old spread.
+% (2) Method: grid of fixed designs, annual dispatch MILP, solver-certified cost intervals, two contrasting networks.
+% (3) C1: narrower spread costs +1.44 to +1.50 MEUR/a in the large network, 35 C return reverses it, no penalty without bottleneck (DHN-B).
+% (4) C3: value of a hub TES rises at the lowered heating curve, CHP price arbitrage, partial hedge only.
+% (5) Siting: value follows the producers that can charge.
+% (6) Small network: value of boiler flexibility, sign depends on minimum load.
+% (7) Conclusion: lower the return together with the supply.
+Abstract to be written last (Phase 6).
+\end{abstract}
+
+\begin{keywords}
+District heating \sep Thermal energy storage \sep Supply temperature \sep Return temperature \sep Heat pumps \sep Transport capacity \sep Mixed-integer linear programming
+\end{keywords}
+
+\maketitle
+\hypersetup{pdfauthor={Lukas Ruess, Alexander Sauer}}
+
+\input{sections/00_nomenclature}
+\input{sections/01_introduction}
+\input{sections/02_methodology}
+\input{sections/03_case_studies}
+\input{sections/04_results}
+\input{sections/05_implications}
+\input{sections/06_conclusions}
+\printcredits
+\input{sections/07_declarations}
+
+\nocite{*} % temporary: keeps bibtex working while citations sit in draft-only plans
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

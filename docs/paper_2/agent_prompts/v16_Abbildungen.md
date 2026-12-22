@@ -33,6 +33,11 @@ Zieljournal **ECM** (≤ 15 Abbildungen und Tabellen zusammen, Abbildungen als e
    getrennt), Knotenzahl des Modells, Leistung jedes Erzeugers als Anteil von P_peak. **Abgleich DHN-A mit dem Review-Paper**
    (dort: P_peak ≈ 190 MW, D_a ≈ 0,6 TWh/a inkl. Verluste; GCHP 68 %, WI 24 %, GT 19 %, BCHP 8 %, GB 21 % von P_peak; 25 Knoten im
    hydraulischen Ersatzmodell). Abweichungen nur berichten und erklären (Verlustdefinition, Modellauflösung), nichts ändern.
+   **Ergänzt nach Prüfschleife 1 (21.12.):** (a) je Netz und Temperaturstufe mittlerer Vorlauf, mittlerer Rücklauf und mittlere Spreizung
+   (gewichtet mit der Last und ungewichtet), und ob der Rücklauf bei *measured* eine Messreihe oder ein fester Wert ist.
+   (b) DHN-B-Jahreswärme gegen Paper 1 abgleichen (dort 9,9 GWh gemessen, hier 11,74 GWh nach Lückenfüllung) und erklären.
+   (c) Massenstromgrenzen der drei Einspeiseleitungen in DHN-A mit Herkunft (Nennweite, Grenzgeschwindigkeit) aus der Config.
+   (d) Ladeweg des Hub-Speichers: Welche Anlagen laden ihn, mit welcher Temperatur (Hubknoten steht konstant auf 130 °C)?
 3. **Teilabsicherung je Temperaturstufe** (für F4b): TAC mit Hub-Speicher und ohne Speicher je Stufe und HP-Fall aus `runs_v14.csv`;
    Differenz gegen *measured* ohne Speicher als Intervall [lo − hi; hi − lo]. Erwartung laut Prüfbericht: lowered supply mit Hub-Speicher
    1,25–1,30 M€/a (without HP), 0,63–0,70 M€/a (with HP). Weicht das ab: STOPP und melden. Neue Tabelle `v16/tables/teilabsicherung.csv`.
@@ -68,11 +73,12 @@ gegen radial, ein dominanter Kessel. **Gate:** Lukas prüft F2a gegen Abb. 1a de
 **F3 Temperature levels, DHN-A (190 mm, 3 Panels, Quelle `hk2rl.csv`, `t2_interaction_IS.csv`).**
 (a) ΔTAC gegen *measured* [M€/a] je Stufe, Intervallbalken, without HP (grau) und with HP (blau) nebeneinander.
 (b) Engpassstunden je Stufe (≥ 99 % des Massenstromlimits), gestapelt nach Einspeiseleitung (WI, BCHP, GT) plus Marker „any feeder“,
-without HP.
+without HP. Die mittlere Spreizung je Stufe als zweite Beschriftung (aus Teil 0.2a).
 (c) Wert der HP S_W [k€/a] je Stufe als Intervall, SCOP als Beschriftung über dem Balken. Für *lowered supply, 40 °C return* steht
 S_W in keiner Tabelle: aus `runs_v14.csv` (with HP ohne Speicher gegen without HP ohne Speicher) als Intervall berechnen, in
 `v16/tables/` ablegen. Erwartung laut Prüfbericht §2.3: [541; 606] k€/a. Weicht das ab: STOPP und melden.
-**Aussage:** Vorlauf senken ohne Rücklauf kostet über die Transportkapazität. Rücklauf senken stellt sie wieder her. Der HP-Wert folgt
+**Ergänzt:** In (a) DHN-B als Kontrollfall ohne Engpass (ΔTAC *lowered supply* gegen *measured*, without HP, ohne Speicher, aus `mm_minlast_0_10_25.csv` bei 10 %).
+**Aussage:** Eine kleinere Spreizung kostet über die Transportkapazität, ohne Engpass nicht. Rücklauf senken stellt sie wieder her. Der HP-Wert folgt
 dem Engpass mehr als dem COP.
 
 **F4 Hub TES value, DHN-A (190 mm, 2 Panels, Quelle `endtabelle.csv` E1/E3, `teilabsicherung.csv`).**

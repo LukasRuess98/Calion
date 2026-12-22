@@ -1,0 +1,48 @@
+% =============================================================================
+% Supplementary material -- Paper 2 | Status: skeleton
+% Numbering S1 ...; every item must be cited in the main text.
+% =============================================================================
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{newunicodechar}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{eurosym}
+\newunicodechar{€}{\euro}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{°}{\textdegree}
+\newcommand{\plan}[1]{{\color{black!65}\sffamily\small #1\par}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\begin{document}
+\title{Supplementary material: Lowering supply temperature in brownfield district heating}
+\author{Lukas Ruess, Alexander Sauer}
+\date{}
+\maketitle
+
+\section{Model formulation}
+\plan{Zielfunktion, Bilanzen, Erzeuger, Leitungsgrenzen, Speicher, WP mit Quellgrenze. Aus dem Modellcode.}
+
+\section{Heat-exchanger cost sensitivity}
+\plan{Tabelle aus dem Prüfbericht §3: $S_T$ bei +10/+20/+30 k€/MW. Quelle PB.}
+
+\section{Discharge mode and connection size}
+\plan{Maske gegen Vorwärmung, 100 gegen 50 MW (A2).}
+
+\section{Values without cycle penalty}
+\plan{Punktschätzungen je Speicherpunkt (E14 E1, EMM E1), ausdrücklich keine Schranken.}
+
+\section{Cost lines of the hub TES}
+\plan{Volle Kostenzeilen (v15/tables/kostenzeilen, hub\_mechanismus M1).}
+
+\section{Interval widths per run}
+\plan{(UB − LB)/UB je Lauf gegen Toleranz, Status (runs\_v14.csv).}
+
+\section{Mechanism in DHN-B}
+\plan{Kesselstunden auf Mindestlast, Anläufe, verdrängte Wärme (mm\_mechanismus).}
+
+\section{Data preparation in DHN-B}
+\plan{Lückenfüllung, Güte an 18 vollständigen Verbrauchern (REPORT\_v15\_teilB).}
+\end{document}

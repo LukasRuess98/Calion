@@ -1,0 +1,56 @@
+% -----------------------------------------------------------------------------
+% 3 Case studies | Status: rough content, review loop 1 applied | Budget: 750 words
+% Pseudonyms: DHN-A (large, meshed), DHN-B (small, radial; network of Paper 1).
+% Capacities as share of P_peak, energies as share of D_a (agent v16, Part 0.2).
+% DHN-A size must match the review paper (approx. 190 MW, 0.6 TWh/a incl. losses) or be explained.
+% Do not use "network end" for the feeders: in the review paper it means the south end.
+% -----------------------------------------------------------------------------
+\section{Case studies}
+\label{sec:cases}
+\budget{750}
+
+\plan{Einleitungssatz: zwei Netze als Kontrastpaar, groß und vermascht mit vielen Erzeugern und Transportengpass gegen klein und radial mit einem dominanten Kessel ohne Engpass. Erwartete Mechanismen benennen (W5): Engpass und KWK-Arbitrage nur in DHN-A, Kesselflexibilität in DHN-B. Das Paar prüft damit die Übertragbarkeit. Fig.~\ref{fig:networks}, Table~\ref{tab:networks}.}
+
+\begin{figure}[t]
+\centering
+\figplaceholder{Fig. 2 (F2)}{(a) DHN-A schematic, plants, production hub, HP node, three feeders. (b) DHN-B schematic, hypothetical HP site.}
+\caption{Case-study networks (schematic, topology exact). \todo{Caption.}}
+\label{fig:networks}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Networks, producers and temperature levels (capacities as share of $P_\mathrm{peak}$, energies as share of $D_\mathrm{a}$).}
+\label{tab:networks}
+\figplaceholder{Table 3 (T2)}{Rows: $P_\mathrm{peak}$, $D_\mathrm{a}$ (with/without losses), nodes, GCHP, GT, WI, BCHP, GB, EB, HP, biomass boiler, small CHP, waste-heat source, minimum loads, mean supply/return/spread per level. Columns: DHN-A, DHN-B.}
+\end{table}
+
+\subsection{DHN-A: large multi-producer network}
+\label{sec:dhna}
+\budget{300}
+
+\para{Network and producers}
+\plan{Vermaschtes Netz mit gemischter Stadt- und Industrielast, ≈ 33 Modellknoten. Dasselbe Netz wie im Review-Paper, dort als hydraulisches Ersatzmodell mit 25 Knoten (ein Satz zur anderen Auflösung). Erzeuger GCHP, GT, WI (bis zu ihrer Leistung in jeder Stunde verfügbar), BCHP, GB und ein bestehender Elektrokessel EB (eigene Anlage dieses Papers, in Nomenklatur und Table~\ref{tab:networks} so definieren). Drei Einspeiseleitungen führen von WI, BCHP und GT zu einem gemeinsamen Knoten stromab der Einspeisungen. Ihre Massenstromgrenzen sind der Engpass dieses Papers.}
+\todo{Knotenzahl, P\_peak, D\_a und Anteile aus agent v16 Teil 0.2.}
+
+\para{Heat pump and storage sites}
+\plan{WP 8 MW (Anteil von P\_peak) am HP node an einem gemessenen Abwärmestrom (Mittel 41,7 °C, Anteil an D\_a). Ein Satz: andere Quelle und andere WP-Auslegung als im Review-Paper, ohne Vergleich. Abwärme in MW als Datenannahme. Production hub = Knoten des GCHP. Zwei Speicherstandorte: hub TES (von den Hub-Erzeugern geladen) und HP-coupled TES (nur von der WP geladen). Ein realer Bestandsspeicher am Knoten stromab der Einspeiseleitungen bleibt außen vor: Die Ergebnisse sind der Wert eines ersten Speichers. Er könnte auch die Engpassstunden der Referenz verringern (Grenze in 5.3).}
+% decision 21.12.: existing storage not modelled
+
+\subsection{DHN-B: small single-producer network}
+\label{sec:dhnb}
+\budget{200}
+
+\para{Network, producers and heat-pump site}
+\plan{Radiales Netz mit 15 Knoten, das Netz aus Paper 1 \cite{Ruess2027LossVisibility}. Paper 1 untersucht den Ausbau mit WP, EB und Speicher am Erzeugerstandort. Dieses Paper betrachtet den Bestand im Messjahr (Biomassekessel bis 3,3 MW, GB 13 MW, kleine KWK 0,2 MW mit Mindestlast 30 \%) und einen hypothetischen WP-Standort an einem bestehenden Knoten (Luft-WP 1 MW). GB-Mindestlast 10 \% ohne Quelle, offen sagen und auf die Sensitivität verweisen. P\_peak 4,98 MW, D\_a 11,7 GWh/a (als Anteile bzw. gerundet).}
+\todo{Jahreswärme gegenüber Paper 1 abgleichen (dort 9,9 GWh gemessen, hier 11,74 GWh nach Lückenfüllung) und D\_a in beiden Netzen gleich definieren (mit oder ohne Verluste).}
+\todo{Frage an Lukas: Gibt es in DHN-B real einen Bestandsspeicher? (Config-Kommentar „existing TES“ am Hub.)}
+
+\subsection{Data and design points}
+\label{sec:data}
+\budget{250}
+
+\para{Data, prices and design points}
+\plan{Stündliche Daten 2025, Day-Ahead-Preise, Gas- und CO$_2$-Preise (Werte aus Config). Lücken in DHN-B gefüllt: zwei Verbraucher mit 19 \% der Jahreswärme über ein Profil, Verfahren an 18 vollständigen Verbrauchern geprüft. Ein Satz zur korrigierten Datenaufbereitung gegenüber Paper 1. Speicher 146 MWh mit 50 MW (DHN-A) und 14 MWh mit 4,8 MW (DHN-B), gleiche C-Rate 0,34. Herkunft: 146 MWh = 2 h mittlerer Last auf einer Leiter von Speicherstunden, 14 MWh ≈ 10 h. Gerechnete Punkte in Fig.~\ref{fig:method}a.}
+\todo{Speichergröße: fest und nicht optimiert. Entscheidung Lukas offen (Größenvariation per Agent oder offene Annahme).}
+\todo{Preiswerte (Gas, CO$_2$) aus den Configs übernehmen.}

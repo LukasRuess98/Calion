@@ -80,7 +80,7 @@ Alle übrigen Kernzahlen der Übergabe stimmen mit den Tabellen überein (Stichp
 | AVA (Müllverbrennung) | WI |
 | BMHKW | BCHP |
 | Gaskessel | GB |
-| P2H | EB (bestätigt 21.12.; Abgrenzung zu Partner B im Review-Paper offen, P12) |
+| P2H | EB (bestätigt 21.12.; eigene Anlage, nicht Partner B des Review-Papers) |
 | j_hkw / j_9 | production hub |
 | j_man / j_12 | HP node |
 | Abwärme MAN (WRG1Q) | measured waste-heat stream (Mittel 41,7 °C, Anteil an D_a) |
@@ -240,9 +240,11 @@ Perfect Foresight (alle Speicherwerte sind Obergrenzen; Review-Paper: ~52 % unte
 - **P2H heißt EB.**
 - **Abbildungen:** Plan als Agent-Auftrag `AGENT_PROMPT_Paper2_v16_Abbildungen.md` (7 Abbildungen + 3 Tabellen, Stilfreigabe nach Pilotabbildung).
 
-**Noch offen:**
-7. Ist der EB in Paper 2 dieselbe Anlage wie der E-Kessel von Partner B im Review-Paper (P12)? Wenn ja: Warum ist er in Paper 2 Bestand?
-8. Soll der Betreuer aus BSS/TUK Koautor werden, oder bleibt es bei Ruess & Sauer wie in beiden bisherigen Papern?
+**Getroffen (Lukas, 21.12., dritte Runde):**
+- **EB (P12):** Der EB in Paper 2 ist eine eigene Anlage, losgelöst vom E-Kessel von Partner B im Review-Paper. Paper 2 nennt ihn als Teil seines Erzeugerportfolios ohne Vergleich mit dem Review-Paper (gleiche Regel wie bei Parameterunterschieden).
+- **Autoren:** Ruess & Sauer.
+
+Keine offenen Entscheidungen mehr für den Brief. Nächster Schritt: Gliederung (`GLIEDERUNG_Paper2.md`).
 
 ## 13  ECM-Checkliste (Guide for Authors, Stand 20.07.2026, im Projekt)
 
@@ -258,4 +260,4 @@ Perfect Foresight (alle Speicherwerte sind Obergrenzen; Review-Paper: ~52 % unte
 - Cover Letter < 1 Seite, ohne Funding, Erklärungen oder Gutachtervorschläge.
 - Elsevier-LaTeX-Vorlage (`els-cas-templates` liegt in `docs/paper_2/Draft/`), Quelldateien editierbar. Britisch oder amerikanisch, nicht gemischt.
 
-**Wortbudget (Vorschlag für die Gliederungsrunde, 9.000 Wörter):** Introduction 1.200 · Method 2.000 · Case studies 800 · Results DHN-A 2.200 · Results DHN-B und Vergleich 1.100 · Discussion und Limitations 1.200 · Conclusions 400 (Summe 8.900, Reserve 100). Display Items ≈ 9–11 von 15.
+**Wortbudget (entschieden 21.12., Details in `GLIEDERUNG.md`):** Ziel 7.500 Wörter Fließtext, Puffer 1.500 für Captions und Tabellen. Introduction 1.000 · Methodology 1.600 · Case studies 650 · Results and discussion 2.900 · Implications and limitations 1.050 · Conclusions 300. 7 Abbildungen + 4 Tabellen = 11 von 15.
