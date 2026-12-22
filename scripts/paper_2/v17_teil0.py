@@ -50,6 +50,7 @@ MAP_REFS = {"SB-HK2-WP0-T0-none"}                                          # row
 FEEDER_PAIRS = [("SB-HK0-WP0-T0-none", "SB-HK0-WP0-T0-none-FL"), ("SB-HK2-WP0-T0-none", "SB-HK2-WP0-T0-none-FL"),
                 ("SB-HK2-WP8-T0-none", "SB-HK2-WP8-T0-none-FL"), ("SB-HK2-WP0-T146-hub", "SB-HK2-WP0-T146-hub-FL")]
 YEAR_FEEDER = ("SB-HK2-WP0-T0-none", "SB-HK2-WP0-T0-none-FL")
+A2_POINTS = {"SB-HK2-WP0-T585-hub-100MW": "SB-HK2-WP0-T585-hub", "SB-HK2-WP0-T73-hub-25MW": "SB-HK2-WP0-T73-hub"}        # A2 point -> the same size with the uniform 50 MW
 MM_SOC = M.MM_SOC
 SB_SOC = (36.5, 58.4)
 
@@ -71,6 +72,8 @@ def jobs() -> list[dict]:
     for d in D.extreme_points():                                           # 0.2
         J.append(dict(name=f"new__{d['run_id']}__light", kind="light", verb="light", scen=_scen(d["run_id"]), design=str(design_file(d["run_id"])), win="year",
                       soc=None, heavy=True, env={}))
+    for rid in A2_POINTS:                                                  # 0.2 for A2: another connection power, light build like the extremes
+        J.append(dict(name=f"new__{rid}__light", kind="light", verb="light", scen=_scen(rid), design=str(design_file(rid)), win="year", soc=None, heavy=True, env={}))
     for base, fl in FEEDER_PAIRS:                                          # 0.6, block window (cheap, row diff is independent of the horizon)
         for tag, rid in (("base", base), ("fl", fl)):
             hub = "hub" in rid
@@ -79,7 +82,7 @@ def jobs() -> list[dict]:
     rid = YEAR_FEEDER[1]                                                   # 0.6, year level for B2
     J.append(dict(name=f"feeder_fl__{rid}__year", kind="year", verb="child", scen=_scen(rid), design=str(design_file(rid)), win="year", soc=None, heavy=True,
                   env={"V17_MAP_OUT": str(OUT / "maps" / f"feeder_fl__{rid}__year.pkl")}))
-    for rid in ("SB-HK2-WP0-T146-hub", "SB-HK2-WP0-T585-hub"):               # 0.3, objective terms of the storage (block window, build only)
+    for rid in ("SB-HK2-WP0-T146-hub", "SB-HK2-WP0-T585-hub", "SB-HK2-WP0-T585-hub-100MW"):               # 0.3 (+ constant of the objective with another connection power), objective terms of the storage (block window, build only)
         J.append(dict(name=f"obj__{rid}__block", kind="obj", verb="obj", scen=_scen(rid), design=str(design_file(rid)), win="block_dec", soc=SB_SOC, heavy=False, env={}))
     return J
 
@@ -210,6 +213,24 @@ def eval_extremes() -> list[dict]:
     return rows
 
 
+def eval_power() -> list[dict]:
+    """0.2 for A2: only the power bound (and the annuity of the connection in the constant) may differ from the same size with the uniform connection power."""
+    rows = []
+    for rid, base in A2_POINTS.items():
+        a, b = _load(OUT / f"new__{rid}__light.json"), _load(OUT / f"new__{base}__light.json")
+        if not (a and b and a.get("status") == "ok" and b.get("status") == "ok"):
+            rows.append(dict(punkt=rid, status="fehlt"))
+            continue
+        ta, tb = next(iter(a["light"][-1]["tes"].values())), next(iter(b["light"][-1]["tes"].values()))
+        log = (OUT / f"new__{rid}__light.out").read_text(encoding="utf-8", errors="replace")
+        m_cap = re.search(r"hydraulic connection cap rescaled ([\d.]+) -> ([\d.]+) MW", log)
+        same = {k: ta.get(k) == tb.get(k) for k in ("V_m3", "capex_raw_EUR", "soc_row_rhs", "has_p_coupling", "has_size_sel")}
+        rows.append(dict(punkt=rid, vergleich=base, status="ok", cap_power_MW=ta["cap_power_MW"], cap_power_vergleich_MW=tb["cap_power_MW"], cap_power_fest=ta["cap_power_fixed"],
+                         qc_rhs=(ta.get("qc_lim") or {}).get("rhs_max"), qd_rhs=(ta.get("qd_lim") or {}).get("rhs_max"), shared_rhs=(ta.get("shared_port") or {}).get("rhs_max"),
+                         leitungsgrenze_MW=float(m_cap.group(2)) if m_cap else None, gleich=same, nur_leistung_aendert=all(same.values())))
+    return rows
+
+
 def _diff_maps(a: Path, b: Path) -> dict | None:
     if not a.exists() or not b.exists():
         return None
@@ -252,7 +273,7 @@ def eval_feeders() -> list[dict]:
 
 def evaluate() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
-    res = {"bitgleich": eval_bitgleich(), "extreme": eval_extremes(), "feeder": eval_feeders()}
+    res = {"bitgleich": eval_bitgleich(), "extreme": eval_extremes(), "leistung": eval_power(), "feeder": eval_feeders()}
     (TABLES / "teil0_rohdaten.json").write_text(json.dumps(res, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     print(json.dumps(res, indent=1, ensure_ascii=False, default=str)[:6000])
 

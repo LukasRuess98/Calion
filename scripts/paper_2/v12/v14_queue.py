@@ -657,7 +657,7 @@ def main_stage6(a):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "stage9", "all"], default="all")
+    ap.add_argument("--release", choices=["no-wp", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "stage9", "stage10", "all"], default="all")
     ap.add_argument("--after-log", type=Path, help="log of the earlier queue; each lane starts when the same lane there has run dry")
     ap.add_argument("--only", help="stage 6 only: comma list of MM run ids to run (no 100 MW point); for a re-run of points that failed")
     ap.add_argument("--lanes", help="stage 6 only: lanes to use, e.g. B (default: A and B)")
@@ -666,8 +666,12 @@ def main():
                          "Weg-AB attempt of MM-HK2-WP1-T14-source ended with a 4.4 % gap, the month sequence leaves 0.25 MW of purchase peak in the start)")
     ap.add_argument("--cap-retry", type=float, default=None,
                     help="stage 6 only: MM SOURCE points: a month block infeasible under the peak cap is repeated once with this cap [MW] (weg_ab.py --cap-retry)")
+    ap.add_argument("--parts", help="stage 10 only (v17): comma list of the parts to run, A and/or B (default A,B)")
     a = ap.parse_args()
     B5_STATE["taken"] = a.release not in ("all", "stage2", "stage3")      # B5 is a WP point: not released with 'no-wp'
+    if a.release == "stage10":                                              # v17 (author 2026-12-22): storage size series and feeder causality, scripts/paper_2/v12/v17_queue.py
+        from scripts.paper_2.v12.v17_queue import main_stage10
+        return main_stage10(a)
     if a.release in ("stage6", "stage7", "stage8", "stage9"):
         return main_stage6(a)
     pts = released(sb_points(), a.release)
