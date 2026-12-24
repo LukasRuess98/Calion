@@ -186,3 +186,5 @@
 2026-12-24 20:58:34 | PUNKTENDE | SB-HK0-WP0-T292-hub | Breite 0.190 %, imprecise (not repeated), Start-Bilanz ok, Zweitdurchgang Monate [4, 5] (stufe10_queue.log)
 2026-12-24 21:04:01 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe10_queue.log); noch nicht fertig: SB-HK2RL35-WP0-T292-hub; läuft jetzt: Spur B: SB-HK2RL35-WP0-T292-hub
 2026-12-24 21:49:57 | PUNKTENDE | SB-HK2RL35-WP0-T292-hub | Breite 0.055 %, ok, Start-Bilanz ok, Zweitdurchgang Monate [] (stufe10_queue.log)
+2026-12-24 21:54:44 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane B: queue empty -- slot B idle -- nichts Freigegebenes übrig (stufe10_queue.log); noch nicht fertig: nichts; läuft jetzt: keine Rechnung läuft
+2026-12-24 21:54:44 | WARTESCHLANGE FERTIG | - | v14 queue finished -- slot(s) A,B idle (stufe10_queue.log)
