@@ -184,3 +184,4 @@
 2026-12-24 14:16:21 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP0-T292-hub, Monatsblock 10/12 (9 fertig), Lücke 0.34 % nach 680 s; Spur B: SB-HK2RL35-WP0-T292-hub, Monatsblock 7/12 (6 fertig), Lücke 0.25 % nach 1546 s
 2026-12-24 20:20:31 | LEBENSZEICHEN | - | Spur A: SB-HK0-WP0-T292-hub, Jahresschritt, Lücke 0.19 % nach 12520 s; Spur B: SB-HK2RL35-WP0-T292-hub, Jahresschritt, Lücke 0.06 % nach 9438 s
 2026-12-24 20:58:34 | PUNKTENDE | SB-HK0-WP0-T292-hub | Breite 0.190 %, imprecise (not repeated), Start-Bilanz ok, Zweitdurchgang Monate [4, 5] (stufe10_queue.log)
+2026-12-24 21:04:01 | SPUR_LEER_NICHTS_FREIGEGEBEN | - | lane A: queue empty -- slot A idle -- nichts Freigegebenes übrig (stufe10_queue.log); noch nicht fertig: SB-HK2RL35-WP0-T292-hub; läuft jetzt: Spur B: SB-HK2RL35-WP0-T292-hub
