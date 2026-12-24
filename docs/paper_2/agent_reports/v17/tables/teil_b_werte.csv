@@ -1,1 +1,3 @@
-
+Wert,mit_Engpass_lo_kEUR,mit_Engpass_hi_kEUR,ohne_Engpass_lo_kEUR,ohne_Engpass_hi_kEUR,mit_aufgeloest,ohne_aufgeloest
+"WP-Wert bei lowered supply (WP 8 MW, ohne Speicher)",778.6438466599993,850.9901088900008,580.1255417300016,661.3574578800016,True,True
+"Speicherwert bei lowered supply (Hub 146 MWh, WP0)",339.98290987999735,382.4268755200021,238.02842601000145,294.5307968299985,True,True

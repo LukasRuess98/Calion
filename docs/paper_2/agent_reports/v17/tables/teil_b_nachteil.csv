@@ -1,1 +1,2 @@
-
+Groesse,mit_Engpass_lo_kEUR,mit_Engpass_hi_kEUR,ohne_Engpass_lo_kEUR,ohne_Engpass_hi_kEUR,Anteil_am_Engpass_lo,Anteil_am_Engpass_hi,Verlustwaerme_measured_mit_GWh,Verlustwaerme_lowered_mit_GWh,Verlustwaerme_measured_ohne_GWh,Verlustwaerme_lowered_ohne_GWh
+"Nachteil lowered − measured (ohne Speicher, WP0)",1438.5021083099991,1499.8029129999989,389.94182366000115,453.5067876100019,0.6847367932308441,0.7400046230874326,19.667321875983152,13.244061825923543,19.667321875983152,13.244061825923543
